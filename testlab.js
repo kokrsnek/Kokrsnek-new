@@ -26,7 +26,7 @@ const PUSH = [
     ['bring', '🎒', 'Co přinést'], ['album', '📷', 'Nové album'], ['expense', '🧾', 'Náklady akce'],
     ['dayBefore', '🌙', 'Zítra je akce'], ['reminder', '🔔', 'Dnes máš akci'], ['lowRsvp', '⏳', 'Čeká na odpovědi'], ['thanks', '🙌', 'Díky za účast']]],
   ['Ostatní', [
-    ['game', '🎮', 'Jsi na tahu'], ['quiz', '🏆', 'Překonán v kvízu'], ['birthday', '🎂', 'Narozeniny'],
+    ['game', '🎮', 'Jsi na tahu'], ['quiz', '🏆', 'Překonán v kvízu'], ['birthday', '🎂', 'Narozeniny'], ['bdWish', '💌', 'Přání v 8:00'],
     ['member', '🐌', 'Žádost o přijetí'], ['wrapped', '🎁', 'KoKrŠNeK roku'], ['all', '🧪', '3 ukázky + odznaky']]]
 ];
 

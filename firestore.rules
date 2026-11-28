@@ -40,7 +40,7 @@ service cloud.firestore {
     // Výjimka: omezené check-iny (ciLimited) a uložené skupiny (ciGroups) mají vlastní
     // pravidla níže — obecné „čti všechno“ na ně nesmí platit, jinak by je viděl každý.
     function isPrivateCol(col) {
-      return col in ['ciLimited', 'ciGroups'];
+      return col in ['ciLimited', 'ciGroups', 'bdWishes'];
     }
     // Stará aplikace (heslo party) — beze změny, končí 1. 12. 2026.
     match /{document=**} {
@@ -140,6 +140,14 @@ service cloud.firestore {
         allow read, write: if isV2Approved()
           && myV2Name() in get(/databases/$(database)/documents/ciLimited/$(id)).data.visibleTo;
       }
+    }
+
+    // Naplánovaná přání k narozeninám — vidí a mění jen autor (oslavenec ne, je to překvapení).
+    // Odesílá je server v den oslavy v 8:00.
+    match /bdWishes/{id} {
+      allow read, update, delete: if isV2Approved() && resource.data.from == myV2Name();
+      allow create: if isV2Approved() && request.resource.data.from == myV2Name()
+        && request.resource.data.sent == false;
     }
 
     // Uložené skupiny lidí pro omezené check-iny — každý vidí a mění jen svoje.

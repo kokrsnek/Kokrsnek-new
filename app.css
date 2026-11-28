@@ -1206,3 +1206,10 @@ html[data-bkde] .tabbar a[href="#/kde"]::after,html[data-bakce] .tabbar a[href="
 .wr-dots{position:absolute;z-index:2;left:0;right:0;top:calc(env(safe-area-inset-top) + 28px);display:flex;justify-content:center;gap:6px;pointer-events:none}
 .wr-dots i{width:22px;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
 .wr-dots i.on{background:#fff}
+
+/* 2.34 — přání k narozeninám dopředu */
+.bdplan{border:0;background:none;padding:2px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.bdw{margin-left:4px;color:var(--accent);font-weight:700}
+.bdw.on{color:var(--muted)}
+.wishsheet .sub{margin:4px 0 12px;font-size:14px}
+.wishsheet textarea{width:100%;min-height:110px;resize:none}
