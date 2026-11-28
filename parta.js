@@ -28,6 +28,8 @@ export function render(root) {
         <button class="ibtn" data-rename aria-label="Změnit jméno">${icon('edit')}</button>
       </div>
 
+      <a class="btn block pfodz" href="#/profil/${encodeURIComponent(me.name)}/odznaky" style="margin-top:10px;justify-content:space-between"><span style="display:inline-flex;gap:8px;align-items:center">🏅 Můj profil a odznaky</span><span class="sub" data-myodz>›</span></a>
+
       <div class="section-h">Notifikace</div>
       <button class="btn block" data-push style="justify-content:space-between"><span style="display:inline-flex;gap:8px;align-items:center">${icon('bell', 18)}Notifikace v tomhle telefonu</span><b data-pushstate>${isPushOn() ? 'zapnuté' : 'vypnuté'}</b></button>
       <div class="note" style="margin-top:8px">Lajky, Jdu, komentáře, zprávy v chatu, hry, nová alba… Když máš zapnuté obě aplikace, chodí upozornění jen do nové.</div>
@@ -158,6 +160,8 @@ export function render(root) {
     // Nabídka check-inu na známém místě — bez omezení jednou denně a bez kontroly aktuálního check-inu.
     root.querySelector('[data-ciofr]').onclick = () => { toast('Zjišťuju polohu…'); maybeOfferCheckin(true); };
   }
+  // počet mých odznaků u odkazu na profil
+  import('./odznaky.js').then((m) => m.badgesFor(me.name)).then((l) => { const el = root.querySelector('[data-myodz]'); if (el) el.textContent = `${l.filter((b) => b.done).length} z ${l.length} ›`; }).catch(() => {});
   root.querySelector('[data-push]').onclick = async () => { await pushToggle(null); root.querySelector('[data-pushstate]').textContent = isPushOn() ? 'zapnuté' : 'vypnuté'; };
 
   root.querySelector('[data-rename]').onclick = async () => {

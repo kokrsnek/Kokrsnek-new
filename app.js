@@ -103,6 +103,7 @@ const ROUTES = [
   [/^\/hry$/, () => renderHub(root, { dmThreadId, threadPath: chat.threadPath })],
   [/^\/hry\/s\/([^/]+)$/, (m) => renderHub(root, { with: decodeURIComponent(m[1]), dmThreadId, threadPath: chat.threadPath })],
   [/^\/profil\/([^/]+)$/, (m) => profil.render(root, { name: decodeURIComponent(m[1]) })],
+  [/^\/profil\/([^/]+)\/odznaky$/, (m) => profil.render(root, { name: decodeURIComponent(m[1]) })],   // profil s rozbalenými odznaky
   [/^\/sudoku\/sam$/, () => renderSudoku(root, { mode: 'solo' })],
   [/^\/sudoku\/den$/, () => renderSudoku(root, { mode: 'daily' })],
   [/^\/sudoku\/([^/]+)$/, (m) => renderSudoku(root, { mode: 'race', id: decodeURIComponent(m[1]) })],

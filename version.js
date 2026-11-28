@@ -3,6 +3,14 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.35',
+    date: '28. 11. 2026',
+    items: [
+      'Odznaky: v Nastavení pod tvým jménem je řádek „🏅 Můj profil a odznaky“ s počtem získaných – otevře profil s rozbalenými odznaky.',
+      'V profilu je pod jménem jeden řádek se získanými odznaky (např. 🔗🎅🦉 · 3 z 14), celá mřížka se rozbalí klepnutím.'
+    ]
+  },
+  {
     version: '2.33',
     date: '28. 11. 2026',
     items: [

@@ -58,10 +58,12 @@ export async function badgesFor(name) {
   return BADGES.map(([id, e, t, desc, goal, fn]) => { const v = fn(d) || 0; return { id, e, t, desc, goal, v: Math.min(v, goal), done: v >= goal }; });
 }
 
-export function badgesHtml(list) {
+export function badgesHtml(list, open = false) {
   const got = list.filter((b) => b.done), rest = list.filter((b) => !b.done);
-  return `<div class="odzh"><span>Odznaky</span><small>${got.length} z ${list.length}</small></div>
-    <div class="odzgrid">${[...got, ...rest].map((b) => `<div class="odz${b.done ? '' : ' off'}" title="${esc(b.desc)}">
+  return `<button class="odzsum" data-odzt aria-expanded="${open}">
+      <span class="odzs-e">${got.length ? got.map((b) => b.e).join('') : '🏅'}</span>
+      <span class="odzs-t">${got.length ? `${got.length} z ${list.length} odznaků` : 'Zatím žádný odznak'}</span><span class="odzs-go">${open ? '▴' : '▾'}</span></button>
+    <div class="odzgrid" ${open ? '' : 'hidden'}>${[...got, ...rest].map((b) => `<div class="odz${b.done ? '' : ' off'}" title="${esc(b.desc)}">
       <span class="e">${b.e}</span><span class="t"><b>${esc(b.t)}</b><small>${b.done ? esc(b.desc) : `${b.v}/${b.goal} · ${esc(b.desc)}`}</small></span>
       ${b.done ? '' : `<i class="bar"><i style="width:${Math.round((b.v / b.goal) * 100)}%"></i></i>`}</div>`).join('')}</div>`;
 }
@@ -69,7 +71,15 @@ export function badgesHtml(list) {
 // Profil: vyplní [data-odz].
 export function fillBadges(box, name) {
   if (!box) return;
-  badgesFor(name).then((l) => { if (box.isConnected) box.innerHTML = badgesHtml(l); }).catch(() => { box.innerHTML = ''; });
+  const open = /\/odznaky$/.test(location.hash);   // z Nastavení rovnou rozbalené
+  badgesFor(name).then((l) => {
+    if (!box.isConnected) return;
+    box.innerHTML = badgesHtml(l, open);
+    box.querySelector('[data-odzt]').onclick = (e) => {
+      const g = box.querySelector('.odzgrid'), b = e.currentTarget;
+      g.hidden = !g.hidden; b.setAttribute('aria-expanded', String(!g.hidden)); b.querySelector('.odzs-go').textContent = g.hidden ? '▾' : '▴';
+    };
+  }).catch(() => { box.innerHTML = ''; });
 }
 
 // Jednou denně po otevření: nové odznaky → dialog s konfetami.
