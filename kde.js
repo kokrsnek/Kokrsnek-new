@@ -5,6 +5,7 @@ import { emo, emojiSheet } from './emoji.js';
 import { esc, icon, fmtTime, toDate, dayDiff, sameDay, DAYS_FULL } from './util.js';
 import { tabbar, avatar, toast, spinner, confirmDanger, faces, setFocus, topButton } from './ui.js';
 import { myName, session } from './auth.js';
+import { isOffline, addPending } from './offline.js';
 import { TEST_MODE, MAPY_API_KEY, CHAT_LIVE } from './config.js';
 import { db, collection, collectionGroup, doc, query, where, orderBy, limit, onSnapshot, addDoc, updateDoc, deleteDoc, getDocs, getDoc, setDoc, writeBatch, callFunction, arrayUnion } from './firebase.js';
 import { shrinkPhoto, events, watchEvents, toggleEventCheckin, setAttendance, cachedAttendance, loadAttendance, isLive } from './store.js';
@@ -499,6 +500,18 @@ export function render(root, { tab = 'feed', openNew = false }) {
       m.bindPopup(`<b>${esc(c.user)}</b><br>${c._kind === 'ev' || c.eventId ? '🎉 ' + esc(c.eventTitle || '') + '<br>' : ''}${esc((c.place || '').split(',')[0])}<br><small>${esc(when(c.at))}</small>${open}`);
       m.addTo(big);
     });
+    // Známá místa: kdo je tam teď, kdo naposledy, letošní statistika.
+    knownStats().then((st) => {
+      if (closed) return;
+      st.forEach((k) => {
+        const m = L.marker([k.lat, k.lng], { zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span>🏠 ${esc(k.label)}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) });
+        m.bindPopup(`<div class="kpop"><b>${esc(k.label)}</b>
+          ${k.now.length ? `<div class="kprow">${faces(k.now, 4)}<span>teď ${esc(joinNames(k.now))}</span></div>` : ''}
+          ${k.last ? `<div class="kprow"><span>naposledy ${esc(k.last.user)} · ${esc(when(k.last.at))}</span></div>` : '<div class="kprow"><span>letos tu zatím nikdo nebyl</span></div>'}
+          ${k.count ? `<div class="kprow"><span>letos ${k.count}× check-in${k.top ? ` · nejčastěji ${esc(k.top)}` : ''}</span></div>` : ''}</div>`);
+        m.addTo(big);
+      });
+    }).catch(() => {});
     setTimeout(() => big.invalidateSize(), 60);
     let closed = false;
     const close = (fromPop) => {
@@ -516,6 +529,31 @@ export function render(root, { tab = 'feed', openNew = false }) {
     cleanupBig = () => { if (!closed) { closed = true; removeEventListener('popstate', onPop); big.remove(); fs.remove(); } };
   }
   let cleanupBig = null;
+  // Statistika známých míst za letošní rok (check-iny do 500 m od místa), načte se jednou.
+  let kStats = null;
+  function knownStats() {
+    if (kStats) return kStats;
+    const since = new Date(new Date().getFullYear(), 0, 1).toISOString();
+    kStats = Promise.all([
+      getDocs(query(collection(db, 'placeCheckins'), where('at', '>=', since))).then((x) => x.docs.map((d) => d.data())).catch(() => []),
+      Promise.resolve(limited.filter((c) => (c.at || '') >= since))
+    ]).then(([a, b]) => {
+      const list = [...a, ...b].map((c) => { const co = c.lat != null ? { lat: +c.lat, lng: +c.lng } : placeCoords(c.place); return co ? { ...c, co } : null; }).filter(Boolean)
+        .sort((x, y) => ((y.at || '') > (x.at || '') ? 1 : -1));
+      return Object.entries(KNOWN_PLACES).map(([k, v]) => {
+        const [lat, lng] = v.split(',').map(Number);
+        const here = list.filter((c) => distM(c.co, { lat, lng }) <= NEAR_M);
+        const lastBy = new Map();
+        list.forEach((c) => { if (!lastBy.has(c.user)) lastBy.set(c.user, c); });   // poslední check-in každého
+        const now = [...lastBy.values()].filter((c) => !c.endedAt && Date.now() - (toDate(c.at)?.getTime() || 0) < MAX_ACTIVE && distM(c.co, { lat, lng }) <= NEAR_M).map((c) => c.user);
+        const cnt = {};
+        here.forEach((c) => { cnt[c.user] = (cnt[c.user] || 0) + 1; });
+        const top = Object.entries(cnt).sort((x, y) => y[1] - x[1])[0];
+        return { label: KNOWN_LABELS[k] || k, lat, lng, now, last: here[0] || null, count: here.length, top: top ? top[0] : '' };
+      });
+    });
+    return kStats;
+  }
 
   // ---------- Místa: kde se parta nejčastěji schází (z posledních check-inů) ----------
   let allPlaces = null, placesOpen = null, myPos = null;
@@ -1020,11 +1058,15 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     const limited = LIVE && vis.k !== 'all';
     if (limited) { data.vis = vis.k; data.visibleTo = vis.k === 'me' ? [me] : [me, ...vis.names.filter((n) => n !== me)]; if (vis.group) data.visGroup = vis.group; }
     try {
-      const ref = await addDoc(collection(db, limited ? LIMC : LIVE ? 'placeCheckins' : 'v2_checkins'), data);
+      // Bez signálu se nečeká na server: zápis se podrží a odešle sám po připojení.
+      const ref = doc(collection(db, limited ? LIMC : LIVE ? 'placeCheckins' : 'v2_checkins'));
+      const w = setDoc(ref, data);
+      if (isOffline()) { w.catch((x) => console.error('Check-in bez signálu:', x)); addPending('checkin', data.place); }
+      else await w;
       endMyOthers(me, ref.id).catch(() => {});
       if (pos) autoAttend(pos).catch(() => {});
       close();
-      toast(!limited ? 'Check-in odeslán 📍' : vis.k === 'me' ? 'Check-in uložen jen pro tebe 🔒' : 'Check-in odeslán vybraným 📍');
+      toast(isOffline() ? 'Jsi bez signálu – check-in se odešle sám, až se připojíš ⏳' : !limited ? 'Check-in odeslán 📍' : vis.k === 'me' ? 'Check-in uložen jen pro tebe 🔒' : 'Check-in odeslán vybraným 📍');
       if (!location.hash.startsWith('#/kde')) location.hash = '#/kde';
     } catch (x) { console.error(x); e.target.disabled = false; e.target.textContent = 'Odeslat'; toast('Check-in se nepodařilo uložit.'); }
   };

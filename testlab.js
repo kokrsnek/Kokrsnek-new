@@ -24,7 +24,7 @@ const PUSH = [
     ['attend', '👍', 'Nová účast'], ['decline', '👎', 'Nedojde'], ['atEvent', '📍', 'Je na místě akce'],
     ['comment', '💬', 'Komentář'], ['reply', '↩️', 'Odpověď na komentář'], ['commentReact', '👍', 'Reakce na komentář'],
     ['bring', '🎒', 'Co přinést'], ['album', '📷', 'Nové album'], ['expense', '🧾', 'Náklady akce'],
-    ['reminder', '🔔', 'Dnes máš akci'], ['lowRsvp', '⏳', 'Čeká na odpovědi'], ['thanks', '🙌', 'Díky za účast']]],
+    ['dayBefore', '🌙', 'Zítra je akce'], ['reminder', '🔔', 'Dnes máš akci'], ['lowRsvp', '⏳', 'Čeká na odpovědi'], ['thanks', '🙌', 'Díky za účast']]],
   ['Ostatní', [
     ['game', '🎮', 'Jsi na tahu'], ['quiz', '🏆', 'Překonán v kvízu'], ['birthday', '🎂', 'Narozeniny'],
     ['member', '🐌', 'Žádost o přijetí'], ['all', '🧪', '3 ukázky + odznaky']]]

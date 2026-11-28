@@ -3,6 +3,17 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.32',
+    date: '28. 11. 2026',
+    items: [
+      'Připomínka den předem: v 18:00 přijde „🔔 Zítra: akce“ s tím, kolik lidí jde a co ještě chybí přinést – kdo se nevyjádřil, dostane i „Dáš vědět, jestli jdeš?“. Kdo dal Nedojdu, nedostane nic.',
+      'Narozeniny: nahoře v Akcích karta „🎂 Dnes má narozeniny …“ s tlačítkem Popřát (otevře soukromý chat s předvyplněným přáním) a narozeniny v příštím týdnu; v kalendáři 🎂 u dne.',
+      'Bez signálu: pruh nahoře ukáže, co čeká na odeslání (check-in, zprávy), check-in se bez signálu neseká a odešle se sám; po připojení „Signál je zpět – odesláno“.',
+      'Mapa přes celou obrazovku: u známých míst (Bouda, Hastrman, Funibrouk, Sjíždění) štítek – po klepnutí kdo je tam teď, kdo byl naposledy a letošní počet check-inů.',
+      'Zkušební notifikace: přibyla „Zítra je akce“.'
+    ]
+  },
+  {
     version: '2.31',
     date: '28. 11. 2026',
     items: [

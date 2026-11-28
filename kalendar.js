@@ -1,5 +1,6 @@
 // Kalendář: měsíční mřížka (dny s akcí vybarvené a větší), pod ní akce celého měsíce.
 // Po sekundě akce „vypadnou“ ze svých dnů dolů do seznamu. Klepnutí na den zúží seznam na ten den.
+import { bdaysOn } from './birthdays.js';
 import { esc, icon, MONTHS_NOM, fmtWhen, fmtLongDate, sameDay, startOfDay } from './util.js';
 
 const MONTHS_LOC = ['lednu', 'únoru', 'březnu', 'dubnu', 'květnu', 'červnu', 'červenci', 'srpnu', 'září', 'říjnu', 'listopadu', 'prosinci'];
@@ -103,7 +104,8 @@ export function render(root, { year, month }) {
         const dow = (d.getDay() + 6) % 7;
         const jl = dow > 0 && span(-1), jr = dow < 6 && span(1);
         const cls = ['day', d.getMonth() !== m ? 'out' : '', sameDay(d, now) ? 'today' : '', sel && sameDay(d, sel) ? 'sel' : '', evs.length ? 'ev' : '', going ? 'going' : '', jl ? 'jl' : '', jr ? 'jr' : '', dow === 0 && span(-1) ? 'cl' : '', dow === 6 && span(1) ? 'cr' : ''].join(' ');
-        return `<button class="${cls}" data-d="${d.getTime()}" aria-label="${esc(fmtLongDate(d))}${evs.length ? ', ' + evs.length + ' akce' : ''}">${d.getDate()}<i>${evs.length > 1 ? evs.length : ''}</i></button>`;
+        const bd = bdaysOn(d);
+        return `<button class="${cls}${bd.length ? ' bd' : ''}" data-d="${d.getTime()}" aria-label="${esc(fmtLongDate(d))}${evs.length ? ', ' + evs.length + ' akce' : ''}${bd.length ? ', narozeniny: ' + esc(bd.map((p) => p.app || p.name).join(', ')) : ''}">${d.getDate()}<i>${evs.length > 1 ? evs.length : ''}</i>${bd.length ? '<b class="bdc" aria-hidden="true">🎂</b>' : ''}</button>`;
       }).join('')}</div>`;
     grid.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { stopDrop(); const d = new Date(+b.dataset.d); sel = sel && sameDay(sel, d) ? null : d; draw(); }; });
 
@@ -121,7 +123,7 @@ export function render(root, { year, month }) {
     const fromDay = (e) => (e.start < mStart ? mStart : startOfDay(e.start));
     const WD = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
     const head = sel
-      ? `<div class="calhead"><span class="section-h" style="padding:0">${esc(fmtLongDate(sel))}</span><button class="chip" data-all>Celý měsíc</button></div>`
+      ? `<div class="calhead"><span class="section-h" style="padding:0">${esc(fmtLongDate(sel))}</span><button class="chip" data-all>Celý měsíc</button></div>${bdaysOn(sel).length ? `<div class="calbd">🎂 Narozeniny: ${esc(bdaysOn(sel).map((p) => p.app || p.name).join(', '))}</div>` : ''}`
       : `<div class="calhead"><span class="section-h" style="padding:0">${list.length ? `${list.length} ${list.length === 1 ? 'akce' : list.length < 5 ? 'akce' : 'akcí'} v ${MONTHS_LOC[m]}` : `V ${MONTHS_LOC[m]} zatím nic`}</span></div>`;
     root.querySelector('[data-day]').innerHTML = head + (list.length ? '<div class="callist">' + list.map((e) => {
       const fd = fromDay(e), k = e.id;

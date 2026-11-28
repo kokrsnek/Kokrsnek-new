@@ -1131,3 +1131,30 @@ html[data-bkde] .tabbar a[href="#/kde"]::after,html[data-bakce] .tabbar a[href="
 .tltile .c{position:absolute;top:8px;right:10px;font-size:12px;font-weight:800;color:var(--accent)}
 .tltile.wait{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
 .tltile:active{transform:scale(.97)}
+
+/* 2.32 — narozeniny v Akcích a kalendáři */
+.bdcard{margin:0 0 14px;padding:12px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.bdcard.today{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card))}
+.bdrow{display:flex;align-items:center;gap:12px}
+.bdrow+.bdrow{margin-top:10px}
+.bdt{flex:1;min-width:0;display:flex;flex-direction:column}
+.bdt b{font-size:15.5px;line-height:1.25}
+.bdt small{font-size:13px;color:var(--muted)}
+.bdrow .btn{flex:0 0 auto;min-height:38px;padding:0 14px;font-size:14px}
+.bdsoon{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.bdcard.today .bdsoon{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.grid7 .day{position:relative}
+.grid7 .day .bdc{position:absolute;right:2px;top:0;font-size:10px;line-height:1;font-weight:400}
+.calbd{margin:6px 0 4px;font-size:14px;font-weight:700}
+
+/* 2.32 — bez signálu */
+/* (starý .offbar výš už se nepoužívá) */
+.offq{position:fixed;z-index:60;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);max-width:536px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:#3a2e10;color:#ffe9a8;font-size:13.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.3);animation:ciofrIn .3s ease}
+.offq .offi{font-size:18px}
+
+/* 2.32 — známá místa na velké mapě */
+.kpin span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:4px 9px;border-radius:99px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:12px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.kpop{min-width:180px;font-size:13px}
+.kpop b{font-size:15px}
+.kprow{display:flex;align-items:center;gap:6px;margin-top:5px}
+.kprow .faces .face{width:20px;height:20px;font-size:9px}

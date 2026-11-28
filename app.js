@@ -1,4 +1,5 @@
 // Vstupní bod: přihlášení → členství → obrazovky podle adresy za #.
+import { startOffline } from './offline.js';
 import { initAuth, onSession, session, isApproved } from './auth.js';
 import { stopEvents } from './store.js';
 import { spinner, installSheetGestures } from './ui.js';
@@ -163,15 +164,8 @@ function route(force = false) {
 
 window.addEventListener('hashchange', () => route(true));
 
-// Ukazatel offline: aplikace jede dál z uložených dat (Firestore mezipaměť).
-function offlineBar() {
-  let el = document.querySelector('.offbar');
-  if (navigator.onLine) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement('div'); el.className = 'offbar'; el.textContent = 'Jsi offline — ukazuju uložená data'; document.body.appendChild(el); }
-}
-window.addEventListener('online', offlineBar);
-window.addEventListener('offline', offlineBar);
-offlineBar();
+// Ukazatel offline (aplikace jede z uložených dat) a fronta věcí, co čekají na signál: offline.js.
+startOffline();
 onSession(() => route(false));
 installPlus();
 installSheetGestures();

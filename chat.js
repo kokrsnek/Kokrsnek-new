@@ -1,6 +1,7 @@
 // Chat: seznam vláken (Celá parta, soukromé, testovací) a konverzace.
 // Skutečná vlákna party (chats/{id}/messages) se čtou. Ve zkušebním provozu
 // se píše jen do testovacího vlákna v2_chats/test; s CHAT_LIVE se píše naostro.
+import { isOffline, addPending } from './offline.js';
 import { esc, icon, fmtTime, sameDay, dayDiff, toDate, DAYS_FULL, looseName } from './util.js';
 import { tabbar, avatar, toast, spinner, confirmDanger, goFocus, popMessage, topButton } from './ui.js';
 import { myName } from './auth.js';
@@ -750,6 +751,11 @@ export function renderThread(root, { id }) {
       ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px';
       const has = !!ta.value.trim(); sendBtn.hidden = !has; micBtn.hidden = has;
     };
+    // Předvyplněná zpráva (např. přání k narozeninám z karty v Akcích).
+    try {
+      const pf = JSON.parse(sessionStorage.getItem('chatPrefill') || 'null');
+      if (pf && pf.id === id) { sessionStorage.removeItem('chatPrefill'); ta.value = pf.text; setTimeout(() => { grow(); ta.focus(); }, 50); }
+    } catch (x) { /* nic */ }
     let typT = 0;
     ta.addEventListener('input', () => {
       grow();
@@ -781,6 +787,7 @@ export function renderThread(root, { id }) {
       if (!text && !extra.image) return;
       const payload = { from: me, text, at: new Date().toISOString(), via: 'v2', ...extra, ...(replyTo ? { replyTo } : {}) };
       ta.value = ''; grow(); replyTo = null; drawReply();
+      if (isOffline()) addPending('chat', text || 'fotka');   // odešle se samo po připojení
       try { await addDoc(collection(db, ...threadPath(id)), payload); box.scrollTop = box.scrollHeight; }
       catch (x) { console.error(x); ta.value = text; toast('Zprávu se nepodařilo odeslat.'); }
     };
