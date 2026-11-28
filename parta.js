@@ -9,7 +9,8 @@ import { demoBadges } from './badges.js';
 import { weatherDiag, recheckWeather, demoWeather } from './weather.js';
 import { CHANGELOG, VERSION } from './version.js';
 import { showIntro } from './intro.js';
-import { maybeOfferCheckin, demoFresh } from './kde.js';
+import { maybeOfferCheckin } from './kde.js';
+import { testLabHtml, bindTestLab } from './testlab.js';
 import { isPushOn, pushToggle } from './pushui.js';
 import { THEMES, currentTheme, applyTheme, preloadAllFonts, currentMode, setMode, MODES } from './theme.js';
 
@@ -30,12 +31,9 @@ export function render(root) {
       <div class="section-h">Notifikace</div>
       <button class="btn block" data-push style="justify-content:space-between"><span style="display:inline-flex;gap:8px;align-items:center">${icon('bell', 18)}Notifikace v tomhle telefonu</span><b data-pushstate>${isPushOn() ? 'zapnuté' : 'vypnuté'}</b></button>
       <div class="note" style="margin-top:8px">Lajky, Jdu, komentáře, zprávy v chatu, hry, nová alba… Když máš zapnuté obě aplikace, chodí upozornění jen do nové.</div>
-      ${admin ? `<button class="btn block" data-testpush style="margin-top:10px;justify-content:flex-start;gap:8px">🧪 Poslat si zkušební notifikace</button>
-      <div class="note" style="margin-top:6px">Jen pro správce: přijdou jen na tvoje zařízení (chat, check-in, nová akce).</div>
-      <button class="btn block" data-wxdemo style="margin-top:10px;justify-content:flex-start;gap:8px">❄️ Vyzkoušet sníh (20 s)</button>
-      <button class="btn block" data-ciofr style="margin-top:10px;justify-content:flex-start;gap:8px">📍 Vyzkoušet nabídku check-inu</button>
-      <button class="btn block" data-cifresh style="margin-top:10px;justify-content:flex-start;gap:8px">👀 Vyzkoušet „Právě venku“</button>
-      <div class="note" style="margin-top:6px" data-wxdiag></div>` : ''}
+      ${admin ? `<div class="section-h">Pro správce</div>
+      ${testLabHtml()}
+      <button class="btn block" data-ciofr style="margin-top:10px;justify-content:flex-start;gap:8px">📍 Nabídka check-inu podle skutečné polohy</button>` : ''}
 
       <div class="section-h">Vzhled</div>
       <button class="themerow" data-themerow aria-label="Změnit vzhled"></button>
@@ -156,25 +154,10 @@ export function render(root) {
         : `Počasí pro sníh/déšť (${t}): kód ${d.code}, sníh ${d.snow} cm, déšť ${d.rain} mm → ${d.kind === 'nic' ? 'bez efektu' : d.kind}.`);
     };
     showDiag(); recheckWeather(); setTimeout(showDiag, 4000);
-    root.querySelector('[data-wxdemo]').onclick = () => demoWeather('snow');
+    bindTestLab(root);
     // Nabídka check-inu na známém místě — bez omezení jednou denně a bez kontroly aktuálního check-inu.
     root.querySelector('[data-ciofr]').onclick = () => { toast('Zjišťuju polohu…'); maybeOfferCheckin(true); };
-    // Čerstvé check-iny ostatních — ukázka z posledních 7 dní (i už viděné, nic se nezapíše).
-    root.querySelector('[data-cifresh]').onclick = () => { demoFresh(10000); toast('Za 10 s se ukáže ukázka se smyšlenými check-iny – klidně odejdi z aplikace a vrať se.'); };
   }
-  const tp = root.querySelector('[data-testpush]');
-  if (tp) tp.onclick = async () => {
-    const delay = await choose({ title: 'Zkušební notifikace', text: 'Přijdou 3 ukázky (chat, check-in, nová akce) jen na tvoje zařízení a na minutu se rozsvítí odznaky v dolní liště (jen u tebe). Se zpožděním stihneš zavřít aplikaci a uvidíš i číslo na ikoně.', buttons: [
-      { label: 'Poslat za 15 s', value: 15, kind: 'primary' }, { label: 'Poslat hned', value: 0 }, { label: 'Zrušit', value: null }] });
-    if (delay == null) return;
-    tp.disabled = true;
-    toast(delay ? 'Za 15 s přijdou zkušební notifikace — můžeš zavřít aplikaci.' : 'Posílám zkušební notifikace…');
-    // Odznaky v dolní liště naoko na minutu (jen v tomhle telefonu) — spolu s notifikacemi.
-    setTimeout(() => demoBadges(60000), delay * 1000);
-    try { const r = await callFunction('sendTestNotifications', { kind: 'all', delay }); toast(`Odesláno ${r.sent} notifikace na ${r.devices} zař. ✅`); }
-    catch (x) { console.error(x); toast(x && x.message && !/internal/i.test(x.message) ? x.message : 'Nepodařilo se poslat — je nasazená funkce ve Firebase?'); }
-    finally { tp.disabled = false; }
-  };
   root.querySelector('[data-push]').onclick = async () => { await pushToggle(null); root.querySelector('[data-pushstate]').textContent = isPushOn() ? 'zapnuté' : 'vypnuté'; };
 
   root.querySelector('[data-rename]').onclick = async () => {

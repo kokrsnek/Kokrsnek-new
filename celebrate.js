@@ -31,6 +31,14 @@ export function checkCelebrations(force = false) {
   setTimeout(() => showQueue(queue), document.querySelector('.intro') ? 6200 : 600);
 }
 
+// Test pro správce: ukázka dialogu s konfetami (vlastní narozeniny / cizí narozeniny / svátek).
+export function demoCelebrate(kind = 'other') {
+  const q = kind === 'me' ? [{ title: '🎂 Vše nejlepší k dnešním narozeninám!', text: 'Přeje ti celá parta KoKrŠNeK 🥳' }]
+    : kind === 'nameday' ? [{ title: '🎉 Svátek má René!', text: 'Nezapomeň dnes popřát Renému' }]
+    : [{ title: '🎂 Narozeniny!', text: 'Nezapomeň dnes popřát Dáše' }];
+  showQueue(q);
+}
+
 function showQueue(q) {
   if (!q.length) return;
   const it = q.shift();

@@ -3,6 +3,13 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.31',
+    date: '28. 11. 2026',
+    items: [
+      'Nastavení (správce): nová sekce Zkušební notifikace – po otevření dlaždice na všechny notifikace (chat, check-iny, akce, hry, narozeniny, žádosti…) i upozornění v aplikaci (nabídka check-inu, Právě venku, sníh, déšť, odznaky, narozeniny, svátek, úvodní animace). Zpoždění 5 / 15 / 30 s, ať stihneš odejít z aplikace.'
+    ]
+  },
+  {
     version: '2.30',
     date: '28. 11. 2026',
     items: [

@@ -1114,3 +1114,20 @@ html[data-bkde] .tabbar a[href="#/kde"]::after,html[data-bakce] .tabbar a[href="
 .tabbar .plus:not(.open)::before{content:'';position:absolute;inset:-2px;border-radius:inherit;border:2px solid var(--ring);animation:plusRing 2.4s ease-out infinite;pointer-events:none}
 @keyframes plusRing{0%{transform:scale(1);opacity:.75}70%,100%{transform:scale(1.7);opacity:0}}
 @media (prefers-reduced-motion:reduce){.swrow.open .swact button i{animation:none}.tabbar .plus::before{animation:none;display:none}}
+
+/* 2.31 — Nastavení: Zkušební notifikace (správce) */
+.tlopen svg{transition:transform .2s}
+.tlopen.on svg{transform:rotate(90deg)}
+.tlbox{margin-top:10px}
+.tlbox[hidden]{display:none}
+.tldelay{display:flex;gap:6px;margin:10px 0 4px}
+.tldelay button{flex:1;min-height:36px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:14px}
+.tldelay button[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.tlgh{margin:14px 2px 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tlgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tltile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:74px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;text-align:left}
+.tltile .e{font-size:22px;line-height:1}
+.tltile .t{font-size:13.5px;font-weight:700;line-height:1.2}
+.tltile .c{position:absolute;top:8px;right:10px;font-size:12px;font-weight:800;color:var(--accent)}
+.tltile.wait{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+.tltile:active{transform:scale(.97)}
