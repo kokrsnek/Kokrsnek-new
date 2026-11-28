@@ -790,3 +790,20 @@ html[data-pending][data-theme="komiks"] .tabbar:not(:has(.plus.open))::after{con
 [data-theme="taborak"] .ciofr-i{--ring:#FF7A2F}
 [data-theme="neon"] .ciofr-i{--ring:#22D3EE}
 [data-theme="western"] .ciofr-i{--ring:#9C2A12}
+
+/* 2.29 — barva vln kolem tlačítka + podle vzhledu; Komiks (výbuch má clip-path) dýchá */
+[data-theme="znaceni"] .tabbar .plus{--ring:#D2232A}
+[data-theme="hardware"] .tabbar .plus{--ring:#FF7A6A}
+[data-theme="hardware"] .tabbar .plus::before{border-width:2.5px}
+[data-theme="taborak"] .tabbar .plus{--ring:#FF8A3D}
+[data-theme="vodaci"] .tabbar .plus{--ring:#fff}
+[data-theme="western"] .tabbar .plus{--ring:#FFE29A}
+[data-theme="western"] .tabbar .plus::before{border-radius:50%;inset:6px}
+[data-theme="neon"] .tabbar .plus{--ring:#22D3EE}
+[data-theme="zapisnik"] .tabbar .plus{--ring:#B5562E}
+[data-theme="festival"] .tabbar .plus{--ring:#F5D90A}
+[data-theme="hlidka"] .tabbar .plus{--ring:#C84E0F}
+[data-theme="komiks"] .tabbar .plus::before{content:none}
+[data-theme="komiks"] .tabbar .plus:not(.open){animation:plusBreath 2.4s ease-in-out infinite}
+@keyframes plusBreath{0%,100%{scale:1}50%{scale:1.1}}
+@media (prefers-reduced-motion:reduce){[data-theme="komiks"] .tabbar .plus{animation:none}}

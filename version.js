@@ -3,6 +3,13 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.29',
+    date: '28. 11. 2026',
+    items: [
+      'Pulzování: kroužky po odtažení konverzace v Chatu (ztlumit, připnout, smazat) a tlačítko + ve všech vzhledech teď vysílají vlny jako nabídka check-inu – v barvě vzhledu. V Komiksu výbuch „dýchá“.'
+    ]
+  },
+  {
     version: '2.28',
     date: '28. 11. 2026',
     items: [
