@@ -148,6 +148,7 @@ function route(force = false) {
     const onOpen = async () => { await kde.maybeOfferCheckin(); kde.maybeShowFresh(); };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { kde.checkMyCheckin(); setTimeout(onOpen, 1200); } });
     setTimeout(onOpen, 2500);
+    setTimeout(() => import('./odznaky.js').then((m) => m.checkNewBadges()).catch(() => {}), 9000);   // nové odznaky (1× denně)
     consumePendingNav((h) => { if (location.hash !== h) location.hash = h; });
   }
 

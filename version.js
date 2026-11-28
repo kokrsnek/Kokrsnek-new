@@ -3,6 +3,16 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.33',
+    date: '28. 11. 2026',
+    items: [
+      'Odznaky: v profilu 14 odznaků (Parťák, Věrný, Mikulášský veterán, Strážce ohně, Vodník, Boudař, Noční pták, Šnečí tempo…), nezískané šedě s postupem. Nový odznak po otevření aplikace vyskočí s konfetami.',
+      'Kronika akce: u proběhlé akce nahoře shrnutí – ročník, kdo tam byl, kolik se během akce napsalo v chatu party, nejlepší hlášky (nejvíc reakcí) a odkaz na fotky.',
+      'KoKrŠNeK roku: od 20. 12. do konce ledna karta nahoře v Akcích – karty k listování: počet akcí, nejvěrnější, kde jsme byli, nejoblíbenější akce, povídání. 20. 12. v 10:00 přijde upozornění.',
+      'Zkušební notifikace: přibylo KoKrŠNeK roku (push i v aplikaci) a Nový odznak.'
+    ]
+  },
+  {
     version: '2.32',
     date: '28. 11. 2026',
     items: [

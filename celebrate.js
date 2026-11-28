@@ -39,7 +39,7 @@ export function demoCelebrate(kind = 'other') {
   showQueue(q);
 }
 
-function showQueue(q) {
+export function showQueue(q) {
   if (!q.length) return;
   const it = q.shift();
   confetti();

@@ -15,6 +15,7 @@ import { watchEvents, events } from './store.js';
 import { PARTY_PEOPLE } from './people.js';
 import { GAME_NAMES } from './games.js';
 import { fmtMs, todayKey } from './sudoku.js';
+import { fillBadges } from './odznaky.js';
 
 const PARTY_THREAD = 'parta-vsichni';
 const PAGE = 50;
@@ -23,7 +24,7 @@ const FILTERS = [['all', 'Vše'], ['akce', 'Akce'], ['kde', 'Kde jsi?'], ['kom',
 
 // ---------- společná data (jednou za relaci, max. 5 minut stará) ----------
 let shared = null, sharedAt = 0;
-function loadShared() {
+export function loadShared() {
   if (shared && Date.now() - sharedAt < 300000) return shared;
   sharedAt = Date.now();
   const cg = (name) => getDocs(collectionGroup(db, name)).then((s) => s.docs.map((d) => ({ id: d.id, path: d.ref.path.split('/'), ...d.data() }))).catch((e) => { console.error(name, e); return []; });
@@ -127,10 +128,12 @@ export function render(root, { name }) {
       ${!same(name, me) ? `<a class="ibtn" href="#/s/chat/${encodeURIComponent(name)}" aria-label="Napsat">${icon('chat')}</a>` : ''}</div>
     <div class="scroll" data-body>
       <div class="pfhead">${avatar(name, 76)}<div class="pfname">${esc(name)}</div><div class="sub" data-since>${person && person.day ? `narozeniny ${person.day}. ${person.month}.` : ''}</div></div>
+      <div class="odzbox" data-odz></div>
       <div data-rest>${spinner()}</div>
     </div>
     <button class="pfup" data-up aria-label="Nahoru">↑ Nahoru</button></div>`;
   const rest = root.querySelector('[data-rest]'), up = root.querySelector('[data-up]');
+  fillBadges(root.querySelector('[data-odz]'), name);   // odznaky
   root.querySelector('[data-back]').onclick = () => { if (history.length > 1) history.back(); else location.hash = '#/akce'; };
 
   const list = () => (filter === 'all' ? all : all.filter((x) => x.kinds.includes(filter)));

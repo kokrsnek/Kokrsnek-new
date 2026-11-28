@@ -6,7 +6,7 @@ import { esc, icon, looseName } from './util.js';
 import { faces } from './ui.js';
 import { events, isPast, cachedAttendance, loadAttendance, cachedAlbum, loadAlbum } from './store.js';
 
-const seriesKey = (ev) => looseName(ev.photoGroup || String(ev.title || '').replace(/^\d+\.\s*/, '')).replace(/[^a-z0-9]+/g, ' ').trim();
+export const seriesKey = (ev) => looseName(ev.photoGroup || String(ev.title || '').replace(/^\d+\.\s*/, '')).replace(/[^a-z0-9]+/g, ' ').trim();
 
 // Minulé ročníky (od nejnovějšího), bez testovacích akcí.
 export function pastEditions(ev) {

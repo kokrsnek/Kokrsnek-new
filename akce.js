@@ -1,6 +1,7 @@
 // Akce: Nadcházející / Proběhlé.
 import { fillSparks } from './history.js';
 import { bdayCardHtml, bindBdayCard } from './birthdays.js';
+import { wrapCardHtml, bindWrapCard } from './rok.js';
 import { esc, icon, fmtWhen, relDays, fmtSpan, MONTHS_NOM, MONTHS_SHORT, DAYS_SHORT, fmtTime, fmtLongDate, looseName } from './util.js';
 import { tabbar, faces, toast, spinner, topButton } from './ui.js';
 import { namedayFor } from './namedays.js';
@@ -323,8 +324,8 @@ export function render(root, { tab }) {
         html += row(ev, false);
       }
       if (lastKey) html += '</div>';
-      body.innerHTML = bdayCardHtml() + html;   // narozeniny dnes / do týdne
-      bindBdayCard(body);
+      body.innerHTML = wrapCardHtml() + bdayCardHtml() + html;   // KoKrŠNeK roku (20. 12.–31. 1.), narozeniny
+      bindBdayCard(body); bindWrapCard(body);
       if (hero && hero.id !== heroId) {
         if (heroUnsub) heroUnsub();
         heroId = hero.id; heroAtt = cachedAttendance(hero.id);

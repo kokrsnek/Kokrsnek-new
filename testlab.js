@@ -27,7 +27,7 @@ const PUSH = [
     ['dayBefore', '🌙', 'Zítra je akce'], ['reminder', '🔔', 'Dnes máš akci'], ['lowRsvp', '⏳', 'Čeká na odpovědi'], ['thanks', '🙌', 'Díky za účast']]],
   ['Ostatní', [
     ['game', '🎮', 'Jsi na tahu'], ['quiz', '🏆', 'Překonán v kvízu'], ['birthday', '🎂', 'Narozeniny'],
-    ['member', '🐌', 'Žádost o přijetí'], ['all', '🧪', '3 ukázky + odznaky']]]
+    ['member', '🐌', 'Žádost o přijetí'], ['wrapped', '🎁', 'KoKrŠNeK roku'], ['all', '🧪', '3 ukázky + odznaky']]]
 ];
 
 const nextEv = () => events.list.filter((e) => !e.isTest && e.start > new Date()).sort((a, b) => a.start - b.start)[0];
@@ -44,7 +44,9 @@ const LOCAL = [
   ['bdme', '🥳', 'Moje narozeniny', () => demoCelebrate('me')],
   ['bdother', '🎂', 'Narozeniny kamaráda', () => demoCelebrate('other')],
   ['nameday', '🎉', 'Svátek', () => demoCelebrate('nameday')],
-  ['intro', '🎬', 'Úvodní animace', () => showIntro(true)]
+  ['intro', '🎬', 'Úvodní animace', () => showIntro(true)],
+  ['wrapped', '🎁', 'KoKrŠNeK roku', () => import('./rok.js').then((m) => m.openWrapped(new Date().getFullYear()))],
+  ['badge', '🏅', 'Nový odznak', () => import('./odznaky.js').then((m) => { const b = m.BADGES[Math.floor(Math.random() * m.BADGES.length)]; m.showBadgeDialog([{ e: b[1], t: b[2], desc: b[3] }]); })]
 ];
 
 // Upozornění v aplikaci: ukáže se po zpoždění, a když v tu chvíli nejsi v aplikaci, po návratu.
