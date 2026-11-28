@@ -15,22 +15,26 @@ const dist = (a, b) => { const R = 6371000, t = (x) => x * Math.PI / 180; const 
 const BOUDA = placeCoords('Bouda');
 const hourOf = (c) => { const d = new Date(c.at); return isNaN(d) ? -1 : d.getHours(); };
 
-// [id, emoji, název, popis, cíl, (data) => hodnota]
+// [id, emoji, název, popis, cíl, (data) => seznam započítaných akcí / check-inů]
+// Hodnota odznaku = délka seznamu; po klepnutí na odznak se seznam ukáže (kde, kdy, co).
+const ciAt = (re) => (d) => d.cis.filter(re);
+const bestYear = (d) => { const m = {}; d.att.forEach((e) => { (m[e.start.getFullYear()] = m[e.start.getFullYear()] || []).push(e); }); return Object.values(m).sort((a, b) => b.length - a.length)[0] || []; };
+const firstPerPlace = (d) => { const seen = new Set(); return [...d.cis].sort((a, b) => ((a.at || '') > (b.at || '') ? 1 : -1)).filter((c) => { const k = looseName(String(c.place || '').split(',')[0]); if (!k || seen.has(k)) return false; seen.add(k); return true; }); };
 export const BADGES = [
-  ['parťák', '🎉', 'Parťák', '10 akcí', 10, (d) => d.att.length],
-  ['stalice', '🏅', 'Stálice', '50 akcí', 50, (d) => d.att.length],
-  ['rok', '📆', 'Celý rok s partou', '12 akcí v jednom roce', 12, (d) => Math.max(0, ...Object.values(d.att.reduce((m, e) => { const y = e.start.getFullYear(); m[y] = (m[y] || 0) + 1; return m; }, {})))],
+  ['parťák', '🎉', 'Parťák', '10 akcí', 10, (d) => d.att],
+  ['stalice', '🏅', 'Stálice', '50 akcí', 50, (d) => d.att],
+  ['rok', '📆', 'Celý rok s partou', '12 akcí v jednom roce', 12, bestYear],
   ['verny', '🔗', 'Věrný', '6 akcí v řadě', 6, (d) => d.streak],
-  ['mikulas', '🎅', 'Mikulášský veterán', '5× Mikuláš', 5, (d) => d.att.filter((e) => seriesKey(e).includes('mikulas')).length],
-  ['ohen', '🔥', 'Strážce ohně', '5× Výroční oheň', 5, (d) => d.att.filter((e) => seriesKey(e).includes('vyrocni')).length],
-  ['vodnik', '🛶', 'Vodník', '3 vodácké akce', 3, (d) => d.att.filter((e) => /splut|sjizd|vod|kano|lod/.test(looseName(e.title))).length],
-  ['checkin', '📍', 'Check-in mistr', '50 check-inů', 50, (d) => d.cis.length],
-  ['pruzkumnik', '🧭', 'Průzkumník', '15 různých míst', 15, (d) => new Set(d.cis.map((c) => looseName(String(c.place || '').split(',')[0]))).size],
-  ['boudar', '🏠', 'Boudař', '20× na Boudě', 20, (d) => d.cis.filter((c) => (c.lat != null && BOUDA ? dist({ lat: +c.lat, lng: +c.lng }, BOUDA) <= 500 : /boud/.test(looseName(c.place)))).length],
-  ['nocni', '🦉', 'Noční pták', 'check-in po půlnoci', 1, (d) => d.cis.filter((c) => { const h = hourOf(c); return h >= 0 && h < 4; }).length],
-  ['ranni', '🌅', 'Ranní ptáče', 'check-in před šestou', 1, (d) => d.cis.filter((c) => { const h = hourOf(c); return h >= 4 && h < 6; }).length],
-  ['snek', '🐌', 'Šnečí tempo', '5× šnečím tempem', 5, (d) => d.cis.filter((c) => c.transport === 'snek').length],
-  ['kolo', '🚲', 'Cyklista', '10× na kole', 10, (d) => d.cis.filter((c) => c.transport === 'kolo').length]
+  ['mikulas', '🎅', 'Mikulášský veterán', '5× Mikuláš', 5, (d) => d.att.filter((e) => seriesKey(e).includes('mikulas'))],
+  ['ohen', '🔥', 'Strážce ohně', '5× Výroční oheň', 5, (d) => d.att.filter((e) => seriesKey(e).includes('vyrocni'))],
+  ['vodnik', '🛶', 'Vodník', '3 vodácké akce', 3, (d) => d.att.filter((e) => /splut|sjizd|vod|kano|lod/.test(looseName(e.title)))],
+  ['checkin', '📍', 'Check-in mistr', '50 check-inů', 50, (d) => d.cis],
+  ['pruzkumnik', '🧭', 'Průzkumník', '15 různých míst', 15, firstPerPlace],
+  ['boudar', '🏠', 'Boudař', '20× na Boudě', 20, ciAt((c) => (c.lat != null && BOUDA ? dist({ lat: +c.lat, lng: +c.lng }, BOUDA) <= 500 : /boud/.test(looseName(c.place))))],
+  ['nocni', '🦉', 'Noční pták', 'check-in po půlnoci', 1, ciAt((c) => { const h = hourOf(c); return h >= 0 && h < 4; })],
+  ['ranni', '🌅', 'Ranní ptáče', 'check-in před šestou', 1, ciAt((c) => { const h = hourOf(c); return h >= 4 && h < 6; })],
+  ['snek', '🐌', 'Šnečí tempo', '5× šnečím tempem', 5, ciAt((c) => c.transport === 'snek')],
+  ['kolo', '🚲', 'Cyklista', '10× na kole', 10, ciAt((c) => c.transport === 'kolo')]
 ];
 
 const evReady = () => new Promise((res) => { if (events.loaded) return res(); const u = watchEvents((e) => { if (e.loaded) { setTimeout(() => u(), 0); res(); } }); });
@@ -39,7 +43,7 @@ const evReady = () => new Promise((res) => { if (events.loaded) return res(); co
 async function dataFor(name) {
   const [sh, cis] = await Promise.all([
     loadShared(),
-    getDocs(query(collection(db, 'placeCheckins'), where('user', '==', name))).then((s) => s.docs.map((d) => d.data())).catch(() => []),
+    getDocs(query(collection(db, 'placeCheckins'), where('user', '==', name))).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))).catch(() => []),
     evReady()
   ]);
   const now = new Date();
@@ -47,15 +51,15 @@ async function dataFor(name) {
   const ids = new Set(sh.attendees.filter((d) => d.path[0] === 'events' && same(d.user || d.name || d.id, name)).map((d) => d.path[1]));
   const past = events.list.filter((e) => !e.isTest && e.end < now).sort((a, b) => a.start - b.start);
   const att = past.filter((e) => ids.has(e.id));
-  let streak = 0, run = 0;
-  past.forEach((e) => { if (ids.has(e.id)) { run++; streak = Math.max(streak, run); } else run = 0; });
+  let streak = [], run = [];   // nejdelší řada akcí za sebou
+  past.forEach((e) => { if (ids.has(e.id)) { run.push(e); if (run.length > streak.length) streak = [...run]; } else run = []; });
   void byId;
   return { att, cis, streak };
 }
 
 export async function badgesFor(name) {
   const d = await dataFor(name);
-  return BADGES.map(([id, e, t, desc, goal, fn]) => { const v = fn(d) || 0; return { id, e, t, desc, goal, v: Math.min(v, goal), done: v >= goal }; });
+  return BADGES.map(([id, e, t, desc, goal, fn]) => { const items = fn(d) || []; const v = items.length; return { id, e, t, desc, goal, v: Math.min(v, goal), done: v >= goal, items }; });
 }
 
 export function badgesHtml(list, open = false) {
@@ -63,9 +67,9 @@ export function badgesHtml(list, open = false) {
   return `<button class="odzsum" data-odzt aria-expanded="${open}">
       <span class="odzs-e">${got.length ? got.map((b) => b.e).join('') : '🏅'}</span>
       <span class="odzs-t">${got.length ? `${got.length} z ${list.length} odznaků` : 'Zatím žádný odznak'}</span><span class="odzs-go">${open ? '▴' : '▾'}</span></button>
-    <div class="odzgrid" ${open ? '' : 'hidden'}>${[...got, ...rest].map((b) => `<div class="odz${b.done ? '' : ' off'}" title="${esc(b.desc)}">
+    <div class="odzgrid" ${open ? '' : 'hidden'}>${[...got, ...rest].map((b) => `<button class="odz${b.done ? '' : ' off'}" data-odzi="${esc(b.id)}" title="${esc(b.desc)}">
       <span class="e">${b.e}</span><span class="t"><b>${esc(b.t)}</b><small>${b.done ? esc(b.desc) : `${b.v}/${b.goal} · ${esc(b.desc)}`}</small></span>
-      ${b.done ? '' : `<i class="bar"><i style="width:${Math.round((b.v / b.goal) * 100)}%"></i></i>`}</div>`).join('')}</div>`;
+      ${b.done ? '' : `<i class="bar"><i style="width:${Math.round((b.v / b.goal) * 100)}%"></i></i>`}</button>`).join('')}</div>`;
 }
 
 // Profil: vyplní [data-odz].
@@ -75,6 +79,7 @@ export function fillBadges(box, name) {
   badgesFor(name).then((l) => {
     if (!box.isConnected) return;
     box.innerHTML = badgesHtml(l, open);
+    box.querySelector('.odzgrid').onclick = (e) => { const b = e.target.closest('[data-odzi]'); if (b) badgeSheet(l.find((x) => x.id === b.dataset.odzi)); };
     box.querySelector('[data-odzt]').onclick = (e) => {
       const g = box.querySelector('.odzgrid'), b = e.currentTarget;
       g.hidden = !g.hidden; b.setAttribute('aria-expanded', String(!g.hidden)); b.querySelector('.odzs-go').textContent = g.hidden ? '▾' : '▴';
@@ -102,3 +107,22 @@ export async function checkNewBadges(force = false) {
 export function showBadgeDialog(list) {
   showQueue(list.map((b) => ({ title: `${b.e} Nový odznak: ${b.t}`, text: `${b.desc} – gratulujeme! Najdeš ho ve svém profilu.` })));
 }
+
+// Detail odznaku: co se mu započítalo (akce / check-iny), od nejnovějších, s odkazem.
+const fmtD = (d) => `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
+function badgeSheet(b) {
+  if (!b) return;
+  const rows = [...b.items].map((x) => (x.start
+    ? { when: x.start, html: `<span class="bi">📅</span><span class="bt"><b>${esc(x.title)}</b><small>${fmtD(x.start)}${x.place ? ' · ' + esc(x.place) : ''}</small></span>`, href: '#/akce/' + encodeURIComponent(x.id) }
+    : { when: new Date(x.at), html: `<span class="bi">📍</span><span class="bt"><b>${esc(String(x.place || '?').split(',')[0])}</b><small>${fmtD(new Date(x.at))} ${new Date(x.at).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}${x.eventTitle ? ' · ' + esc(x.eventTitle) : ''}</small></span>`, href: '#/kde/c/' + encodeURIComponent(x.id) }))
+    .sort((a, c) => c.when - a.when);
+  const bd = document.createElement('div');
+  bd.className = 'backdrop';
+  bd.innerHTML = `<div class="sheet odzsheet" role="dialog" aria-modal="true" aria-label="${esc(b.t)}"><div class="grab"></div>
+    <div class="odzsh"><span class="e">${b.e}</span><div><h3>${esc(b.t)}</h3><p class="sub">${esc(b.desc)} · ${b.done ? 'získáno ✓' : `zatím ${b.v} z ${b.goal}`}</p></div></div>
+    ${rows.length ? `<div class="odzlist">${rows.map((r) => `<a class="odzrow" href="${r.href}">${r.html}<span class="go">›</span></a>`).join('')}</div>` : '<p class="sub" style="text-align:center;padding:16px 0">Zatím se nic nezapočítalo.</p>'}
+  </div>`;
+  bd.addEventListener('click', (e) => { if (e.target === bd || e.target.closest('.odzrow')) bd.remove(); });
+  document.body.appendChild(bd);
+}
+

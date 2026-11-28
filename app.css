@@ -1222,3 +1222,17 @@ html[data-bkde] .tabbar a[href="#/kde"]::after,html[data-bakce] .tabbar a[href="
 .odzsum+.odzgrid{margin-top:8px}
 .odzgrid[hidden]{display:none}
 a.pfodz{text-decoration:none;color:var(--ink)}
+button.odz{font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.odz:active{transform:scale(.97)}
+.odzsh{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.odzsh .e{font-size:44px;line-height:1}
+.odzsh h3{margin:0;text-align:left}
+.odzsh .sub{text-align:left}
+.odzsh .sub{margin:2px 0 0;font-size:13.5px}
+.odzlist{max-height:55vh;overflow-y:auto}
+.odzrow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.odzrow .bi{font-size:18px}
+.odzrow .bt{flex:1;min-width:0;display:flex;flex-direction:column}
+.odzrow .bt b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.odzrow .bt small{font-size:12.5px;color:var(--muted)}
+.odzrow .go{color:var(--muted)}
