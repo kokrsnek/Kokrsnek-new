@@ -3,6 +3,13 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.60',
+    date: '29. 11. 2026',
+    items: [
+      'Narozeniny mají vlastní dort-ulitu v našem stylu místo obyčejného 🎂 – v kalendáři, v proužcích a na kartě narozenin, v okně s přáním i v seznamu lidí. Barva se mění podle vzhledu.'
+    ]
+  },
+  {
     version: '2.59',
     date: '29. 11. 2026',
     items: [

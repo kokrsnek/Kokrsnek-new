@@ -3,7 +3,7 @@
 // (Ranní notifikaci a dialog s konfetami řeší server a celebrate.js.)
 import { people } from './lide.js';
 import { myName } from './auth.js';
-import { esc } from './util.js';
+import { esc, cake } from './util.js';
 import { avatar } from './ui.js';
 import { dmThreadId } from './chat.js';
 import { db, collection, doc, query, where, getDocs, setDoc, deleteDoc } from './firebase.js';
@@ -44,7 +44,7 @@ function wishSheet(p, date, onDone) {
   const bd = document.createElement('div');
   bd.className = 'backdrop';
   bd.innerHTML = `<div class="sheet wishsheet" role="dialog" aria-modal="true" aria-label="Přání k narozeninám"><div class="grab"></div>
-    <h3>🎂 Popřej ${esc(p.nick || shown(p))}</h3>
+    <h3>${cake(24)} Popřej ${esc(p.nick || shown(p))}</h3>
     <p class="sub">Přijde ${when === 1 ? 'zítra' : `${date.getDate()}. ${date.getMonth() + 1}.`} v 8:00 jako soukromá zpráva od tebe. Do té doby ho vidíš jen ty.</p>
     <textarea class="input" rows="4" maxlength="1000" data-wtext>${esc(cur ? cur.text : 'Všechno nejlepší k narozeninám! 🎂🥳')}</textarea>
     <div class="two" style="margin-top:12px">${cur ? '<button class="btn" data-wdel>Zrušit přání</button>' : '<button class="btn" data-wx>Zavřít</button>'}<button class="btn primary" data-wok>${cur ? 'Uložit změny' : 'Naplánovat'}</button></div></div>`;
@@ -75,11 +75,11 @@ export function bdayCardHtml() {
   const dkey = 'bdDismiss:' + ymd(new Date());
   try { if (localStorage.getItem(dkey)) return ''; } catch (e) { /* nic */ }
   return `<div class="bdcard${today.length ? ' today' : ''}" data-bdcard>
-    ${today.map((x) => `<div class="bdrow" data-bdtoday="${esc(x.p.app || '')}">${avatar(shown(x.p), 40)}<span class="bdt"><b>🎂 Dnes má narozeniny ${esc(shown(x.p))}</b><small>popřej ${esc(x.p.nick || shown(x.p))}</small></span>
+    ${today.map((x) => `<div class="bdrow" data-bdtoday="${esc(x.p.app || '')}">${avatar(shown(x.p), 40)}<span class="bdt"><b>${cake(18)} Dnes má narozeniny ${esc(shown(x.p))}</b><small>popřej ${esc(x.p.nick || shown(x.p))}</small></span>
       ${x.p.app ? `<button class="btn small primary" data-bdwish="${esc(x.p.app)}">Popřát ›</button>` : ''}</div>`).join('')}
     ${soon.length ? `<div class="bdsoon">${soon.map((x) => x.p.app
-      ? `<button class="bdplan" data-bdplan="${esc(x.p.app)}" data-bddate="${x.date.getTime()}">${esc(shown(x.p))} 🎂 ${za(x.inDays)}<span class="bdw" data-bdw="${esc(wishId(myName(), x.p.app, x.date))}">· napsat přání ›</span></button>`
-      : `<span>${esc(shown(x.p))} 🎂 ${za(x.inDays)}</span>`).join('')}</div>` : ''}
+      ? `<button class="bdplan" data-bdplan="${esc(x.p.app)}" data-bddate="${x.date.getTime()}">${esc(shown(x.p))} ${cake(15)} ${za(x.inDays)}<span class="bdw" data-bdw="${esc(wishId(myName(), x.p.app, x.date))}">· napsat přání ›</span></button>`
+      : `<span>${esc(shown(x.p))} ${cake(15)} ${za(x.inDays)}</span>`).join('')}</div>` : ''}
   </div>`;
 }
 
@@ -133,7 +133,7 @@ export function bindBdayCard(box) {
       wishedToday(to).then((ok) => {
         if (!ok || !row.isConnected) return;
         const p = people().find((x) => x.app === to);
-        row.outerHTML = `<div class="bdslim">🎂 Dnes má narozeniny <b>${esc(shown(p || { app: to }))}</b><span>✓ popřáno</span></div>`;
+        row.outerHTML = `<div class="bdslim">${cake(16)} Dnes má narozeniny <b>${esc(shown(p || { app: to }))}</b><span>✓ popřáno</span></div>`;
         if (!card.querySelector('.bdrow')) card.classList.add('slim');
       });
     });

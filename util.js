@@ -200,3 +200,8 @@ export function placeCoords(place) {
   }
   return null;
 }
+
+// Náš dort-ulita (místo emoji 🎂): barvy ze vzhledu (--accent / --coral / --gold), svíčka s plamínkem.
+export function cake(size = 18) {
+  return `<svg class="cake" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="56" rx="24" ry="5" fill="var(--accent)" opacity=".22"/><circle cx="32" cy="35" r="20" fill="var(--cake, #e8574a)"/><path d="M32 35 m0-14 a14 14 0 1 1-14 14 a10 10 0 0 1 10-10 a7 7 0 0 1 7 7 a4 4 0 0 1-4 4" stroke="#fff4dc" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="30" y="6" width="4" height="10" rx="2" fill="#ffc400"/><path d="M32 0 q4 4 0 7 q-4-3 0-7Z" fill="#ff8a1f"/></svg>`;
+}

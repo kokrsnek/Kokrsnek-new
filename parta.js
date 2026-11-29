@@ -1,5 +1,5 @@
 // Parta: můj účet, schvalování členů, import akcí, odhlášení.
-import { esc, icon, fmtStamp } from './util.js';
+import { esc, icon, fmtStamp, cake } from './util.js';
 import { tabbar, avatar, toast, choose, confirmDanger, spinner, avatarImage } from './ui.js';
 import { session, isAdmin, logout, watchMembers, approveMember, setRole, removeMember, changeMyName } from './auth.js';
 import { importCalendar, events, watchEvents, setMyAvatar } from './store.js';
@@ -283,7 +283,7 @@ export function render(root) {
     othEl.innerHTML = list.map((p) => `<div class="row memedit" data-oth="${esc(p.id || '')}" role="button" tabindex="0">
         ${avatar(label(p))}
         <div style="min-width:0;flex:1"><div class="t">${esc(label(p))}</div>
-          <div class="s">${p.day && p.month ? `🎂 ${p.day}. ${MON[p.month - 1]}` : 'narozeniny nevyplněné'}${p.name && p.name !== label(p) ? ' · ' + esc(p.name) : ''}</div></div>
+          <div class="s">${p.day && p.month ? `${cake(13)} ${p.day}. ${MON[p.month - 1]}` : 'narozeniny nevyplněné'}${p.name && p.name !== label(p) ? ' · ' + esc(p.name) : ''}</div></div>
         <span class="memchev" aria-hidden="true">›</span></div>`).join('') || '<div class="sub">Zatím nikdo.</div>';
     othEl.querySelectorAll('[data-oth]').forEach((r) => { r.onclick = () => { if (r.dataset.oth) otherSheet(others().find((p) => p.id === r.dataset.oth)); }; });
   }

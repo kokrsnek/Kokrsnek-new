@@ -3,7 +3,7 @@
 import { people } from './lide.js';
 import { namedayFor } from './namedays.js';
 import { myName } from './auth.js';
-import { esc } from './util.js';
+import { esc, cake } from './util.js';
 
 const KEY = 'kokrsnek2CelebrateDate';
 const loose = (n) => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -47,7 +47,7 @@ export function showQueue(q) {
   bd.className = 'backdrop';
   bd.style.alignItems = 'center';
   bd.innerHTML = `<div class="sheet celebrate" role="dialog" aria-modal="true" style="border-radius:24px;margin:16px;text-align:center">
-    <div style="font-size:48px;line-height:1">${it.title.match(/^\S+/)[0]}</div>
+    <div style="font-size:48px;line-height:1">${it.title.startsWith('🎂') ? cake(64) : it.title.match(/^\S+/)[0]}</div>
     <h3 style="margin:10px 0 6px">${esc(it.title.replace(/^\S+\s*/, ''))}</h3><p style="font-size:16px">${esc(it.text)}</p>
     <button class="btn primary big block" style="margin-top:10px">OK</button></div>`;
   const close = () => { bd.remove(); showQueue(q); };
