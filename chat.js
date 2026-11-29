@@ -2,6 +2,7 @@
 // Skutečná vlákna party (chats/{id}/messages) se čtou. Ve zkušebním provozu
 // se píše jen do testovacího vlákna v2_chats/test; s CHAT_LIVE se píše naostro.
 import { isOffline, addPending } from './offline.js';
+import { gameIcon } from './games.js';
 import { esc, icon, fmtTime, sameDay, dayDiff, toDate, DAYS_FULL, looseName } from './util.js';
 import { tabbar, avatar, toast, spinner, confirmDanger, goFocus, popMessage, topButton } from './ui.js';
 import { myName } from './auth.js';
@@ -214,7 +215,8 @@ const SWB = 64;   // šířka místa pro jeden kroužek při odsunutí chatu
 export function renderList(root) {
   const me = myName();
   root.innerHTML = `<div class="screen">
-    <div class="top"><div><div class="h1">Chat</div><div class="sub">KoKrŠNeK chat</div></div></div>
+    <div class="top"><div><div class="h1">Chat</div><div class="sub">KoKrŠNeK chat</div></div>
+      <div class="chgames">${[['pk', 'Piškvorky'], ['ld', 'Lodě'], ['px', 'Pexeso'], ['sd', 'Sudoku']].map(([k, n], i) => `<a href="#/hry/${k}" aria-label="${n}" style="--d:${i * 0.15}s"><i>${gameIcon(k, 24)}</i></a>`).join('')}</div></div>
     <div class="scroll" data-list>${spinner()}</div>
     ${tabbar('chat')}
   </div>`;

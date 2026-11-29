@@ -597,7 +597,8 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 .gamebtn{font-size:19px;background:var(--accent);color:var(--on-accent);border:none;text-decoration:none}
 .gtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:4px}
 .gtabs button{font:inherit;font-weight:700;font-size:13px;padding:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--muted)}
-.gtabs button i{display:block;font-style:normal;font-size:20px;margin-bottom:2px}
+.gtabs button i{display:flex;justify-content:center;font-style:normal;font-size:20px;margin-bottom:4px;--gico-bg:var(--surface)}
+.gtabs button.on i{--gico-bg:var(--accent)}
 .gtabs button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .pill.hot{background:var(--coral);color:#fff}
 .gstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -1344,3 +1345,12 @@ a.osobr{color:var(--accent-text)}
 .places.plgrid:has(.pl.open){padding-bottom:calc(100vh - 300px)}
 .cake{display:inline-block;vertical-align:-0.18em;flex:0 0 auto}
 .grid7 .day .bdc .cake{display:block}
+
+/* Hry v hlavičce Chatu – kulatá pulzující tlačítka (jako akce po posunutí chatu) */
+.chgames{display:flex;gap:8px;margin-left:auto;align-self:center}
+.chgames a{display:flex}
+.chgames i{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;--gico-bg:var(--gbg);background:var(--gbg);box-shadow:0 3px 10px rgba(0,0,0,.18);animation:swWave 2.4s ease-in-out infinite;animation-delay:var(--d)}
+.chgames a:nth-child(1){--gbg:#FF453A}.chgames a:nth-child(2){--gbg:#2F80D1}.chgames a:nth-child(3){--gbg:#5E5CE6}.chgames a:nth-child(4){--gbg:#34A853}
+.chgames a:active i{scale:.9}
+@media (prefers-reduced-motion:reduce){.chgames i{animation:none}}
+.btn .gico{vertical-align:-5px;margin-right:4px;--gico-bg:var(--accent)}

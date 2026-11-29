@@ -105,6 +105,7 @@ const ROUTES = [
   [/^\/fotky$/, () => fotky.render(root, {})],
   [/^\/fotky\/akce\/([^/]+)$/, (m) => fotky.render(root, { group: decodeURIComponent(m[1]) })],
   [/^\/hry$/, () => renderHub(root, { dmThreadId, threadPath: chat.threadPath })],
+  [/^\/hry\/(pk|ld|px|sd)$/, (m) => renderHub(root, { tab: m[1], dmThreadId, threadPath: chat.threadPath })],
   [/^\/hry\/s\/([^/]+)$/, (m) => renderHub(root, { with: decodeURIComponent(m[1]), dmThreadId, threadPath: chat.threadPath })],
   [/^\/profil\/([^/]+)$/, (m) => profil.render(root, { name: decodeURIComponent(m[1]) })],
   [/^\/profil\/([^/]+)\/odznaky$/, (m) => profil.render(root, { name: decodeURIComponent(m[1]) })],   // profil s rozbalenými odznaky

@@ -11,7 +11,15 @@ import { CUSTOM } from './emoji-data.js';
 import { LEVELS, newRaceState, newSolo, sdLoad, sdSave, fmtMs, filledCount, todayKey } from './sudoku.js';
 
 export const GAME_NAMES = { pk: 'Piškvorky', ld: 'Lodě', px: 'Pexeso', sd: 'Sudoku' };
-export const GAME_ICONS = { pk: '✕○', ld: '⚓', px: '🃏', sd: '🔢' };
+export const GAME_ICONS = { pk: '✕○', ld: '⚓', px: '🃏', sd: '🔢' };   // emoji – jen do textů (notifikace, toasty)
+// Jednotné ikony her (plné tvary v barvě textu – currentColor), sada „černobílá“.
+const GSVG = {
+  pk: '<g fill="currentColor"><rect x="4" y="4" width="18" height="18" rx="4"/><rect x="26" y="26" width="18" height="18" rx="4"/></g><path d="M8.5 8.5l9 9M17.5 8.5l-9 9M30.5 30.5l9 9M39.5 30.5l-9 9" stroke="var(--gico-bg, #fff)" stroke-width="3" stroke-linecap="round"/><circle cx="35" cy="13" r="6.5" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="13" cy="35" r="6.5" fill="none" stroke="currentColor" stroke-width="3.5"/>',
+  ld: '<g fill="currentColor"><path d="M5 30h38l-6 10H11z"/><path d="M23 6v22H10z"/><path d="M26 10v18h12z" opacity=".55"/></g><path d="M3 45c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+  px: '<rect x="5" y="9" width="21" height="30" rx="4" fill="currentColor" transform="rotate(-10 15 24)"/><rect x="22" y="9" width="21" height="30" rx="4" fill="none" stroke="currentColor" stroke-width="3" transform="rotate(8 32 24)"/><path d="M32.5 17l4.5 7-4.5 7-4.5-7z" fill="currentColor"/>',
+  sd: '<rect x="5" y="5" width="38" height="38" rx="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M17.7 5v38M30.3 5v38M5 17.7h38M5 30.3h38" stroke="currentColor" stroke-width="2"/><rect x="17.7" y="17.7" width="12.6" height="12.6" fill="currentColor"/><text x="11.4" y="14.5" font-size="8.5" font-weight="900" text-anchor="middle" fill="currentColor" font-family="inherit">1</text><text x="36.6" y="39.5" font-size="8.5" font-weight="900" text-anchor="middle" fill="currentColor" font-family="inherit">9</text>'
+};
+export const gameIcon = (k, size = 26) => `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${GSVG[k] || ''}</svg>`;
 const TAB_KEY = 'kokrsnek2GamesTab';
 const N_PK = 15, N_LD = 10, FLEET = [5, 4, 3, 3, 2];
 const PX_FACES = ['pivo', 'gril', 'taborak', 'kokrsnek', 'vodnik', 'kytara', 'chata', 'lod', 'stan', 'panak'];
@@ -152,7 +160,7 @@ export function renderHub(root, { with: withName = '', tab = null, dmThreadId, t
       return norm(g.turn) === norm(me) ? 'jsi na tahu' : 'čeká';
     };
     body.innerHTML = `
-      <div class="gtabs">${['pk', 'ld', 'px', 'sd'].map((k) => `<button class="${tab === k ? 'on' : ''}" data-gt="${k}"><i>${GAME_ICONS[k]}</i>${GAME_NAMES[k]}</button>`).join('')}</div>
+      <div class="gtabs">${['pk', 'ld', 'px', 'sd'].map((k) => `<button class="${tab === k ? 'on' : ''}" data-gt="${k}"><i>${gameIcon(k, 28)}</i>${GAME_NAMES[k]}</button>`).join('')}</div>
       <div class="section-h">Rozehrané</div>
       ${list.map((g) => { const o = other(g, me), my = status(g) === 'jsi na tahu' || status(g) === 'rozmisti lodě';
         return `<a class="row" href="#/hra/${encodeURIComponent(g.id)}">${avatar(o, 36)}<div style="flex:1;min-width:0"><div class="t">${esc(o)}</div><div class="s">${g.moves ? (g.type === 'ld' ? 'výstřel ' : 'tah ') + g.moves + ' · ' : ''}${status(g)}</div></div><span class="pill ${my ? 'hot' : ''}">${my ? 'hraj!' : 'čeká'}</span></a>`; }).join('')}
@@ -160,7 +168,7 @@ export function renderHub(root, { with: withName = '', tab = null, dmThreadId, t
       ${!list.length && !(aiG && !aiG.finished) ? '<div class="sub" style="padding:0 2px 8px">Žádná rozehraná hra.</div>' : ''}
       <div class="section-h">Nová hra</div>
       <div style="display:flex;flex-direction:column;gap:10px">
-        <button class="btn primary big block" data-ch>${GAME_ICONS[tab]} ${withName ? 'Vyzvat: ' + esc(withName) : 'Vyzvat kamaráda'}</button>
+        <button class="btn primary big block" data-ch>${gameIcon(tab, 22)} ${withName ? 'Vyzvat: ' + esc(withName) : 'Vyzvat kamaráda'}</button>
         <button class="btn big block" data-ai>🖥 Hrát proti počítači</button></div>
       <div class="section-h">Tvoje statistiky · ${GAME_NAMES[tab]}</div>
       <div class="gstats"><div><b>${w}</b><small>výher</small></div><div><b>${l}</b><small>proher</small></div><div><b>${d}</b><small>remíz</small></div></div>`;
@@ -182,14 +190,14 @@ export function renderHub(root, { with: withName = '', tab = null, dmThreadId, t
     const soloRow = solo && !solo.done ? `<a class="row" href="#/sudoku/sam"><span class="av" style="width:36px;height:36px;background:var(--surface);font-size:18px">🧩</span><div style="flex:1;min-width:0"><div class="t">Sám</div><div class="s">${lvName(solo.level)} · ${fmtMs(solo.ms)} · ${filledCount(solo.cells)}/81</div></div><span class="pill hot">pokračuj</span></a>` : '';
     const best = st.best && st.best[sdLevel];
     body.innerHTML = `
-      <div class="gtabs">${['pk', 'ld', 'px', 'sd'].map((k) => `<button class="${tab === k ? 'on' : ''}" data-gt="${k}"><i>${GAME_ICONS[k]}</i>${GAME_NAMES[k]}</button>`).join('')}</div>
+      <div class="gtabs">${['pk', 'ld', 'px', 'sd'].map((k) => `<button class="${tab === k ? 'on' : ''}" data-gt="${k}"><i>${gameIcon(k, 28)}</i>${GAME_NAMES[k]}</button>`).join('')}</div>
       <div class="section-h">Rozehrané</div>
       ${races.map(raceRow).join('')}${soloRow}
       ${!races.length && !soloRow ? '<div class="sub" style="padding:0 2px 8px">Žádná rozehraná hra.</div>' : ''}
       <div class="section-h">Nová hra</div>
       <div class="sdlv">${Object.entries(LEVELS).map(([k, v]) => `<button class="${k === sdLevel ? 'on' : ''}" data-lv="${k}">${v.name}</button>`).join('')}</div>
       <div style="display:flex;flex-direction:column;gap:10px">
-        <button class="btn primary big block" data-ch>🔢 ${withName ? 'Závod s: ' + esc(withName) : 'Závod s kamarádem'}</button>
+        <button class="btn primary big block" data-ch>${gameIcon('sd', 22)} ${withName ? 'Závod s: ' + esc(withName) : 'Závod s kamarádem'}</button>
         <button class="btn big block" data-solo>🧩 Hrát sám</button>
         <a class="btn big block sdday" href="#/sudoku/den">📅 Sudoku dne pro celou partu<small>${daily && daily.done ? 'vyřešeno · ' + fmtMs(daily.total) : daily ? 'rozehráno · ' + filledCount(daily.cells) + '/81' : 'každý den nové, stejné pro všechny'}</small></a></div>
       <div class="section-h">Tvoje statistiky · Sudoku</div>
