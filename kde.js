@@ -315,7 +315,7 @@ export function render(root, { tab = 'feed', openNew = false }) {
       ${c.eventId ? `<a class="cievb" href="#/akce/${encodeURIComponent(c.eventId)}">🎉 ${esc(c.eventTitle || 'akce')} ›</a>` : ''}
       <div class="ciplace">${esc(c.place || '')}</div>
       ${c.note ? `<div class="cinote">${esc(c.note)}</div>` : ''}
-      ${c.photo ? `<img class="ciphoto" src="${esc(c.photo)}" alt="" loading="lazy">` : ''}
+      ${photoStrip(c)}
       ${(c.coming || []).length || (c.near || []).length ? `<div class="cippl">
         ${(c.coming || []).length ? `<span>🚶 Přijde: ${esc(c.coming.join(', '))}</span>` : ''}
         ${(c.near || []).length ? `<span>📍 Poblíž: ${esc(c.near.join(', '))}</span>` : ''}</div>` : ''}
@@ -745,10 +745,11 @@ export function renderDetail(root, { id }) {
       <div class="ciplace cidplace">${esc(c.place || '')}</div>
       ${c.note ? `<div class="cinote" style="font-size:16px">${esc(c.note)}</div>` : ''}
       ${c.photo || co ? `<div class="cidmedia">
-        ${c.photo ? `<img class="cidphoto" src="${esc(c.photo)}" alt="" data-zoom>` : ''}
+        ${c.photo ? `<span class="cidphw"><img class="cidphoto" src="${esc(c.photo)}" alt="" data-zoom>${allPhotos(c).length > 1 ? `<b>+${allPhotos(c).length - 1}</b>` : ''}</span>` : ''}
         ${co ? `<div class="cidmap"><a href="${esc(gplace(co))}" target="_blank" rel="noopener" aria-label="Otevřít v Google Mapách">${miniMap(co.lat, co.lng, mapW, mapH, 16)}</a>
           <a class="cidnav" href="${esc(gmaps(co))}" target="_blank" rel="noopener" aria-label="Navigovat">${NAV_ICON}</a></div>` : ''}
       </div>` : `<a class="pill" style="margin-top:10px" href="${esc(gmaps(c))}" target="_blank" rel="noopener">${NAV_ICON} Navigovat</a>`}
+      ${allPhotos(c).length > 1 ? `<div class="cidstrip">${allPhotos(c).slice(1).map((p) => `<img src="${esc(p)}" alt="" loading="lazy" data-zoom>`).join('')}</div>` : ''}
       <div class="ciact" style="margin-top:12px">
         ${!mine && active ? `<button class="pill ${coming.includes(me) ? 'go' : ''}" data-act="coming" ${w ? '' : 'disabled'}>${coming.includes(me) ? '✓ ' : ''}Přijdu taky</button>
           <button class="pill ${near.includes(me) ? 'go' : ''}" data-act="near" ${w ? '' : 'disabled'}>📍 Jsem poblíž</button>` : ''}
@@ -933,7 +934,7 @@ const avTr = (c, size) => c.transport && TR_PATH[c.transport] ? `<span class="av
 const shortPlace = (p) => String(p || '').split(',')[0].trim().slice(0, 80);
 
 function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
-  let photo = '', picked = null;
+  let picked = null;
   const sugRow = (s, i) => `<button type="button" class="cisug" data-i="${i}"><b>${esc(s.name)}</b>${s.vicinity ? `<span>${esc(s.vicinity)}</span>` : ''}</button>`;
   const first = sugs.slice(0, 3), more = sugs.slice(3);
   const fmtD = (m) => m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
@@ -959,7 +960,7 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     ${trChips('')}
     <label class="cilbl" for="ci-note">Poznámka (nepovinné)</label>
     <textarea id="ci-note" class="input" data-note rows="2" maxlength="120" placeholder="Třeba doporučení pro ostatní…"></textarea>
-    <input type="file" accept="image/*" data-file hidden>
+    <input type="file" accept="image/*" multiple data-file hidden>
     <div class="ciphrow" data-phrow></div>
     <div class="cimapsel" data-mapsel></div>
     ${!LIVE ? '<div class="note" style="text-align:left;margin-bottom:10px">Zkušební provoz: check-in se uloží jako testovací — parta ho neuvidí.</div>' : ''}
@@ -972,20 +973,7 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
   scr.querySelectorAll('.cisug').forEach((b) => { b.onclick = () => { const s = sugs[+b.dataset.i]; input.value = s.name; picked = s; mark(b); }; });
   const mb = $('[data-morebtn]');
   if (mb) mb.onclick = () => { $('[data-more]').hidden = false; mb.remove(); };
-  const drawPh = () => {
-    $('[data-phrow]').innerHTML = `${photo ? `<img src="${photo}" alt="">` : ''}
-      <button type="button" class="btn" data-ph>${icon('photo', 18)} ${photo ? 'Změnit fotku' : 'Přidat fotku'}</button>
-      ${photo ? '<button type="button" class="btn" data-phx>Odebrat</button>' : ''}`;
-    $('[data-ph]').onclick = () => $('[data-file]').click();
-    const x = $('[data-phx]'); if (x) x.onclick = () => { photo = ''; drawPh(); };
-  };
-  drawPh();
-  $('[data-file]').onchange = async () => {
-    const f = $('[data-file]').files[0];
-    $('[data-file]').value = '';
-    if (!f) return;
-    try { photo = await shrinkPhoto(f, 1024, 300000); drawPh(); } catch (e) { toast('Fotku se nepodařilo načíst.'); }
-  };
+  const getPhotos = bindPhotos($, []);
   const close = () => scr.remove();
   $('[data-x]').onclick = close;
   const getTr = bindTr(scr);
@@ -1033,7 +1021,7 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     const ev = here.ev;
     try {
       const d = { user: me, place: shortPlace(ev.place) || ev.title, note: $('[data-note]').value.trim(),
-        lat: pos ? pos.lat : coords.lat, lng: pos ? pos.lng : coords.lng, gPlaceId: '', at: new Date().toISOString(), photo, photoPath: '', via: 'v2', eventId: ev.id, eventTitle: ev.title || '', transport: getTr() };
+        lat: pos ? pos.lat : coords.lat, lng: pos ? pos.lng : coords.lng, gPlaceId: '', at: new Date().toISOString(), ...photoFields(getPhotos()), photoPath: '', via: 'v2', eventId: ev.id, eventTitle: ev.title || '', transport: getTr() };
       const lim = vis.k !== 'all';
       if (lim) { d.vis = vis.k; d.visibleTo = vis.k === 'me' ? [me] : [me, ...vis.names.filter((n) => n !== me)]; if (vis.group) d.visGroup = vis.group; }
       const ref = await addDoc(collection(db, lim ? LIMC : 'placeCheckins'), d);
@@ -1054,7 +1042,7 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     const gp = picked && picked.name === place ? picked : null;
     const data = { user: me, place, note: $('[data-note]').value.trim(),
       lat: pos ? pos.lat : null, lng: pos ? pos.lng : null, gPlaceId: gp && !moved ? gp.id || '' : '',
-      at: new Date().toISOString(), photo, photoPath: '', via: 'v2', transport: getTr() };
+      at: new Date().toISOString(), ...photoFields(getPhotos()), photoPath: '', via: 'v2', transport: getTr() };
     const limited = LIVE && vis.k !== 'all';
     if (limited) { data.vis = vis.k; data.visibleTo = vis.k === 'me' ? [me] : [me, ...vis.names.filter((n) => n !== me)]; if (vis.group) data.visGroup = vis.group; }
     try {
@@ -1178,9 +1166,46 @@ function visSheet(cur, me) {
   });
 }
 
+// ---------- fotky check-inu (až 4; první v poli photo kvůli kompatibilitě, další v morePhotos) ----------
+const MAX_PH = 4, PH_BUDGET = 820000;   // dokument ve Firestore má strop 1 MB
+export const allPhotos = (c) => [c.photo, ...(c.morePhotos || [])].filter(Boolean);
+const photoFields = (list) => ({ photo: list[0] || '', morePhotos: list.slice(1) });
+function photoStrip(c) {
+  const ps = allPhotos(c);
+  if (!ps.length) return '';
+  if (ps.length === 1) return `<img class="ciphoto" src="${esc(ps[0])}" alt="" loading="lazy">`;
+  return `<div class="ciphotos" aria-label="${ps.length} fotky">${ps.map((p) => `<img src="${esc(p)}" alt="" loading="lazy">`).join('')}</div>`;
+}
+function bindPhotos($, init) {
+  let photos = init.slice(0, MAX_PH);
+  const size = () => photos.reduce((n, p) => n + p.length, 0);
+  const draw = () => {
+    $('[data-phrow]').innerHTML = `<div class="phgrid">${photos.map((p, i) => `<span class="phth"><img src="${p}" alt=""><button type="button" data-phx="${i}" aria-label="Odebrat fotku">×</button></span>`).join('')}
+      ${photos.length < MAX_PH ? `<button type="button" class="phadd" data-ph>${icon('photo', 22)}<small>${photos.length ? 'Další fotka' : 'Přidat fotku'}</small></button>` : ''}</div>
+      ${photos.length ? `<div class="sub" style="font-size:12px;margin-top:4px">${photos.length} z ${MAX_PH} fotek</div>` : ''}`;
+    const add = $('[data-ph]'); if (add) add.onclick = () => $('[data-file]').click();
+    $('[data-phrow]').querySelectorAll('[data-phx]').forEach((x) => { x.onclick = () => { photos.splice(+x.dataset.phx, 1); draw(); }; });
+  };
+  draw();
+  $('[data-file]').onchange = async () => {
+    const files = [...$('[data-file]').files];
+    $('[data-file]').value = '';
+    let skipped = 0;
+    for (const f of files) {
+      if (photos.length >= MAX_PH) { skipped++; continue; }
+      try {
+        const p = await shrinkPhoto(f, 1024, 190000);
+        if (size() + p.length > PH_BUDGET) { skipped++; continue; }
+        photos.push(p); draw();
+      } catch (e) { toast('Fotku se nepodařilo načíst.'); }
+    }
+    if (skipped) toast(`Do check-inu se vejdou nejvýš ${MAX_PH} fotky.`);
+  };
+  return () => photos;
+}
+
 // ---------- úprava vlastního check-inu ----------
 function editCheckin(c) {
-  let photo = c.photo || '';
   const bd = document.createElement('div');
   bd.className = 'backdrop';
   bd.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Upravit check-in"><div class="grab"></div>
@@ -1190,25 +1215,12 @@ function editCheckin(c) {
     <label class="cilbl" for="ce-note">Poznámka</label>
     <textarea id="ce-note" class="input" data-note rows="2" maxlength="120">${esc(c.note || '')}</textarea>
     ${trChips(c.transport || '')}
-    <input type="file" accept="image/*" data-file hidden>
+    <input type="file" accept="image/*" multiple data-file hidden>
     <div class="ciphrow" data-phrow></div>
     <div class="cibtns" style="position:static;padding:14px 0 0"><button class="btn" data-x>Zrušit</button><button class="btn primary" data-go>Uložit</button></div>
   </div>`;
   const $ = (q) => bd.querySelector(q);
-  const drawPh = () => {
-    $('[data-phrow]').innerHTML = `${photo ? `<img src="${photo}" alt="">` : ''}
-      <button type="button" class="btn" data-ph>${icon('photo', 18)} ${photo ? 'Změnit fotku' : 'Přidat fotku'}</button>
-      ${photo ? '<button type="button" class="btn" data-phx>Odebrat</button>' : ''}`;
-    $('[data-ph]').onclick = () => $('[data-file]').click();
-    const x = $('[data-phx]'); if (x) x.onclick = () => { photo = ''; drawPh(); };
-  };
-  drawPh();
-  $('[data-file]').onchange = async () => {
-    const f = $('[data-file]').files[0];
-    $('[data-file]').value = '';
-    if (!f) return;
-    try { photo = await shrinkPhoto(f, 1024, 300000); drawPh(); } catch (e) { toast('Fotku se nepodařilo načíst.'); }
-  };
+  const getPhotos = bindPhotos($, allPhotos(c));
   const close = () => bd.remove();
   const getTr = bindTr(bd, c.transport || '');
   bd.addEventListener('click', (e) => { if (e.target === bd) close(); });
@@ -1218,7 +1230,7 @@ function editCheckin(c) {
     if (!place) { $('[data-place]').focus(); return; }
     e.target.disabled = true;
     try {
-      await updateDoc(doc(db, c._col, c.id), { place, note: $('[data-note]').value.trim(), photo, transport: getTr(), editedAt: new Date().toISOString() });
+      await updateDoc(doc(db, c._col, c.id), { place, note: $('[data-note]').value.trim(), ...photoFields(getPhotos()), transport: getTr(), editedAt: new Date().toISOString() });
       close(); toast('Check-in upraven');
     } catch (x) { console.error(x); e.target.disabled = false; toast('Úpravu se nepodařilo uložit.'); }
   };

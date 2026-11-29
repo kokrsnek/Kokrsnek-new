@@ -43,15 +43,6 @@ export function render(root) {
       <div class="modeseg" role="radiogroup" aria-label="Tmavý nebo světlý režim" data-modes style="margin-top:10px"></div>
       <div class="note" style="margin-top:8px">Volba platí v tomhle zařízení.</div>
 
-      ${admin && !LIVE ? `<div class="section-h">Akce</div>
-      <div class="card" style="display:flex;flex-direction:column;gap:10px">
-        <div style="font-weight:700">Import z Google Kalendáře</div>
-        <div class="sub" style="line-height:1.45">Převezme všechny akce z kalendáře party (i proběhlé) se stejným id, takže se k nim připojí docházka, komentáře, věci a alba. Jde pouštět opakovaně — jen aktualizuje.</div>
-        <div class="sub" data-evcount></div>
-        <button class="btn primary" data-import>${icon('download', 18)}Importovat akce</button>
-        <div class="sub" data-impstatus role="status"></div>
-      </div>` : ''}
-
       <div class="section-h" data-memh>Členové</div>
       <div data-members>${spinner()}</div>
       ${admin ? `<div class="section-h" data-othh>Lidé bez aplikace</div>
@@ -71,6 +62,15 @@ export function render(root) {
         ${CHANGELOG.length > 1 ? `<button class="cl-more" data-older aria-expanded="false">Starší verze</button>
         <div data-olderlist hidden>${CHANGELOG.slice(1).map((v) => `<div class="cl-v">${esc(v.version)}${v.date ? ` <span>${esc(v.date)}</span>` : ''}</div><ul>${v.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</div>` : ''}
       </div>
+      ${admin && !LIVE ? `<details class="card impold" style="margin-top:14px">
+        <summary>Import z Google Kalendáře <span class="sub">· už se nepoužívá</span></summary>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+        <div class="sub" style="line-height:1.45">Převezme všechny akce z kalendáře party (i proběhlé) se stejným id, takže se k nim připojí docházka, komentáře, věci a alba. Jde pouštět opakovaně — jen aktualizuje. Akce se teď zakládají přímo v aplikaci.</div>
+        <div class="sub" data-evcount></div>
+        <button class="btn primary" data-import>${icon('download', 18)}Importovat akce</button>
+        <div class="sub" data-impstatus role="status"></div>
+        </div>
+      </details>` : ''}
     </div>
     ${tabbar('parta')}
   </div>`;

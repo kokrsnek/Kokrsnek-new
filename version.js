@@ -3,6 +3,15 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.47',
+    date: '29. 11. 2026',
+    items: [
+      'Check-in může mít až 4 fotky. Ve feedu se dají posouvat do strany, v detailu je první velká a ostatní pod ní (klepnutím se zvětší).',
+      'Po aktualizaci na novou verzi vyskočí okno s novinkami. Kdo přeskočil víc verzí, uvidí všechny změny od své minulé verze.',
+      'Parta: import z Google Kalendáře je schovaný úplně dole pod verzí (akce se teď zakládají přímo v aplikaci).'
+    ]
+  },
+  {
     version: '2.46',
     date: '29. 11. 2026',
     items: [
