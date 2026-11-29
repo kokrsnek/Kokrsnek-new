@@ -592,7 +592,23 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
     const dist = (a, b) => { const R = 6371000, t = (x) => x * Math.PI / 180; const h = Math.sin(t(b.lat - a.lat) / 2) ** 2 + Math.cos(t(a.lat)) * Math.cos(t(b.lat)) * Math.sin(t(b.lng - a.lng) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
     const nk = (n) => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
     const byName = new Map(), groups = [];
+    // Naše známá místa (Bouda, Hastrman, Funibrouk, Sjíždění) = jedna položka bez ohledu na to,
+    // jak kdo check-in pojmenoval („Na Boudě“, „Bouda“…): rozhoduje poloha do 500 m,
+    // u check-inu bez polohy název, který místo jasně označuje.
+    const KN = Object.entries(KNOWN_PLACES).map(([kk, v]) => { const [lat, lng] = v.split(',').map(Number); return { kk, lat, lng }; });
+    const knownGroups = new Map();
     allPlaces.filter((d) => d.place).forEach((d) => {
+      const hasC0 = typeof d.lat === 'number' && typeof d.lng === 'number';
+      const co = hasC0 ? d : placeCoords(d.place);
+      const byNm = { boud: 'bouda', hastrman: 'hastrman', funibrouk: 'funibrouk', sjizd: 'sjizdeni' };
+      const nmKey = hasC0 ? null : (Object.entries(byNm).find(([re]) => nk(d.place).includes(re)) || [])[1];
+      const kn = nmKey ? KN.find((x) => x.kk === nmKey) : co ? KN.find((x) => dist(x, co) <= NEAR_M) : null;
+      if (kn) {
+        let g = knownGroups.get(kn.kk);
+        if (!g) { g = { key: 'known|' + kn.kk, name: KNOWN_LABELS[kn.kk] || d.place, lat: kn.lat, lng: kn.lng, items: [] }; knownGroups.set(kn.kk, g); groups.push(g); }
+        g.items.push(d);
+        return;
+      }
       const k = nk(d.place);
       if (!byName.has(k)) byName.set(k, []);
       const list = byName.get(k);

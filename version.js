@@ -3,6 +3,13 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.53',
+    date: '29. 11. 2026',
+    items: [
+      'Místa: check-iny na našich známých místech se spojí do jedné položky bez ohledu na název („Na Boudě“ i „Bouda“ = Bouda). Rozhoduje poloha do 500 m, u check-inu bez polohy název.'
+    ]
+  },
+  {
     version: '2.52',
     date: '29. 11. 2026',
     items: [
