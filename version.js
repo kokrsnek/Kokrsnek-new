@@ -3,6 +3,14 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.54',
+    date: '29. 11. 2026',
+    items: [
+      'Starostové: do titulu se počítá jen ověřený check-in – telefon byl při odeslání opravdu do 500 m od místa. Ručně posunutý špendlík nebo check-in bez polohy se zapíše normálně, jen se nepočítá (platí naplno od 1. 12.).',
+      'Ve formuláři check-inu u našich míst je vidět, jestli se check-in do starosty počítá („👑 Ověřeno polohou telefonu“), nebo ne.'
+    ]
+  },
+  {
     version: '2.53',
     date: '29. 11. 2026',
     items: [

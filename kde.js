@@ -11,7 +11,7 @@ import { db, collection, collectionGroup, doc, query, where, orderBy, limit, onS
 import { shrinkPhoto, events, watchEvents, toggleEventCheckin, setAttendance, cachedAttendance, loadAttendance, isLive } from './store.js';
 import { loadLeaflet, geocode } from './map.js';
 import { placeCoords, KNOWN_PLACES } from './util.js';
-import { mayorOf, mayorBlock } from './starosta.js';
+import { mayorOf, mayorBlock, MAYOR_TITLES } from './starosta.js';
 import { pullSearch } from './pullsearch.js';
 import { PARTY_NAMES, gx } from './config.js';
 
@@ -1038,6 +1038,12 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     $('[data-mapsel]').innerHTML = pos
       ? `<div class="cilbl">Poloha${moved ? ' · upravená' : ''}</div><button type="button" class="cimapbtn" data-mapopen aria-label="Upravit polohu na mapě">${miniMap(pos.lat, pos.lng, w, 150, 16)}<span class="cimaphint">${icon('edit', 14)} Posunout špendlík</span></button>`
       : `<button type="button" class="btn" data-mapopen>${icon('pin', 18)} Umístit na mapě</button>`;
+    // U našeho známého místa: počítá se do starosty jen check-in, kde byl u místa opravdu telefon.
+    const kn = pos ? Object.entries(KNOWN_PLACES).map(([kk, v]) => { const [lat, lng] = v.split(',').map(Number); return { kk, lat, lng }; }).find((x) => distM(pos, x) <= NEAR_M) : null;
+    if (kn) {
+      const ok = coords && distM(coords, kn) <= NEAR_M;
+      $('[data-mapsel]').insertAdjacentHTML('beforeend', `<div class="cimayor ${ok ? 'ok' : 'no'}">${ok ? `👑 Ověřeno polohou telefonu – počítá se do starosty (${esc(MAYOR_TITLES[kn.kk] || '')})` : '📍 Telefon není u místa – check-in se do starosty nepočítá'}</div>`);
+    }
   };
   drawMapSel();
   $('[data-mapsel]').addEventListener('click', async (e) => {
@@ -1075,7 +1081,7 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     const ev = here.ev;
     try {
       const d = { user: me, place: shortPlace(ev.place) || ev.title, note: $('[data-note]').value.trim(),
-        lat: pos ? pos.lat : coords.lat, lng: pos ? pos.lng : coords.lng, gPlaceId: '', at: new Date().toISOString(), ...photoFields(getPhotos()), photoPath: '', via: 'v2', eventId: ev.id, eventTitle: ev.title || '', transport: getTr() };
+        lat: pos ? pos.lat : coords.lat, lng: pos ? pos.lng : coords.lng, gPlaceId: '', at: new Date().toISOString(), ...photoFields(getPhotos()), photoPath: '', via: 'v2', eventId: ev.id, eventTitle: ev.title || '', transport: getTr(), gpsLat: coords ? coords.lat : null, gpsLng: coords ? coords.lng : null };
       const lim = vis.k !== 'all';
       if (lim) { d.vis = vis.k; d.visibleTo = vis.k === 'me' ? [me] : [me, ...vis.names.filter((n) => n !== me)]; if (vis.group) d.visGroup = vis.group; }
       const ref = await addDoc(collection(db, lim ? LIMC : 'placeCheckins'), d);
@@ -1096,7 +1102,8 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     const gp = picked && picked.name === place ? picked : null;
     const data = { user: me, place, note: $('[data-note]').value.trim(),
       lat: pos ? pos.lat : null, lng: pos ? pos.lng : null, gPlaceId: gp && !moved ? gp.id || '' : '',
-      at: new Date().toISOString(), ...photoFields(getPhotos()), photoPath: '', via: 'v2', transport: getTr() };
+      at: new Date().toISOString(), ...photoFields(getPhotos()), photoPath: '', via: 'v2', transport: getTr(),
+      gpsLat: coords ? coords.lat : null, gpsLng: coords ? coords.lng : null };   // skutečná poloha telefonu (pro starostu)
     const limited = LIVE && vis.k !== 'all';
     if (limited) { data.vis = vis.k; data.visibleTo = vis.k === 'me' ? [me] : [me, ...vis.names.filter((n) => n !== me)]; if (vis.group) data.visGroup = vis.group; }
     try {
