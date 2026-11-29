@@ -134,14 +134,17 @@ export function renderPhotos(root) {
         out += `<span style="top:${y}px">${SHORT[+s.dataset.m]}</span>`; last = y;
       });
       lbls.innerHTML = out;
+      spans = [...lbls.children].map((el) => [el, parseFloat(el.style.top)]);
       place();
     }
     const cur = () => { let c = null; const lim = scrollY + head() + 4; for (const [s, top] of tops) { if (top <= lim) c = s; else break; } return c || (tops[0] && tops[0][0]); };
-    let railH = 0, lastC = null;
+    let railH = 0, lastC = null, spans = [];
     function place() {
       if (!railH) railH = rail.clientHeight - 30;
       const y = Math.min(1, scrollY / mY) * railH;
       knob.style.transform = `translateY(${y}px)`; bub.style.transform = `translateY(${y}px)`;
+      // Popisek (rok / měsíc), přes který jezdec zrovna jede, schovat – jinak ho jezdec zakryje.
+      spans.forEach(([el, t]) => el.classList.toggle('off', Math.abs(t - y) < 28));
       const c = cur();
       if (c && c !== lastC) { lastC = c; bub.querySelector('b').textContent = `${MONTHS[+c.dataset.m]} ${c.dataset.y}`; bub.querySelector('small').textContent = plural(+c.dataset.n); }
     }
