@@ -31,6 +31,7 @@ import { setAvatarImages, runFocus, goFocus } from './ui.js';
 import { refreshPush, consumePendingNav } from './push.js';
 import { checkCelebrations } from './celebrate.js';
 import { startPeople } from './lide.js';
+import { startMayors } from './starosta.js';
 import { checkWhatsNew } from './novinky.js';
 import { myName, isAdmin } from './auth.js';
 import { db, collection, query, where, onSnapshot } from './firebase.js';
@@ -90,6 +91,7 @@ const ROUTES = [
   [/^\/kde$/, () => kde.render(root, { tab: 'feed' })],
   [/^\/kde\/mapa$/, () => kde.render(root, { tab: 'mapa' })],
   [/^\/kde\/mista$/, () => kde.render(root, { tab: 'mista' })],
+  [/^\/kde\/mista\/([a-z]+)$/, (m) => kde.render(root, { tab: 'mista', place: m[1] })],
   [/^\/kde\/novy$/, () => kde.render(root, { tab: 'feed', openNew: true })],
   // z notifikace: otevřít Feed a sjet na konkrétní check-in
   [/^\/kde\/c\/([^/]+)$/, (m) => kde.renderDetail(root, { id: decodeURIComponent(m[1]) })],
@@ -136,6 +138,7 @@ function route(force = false) {
   if (!isApproved()) return lastKey !== 'pending' ? mount('pending', () => login.renderPending(root)) : null;
   startPresence();
   startPeople();
+  startMayors();
   startWeatherEffect();
   if (!avatarsOn) { avatarsOn = true; watchAvatars(setAvatarImages); }
   if (!pushChecked) {

@@ -3,6 +3,15 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.49',
+    date: '29. 11. 2026',
+    items: [
+      'Starostové našich míst! Kdo má na Boudě, u Hastrmana, na Funibrouku nebo na Sjíždění nejvíc check-inů za posledních 60 dní (max. 1 za den), získá titul: 👑 Pán Boudy, Hastrmanův kmotr, Strážce Funibrouka, Vládce Sjíždění. Při shodě titul drží dosavadní starosta.',
+      'Notifikace: nový titul, převrat (když tě někdo sesadí), varování, že tě někdo dotahuje, a 1. den v měsíci shrnutí starostů.',
+      'Starosta je vidět na mapě u štítku místa, v Místech (pořadí a historie vlády) i v profilu. Nové odznaky: 👑 Starosta, 🗿 Diktátor (90 dní vlády) a ⚔️ Převrat.'
+    ]
+  },
+  {
     version: '2.48',
     date: '29. 11. 2026',
     items: [

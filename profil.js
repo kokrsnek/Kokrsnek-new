@@ -13,6 +13,7 @@ import { avatar, spinner, goFocus } from './ui.js';
 import { myName } from './auth.js';
 import { watchEvents, events } from './store.js';
 import { personOf } from './lide.js';
+import { allMayors } from './starosta.js';
 import { GAME_NAMES } from './games.js';
 import { fmtMs, todayKey } from './sudoku.js';
 import { fillBadges } from './odznaky.js';
@@ -128,7 +129,7 @@ export function render(root, { name }) {
     <div class="top"><button class="ibtn" data-back aria-label="Zpět">${icon('back')}</button><div style="flex:1"></div>
       ${!same(name, me) ? `<a class="ibtn" href="#/s/chat/${encodeURIComponent(name)}" aria-label="Napsat">${icon('chat')}</a>` : ''}</div>
     <div class="scroll" data-body>
-      <div class="pfhead">${avatar(name, 76)}<div class="pfname">${esc(name)}</div><div class="sub" data-since>${person && person.day ? `narozeniny ${person.day}. ${person.month}.` : ''}</div></div>
+      <div class="pfhead">${avatar(name, 76)}<div class="pfname">${esc(name)}</div>${(() => { const ts = Object.values(allMayors()).filter((m) => m.mayor && same(m.mayor, name)); return ts.length ? `<div class="pftitles">${ts.map((m) => `<a href="#/kde/mista/${esc(m.key)}">👑 ${esc(m.title)}</a>`).join('')}</div>` : ''; })()}<div class="sub" data-since>${person && person.day ? `narozeniny ${person.day}. ${person.month}.` : ''}</div></div>
       <div class="odzbox" data-odz></div>
       <div data-osob></div>
       <div data-rest>${spinner()}</div>

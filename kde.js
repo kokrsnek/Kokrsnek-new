@@ -11,6 +11,7 @@ import { db, collection, collectionGroup, doc, query, where, orderBy, limit, onS
 import { shrinkPhoto, events, watchEvents, toggleEventCheckin, setAttendance, cachedAttendance, loadAttendance, isLive } from './store.js';
 import { loadLeaflet, geocode } from './map.js';
 import { placeCoords, KNOWN_PLACES } from './util.js';
+import { mayorOf, mayorBlock } from './starosta.js';
 import { pullSearch } from './pullsearch.js';
 import { PARTY_NAMES, gx } from './config.js';
 
@@ -135,7 +136,8 @@ function pickOnMap(start, home) {
 const gplace = (c) => `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}`;
 const gmaps = (c) => c.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.place || '')}`;
 
-export function render(root, { tab = 'feed', openNew = false }) {
+export function render(root, { tab = 'feed', openNew = false, place = '' }) {
+  if (place && KNOWN_PLACES[place]) { const [lat, lng] = KNOWN_PLACES[place].split(',').map(Number); wantPlace = { lat, lng, key: place }; }
   const me = myName();
   let real = [], test = [], limited = [], week = [], comments = {}, open = new Set(), map = null, markers = null, alive = true;
   let lim = 60, feedUnsub = null, more = true;
@@ -476,7 +478,7 @@ export function render(root, { tab = 'feed', openNew = false }) {
     // Známá místa: čitelný popisek, klepnutím rovnou do Míst.
     Object.entries(KNOWN_PLACES).forEach(([k, v]) => {
       const [lat, lng] = v.split(',').map(Number);
-      L.marker([lat, lng], { interactive: false, zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span data-kp="${lat},${lng}">🏠 ${esc(KNOWN_LABELS[k] || k)}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(markers);
+      L.marker([lat, lng], { interactive: false, zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span data-kp="${lat},${lng},${k}">🏠 ${esc(KNOWN_LABELS[k] || k)}${mayorOf(k) && mayorOf(k).mayor ? ` · 👑 ${esc(mayorOf(k).mayor)}` : ''}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(markers);
     });
     mapPts = pts;
     if (!pts.length && !map._fitted) { map.setView([49.43, 16.62], 11); }
@@ -513,12 +515,13 @@ export function render(root, { tab = 'feed', openNew = false }) {
     knownStats().then((st) => {
       if (closed) return;
       st.forEach((k) => {
-        const m = L.marker([k.lat, k.lng], { zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span>🏠 ${esc(k.label)}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) });
+        const m = L.marker([k.lat, k.lng], { zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span>🏠 ${esc(k.label)}${mayorOf(k.key) && mayorOf(k.key).mayor ? ` · 👑 ${esc(mayorOf(k.key).mayor)}` : ''}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) });
         m.bindPopup(`<div class="kpop"><b>${esc(k.label)}</b>
           ${k.now.length ? `<div class="kprow">${faces(k.now, 4)}<span>teď ${esc(joinNames(k.now))}</span></div>` : ''}
           ${k.last ? `<div class="kprow"><span>naposledy ${esc(k.last.user)} · ${esc(when(k.last.at))}</span></div>` : '<div class="kprow"><span>letos tu zatím nikdo nebyl</span></div>'}
           ${k.count ? `<div class="kprow"><span>letos ${k.count}× check-in${k.top ? ` · nejčastěji ${esc(k.top)}` : ''}</span></div>` : ''}
-          <button class="kpgo" data-kpgo="${k.lat},${k.lng}">Zobrazit v Místech ›</button></div>`);
+          ${mayorBlock(k.key, esc)}
+          <button class="kpgo" data-kpgo="${k.lat},${k.lng},${k.key}">Zobrazit v Místech ›</button></div>`);
         m.addTo(big);
       });
     }).catch(() => {});
@@ -545,8 +548,8 @@ export function render(root, { tab = 'feed', openNew = false }) {
   let cleanupBig = null;
   // Přechod ze známého místa na mapě do záložky Místa – rovnou rozbalené a odscrollované.
   function goToPlace(ll) {
-    const [lat, lng] = ll.split(',').map(Number);
-    wantPlace = { lat, lng };
+    const [lat, lng, key] = ll.split(',');
+    wantPlace = { lat: +lat, lng: +lng, key: key || '' };
     location.replace('#/kde/mista');
   }
   // Statistika známých míst za letošní rok (check-iny do 500 m od místa), načte se jednou.
@@ -569,7 +572,7 @@ export function render(root, { tab = 'feed', openNew = false }) {
         const cnt = {};
         here.forEach((c) => { cnt[c.user] = (cnt[c.user] || 0) + 1; });
         const top = Object.entries(cnt).sort((x, y) => y[1] - x[1])[0];
-        return { label: KNOWN_LABELS[k] || k, lat, lng, now, last: here[0] || null, count: here.length, top: top ? top[0] : '' };
+        return { key: k, label: KNOWN_LABELS[k] || k, lat, lng, now, last: here[0] || null, count: here.length, top: top ? top[0] : '' };
       });
     });
     return kStats;
@@ -606,17 +609,18 @@ export function render(root, { tab = 'feed', openNew = false }) {
     if (wantPlace) {
       const w = wantPlace; wantPlace = null;
       const g = groups.filter((x) => x.lat != null && dist(x, w) <= NEAR_M).sort((a, b) => b.items.length - a.items.length)[0];
-      if (g) { placesOpen = g.key; scrollTo = g.key; } else toast('Tady zatím nikdo check-in neudělal.');
+      if (g) { placesOpen = g.key; scrollTo = g.key; } else toast(w.key ? 'Tady zatím za poslední dobu nikdo check-in neudělal.' : 'Tady zatím nikdo check-in neudělal.');
     }
+    const knownKeyOf = (g) => g.lat == null ? '' : (Object.entries(KNOWN_PLACES).find(([, v]) => { const [la, ln] = v.split(',').map(Number); return dist(g, { lat: la, lng: ln }) <= NEAR_M; }) || [''])[0];
     const fmtD = (m) => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',') + ' km';
     body.innerHTML = `<div class="places">${groups.map((g, i) => {
       const op = placesOpen === g.key;
       const ppl = g.people.slice(0, 3).map(([n, k]) => `${esc(n)} ${k}×`).join(', ') + (g.people.length > 3 ? ` a ${g.people.length - 3} další` : '');
       return `<div class="pl ${op ? 'open' : ''}">
         <button class="pl-h" data-pg="${esc(g.key)}"><span class="pl-i">${i + 1}.</span>
-          <span class="pl-t"><b>${esc(g.name)}</b><small>${ppl}</small><small>naposledy ${esc(when(g.items[0].at))}${myPos && g.lat != null ? ' · ' + fmtD(dist(myPos, g)) : ''}</small></span>
+          <span class="pl-t"><b>${esc(g.name)}${knownKeyOf(g) && mayorOf(knownKeyOf(g)) && mayorOf(knownKeyOf(g)).mayor ? ` <i class="plcrown">👑 ${esc(mayorOf(knownKeyOf(g)).mayor)}</i>` : ''}</b><small>${ppl}</small><small>naposledy ${esc(when(g.items[0].at))}${myPos && g.lat != null ? ' · ' + fmtD(dist(myPos, g)) : ''}</small></span>
           <span class="pl-n">${g.items.length}×</span></button>
-        ${op ? `<div class="pl-d">${g.lat != null ? `<a href="${esc(gplace(g))}" target="_blank" rel="noopener">Otevřít v Google Mapách</a>` : ''}
+        ${op ? `<div class="pl-d">${knownKeyOf(g) ? mayorBlock(knownKeyOf(g), esc, true) : ''}${g.lat != null ? `<a href="${esc(gplace(g))}" target="_blank" rel="noopener">Otevřít v Google Mapách</a>` : ''}
           ${g.items.slice(0, 20).map((d) => `<div class="pl-r"><span data-profile="${esc(d.user || '')}">${avatar(d.user || '?', 26)}</span><span><b data-profile="${esc(d.user || '')}">${esc(d.user || '?')}</b>${d.note ? `<small>„${esc(d.note)}“</small>` : ''}</span><small>${esc(when(d.at))}</small>${d.photo ? `<img src="${esc(d.photo)}" alt="" loading="lazy">` : ''}</div>`).join('')}
           ${g.items.length > 20 ? `<div class="sub">…a ${g.items.length - 20} starších</div>` : ''}</div>` : ''}
       </div>`;
@@ -651,6 +655,9 @@ export function render(root, { tab = 'feed', openNew = false }) {
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   unsubs.push(() => window.removeEventListener('scroll', onScroll));
+  const onMayors = () => { if (!alive) return; if (tab === 'mapa') drawMap(); else if (tab === 'mista' && allPlaces) drawPlaces(); };
+  window.addEventListener('mayorschange', onMayors);
+  unsubs.push(() => window.removeEventListener('mayorschange', onMayors));
   // „Jsem na místě“ u všech akcí (malá sbírka — jeden záznam na člověka a akci).
   let evList = events.list;
   const mapEv = (d) => {

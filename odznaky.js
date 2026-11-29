@@ -34,18 +34,32 @@ export const BADGES = [
   ['nocni', '🦉', 'Noční pták', 'check-in po půlnoci', 1, ciAt((c) => { const h = hourOf(c); return h >= 0 && h < 4; })],
   ['ranni', '🌅', 'Ranní ptáče', 'check-in před šestou', 1, ciAt((c) => { const h = hourOf(c); return h >= 4 && h < 6; })],
   ['snek', '🐌', 'Šnečí tempo', '5× šnečím tempem', 5, ciAt((c) => c.transport === 'snek')],
-  ['kolo', '🚲', 'Cyklista', '10× na kole', 10, ciAt((c) => c.transport === 'kolo')]
+  ['kolo', '🚲', 'Cyklista', '10× na kole', 10, ciAt((c) => c.transport === 'kolo')],
+  ['starosta', '👑', 'Starosta', 'získej titul na známém místě', 1, (d) => d.reigns],
+  ['diktator', '🗿', 'Diktátor', 'drž titul 90 dní', 1, (d) => d.reigns.filter((r) => reignLen(r) >= 90)],
+  ['prevrat', '⚔️', 'Převrat', 'sesaď starostu', 1, (d) => d.coups]
 ];
+const reignLen = (r) => Math.round(((r.to ? new Date(r.to) : new Date()) - new Date(r.from)) / 86400000);
 
 const evReady = () => new Promise((res) => { if (events.loaded) return res(); const u = watchEvents((e) => { if (e.loaded) { setTimeout(() => u(), 0); res(); } }); });
 
 // Data jednoho člověka: proběhlé akce, kde byl (Jdu / Zúčastnil se), a jeho check-iny.
 async function dataFor(name) {
-  const [sh, cis] = await Promise.all([
+  const [sh, cis, may] = await Promise.all([
     loadShared(),
     getDocs(query(collection(db, 'placeCheckins'), where('user', '==', name))).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))).catch(() => []),
-    evReady()
+    evReady(),
+    getDocs(collection(db, 'mayors')).then((s) => s.docs.map((d) => ({ key: d.id, ...d.data() }))).catch(() => [])
   ]);
+  // Vlády na známých místech (minulé z historie + současná) a převraty (kdy tenhle člověk někoho sesadil).
+  const reigns = [], coups = [];
+  (may || []).forEach((m) => {
+    (m.history || []).forEach((h) => {
+      if (same(h.name, name)) reigns.push({ mayor: true, key: m.key, title: m.title, from: h.from, to: h.to });
+      if (h.by && same(h.by, name)) coups.push({ mayor: true, key: m.key, title: m.title, from: h.to, to: null, coupOf: h.name });
+    });
+    if (m.mayor && same(m.mayor, name) && m.since) reigns.push({ mayor: true, key: m.key, title: m.title, from: m.since, to: null });
+  });
   const now = new Date();
   const byId = new Map(events.list.map((e) => [e.id, e]));
   const ids = new Set(sh.attendees.filter((d) => d.path[0] === 'events' && same(d.user || d.name || d.id, name)).map((d) => d.path[1]));
@@ -54,7 +68,7 @@ async function dataFor(name) {
   let streak = [], run = [];   // nejdelší řada akcí za sebou
   past.forEach((e) => { if (ids.has(e.id)) { run.push(e); if (run.length > streak.length) streak = [...run]; } else run = []; });
   void byId;
-  return { att, cis, streak };
+  return { att, cis, streak, reigns, coups };
 }
 
 export async function badgesFor(name) {
@@ -112,7 +126,9 @@ export function showBadgeDialog(list) {
 const fmtD = (d) => `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
 function badgeSheet(b) {
   if (!b) return;
-  const rows = [...b.items].map((x) => (x.start
+  const rows = [...b.items].map((x) => x.mayor
+    ? { when: new Date(x.from), html: `<span class="bi">👑</span><span class="bt"><b>${esc(x.title || '')}</b><small>${x.coupOf ? `převrat – sesazen ${esc(x.coupOf)} · ${fmtD(new Date(x.from))}` : `${fmtD(new Date(x.from))} – ${x.to ? fmtD(new Date(x.to)) : 'dosud'} · ${reignLen(x)} dní`}</small></span>`, href: '#/kde/mista/' + encodeURIComponent(x.key) }
+    : (x.start
     ? { when: x.start, html: `<span class="bi">📅</span><span class="bt"><b>${esc(x.title)}</b><small>${fmtD(x.start)}${x.place ? ' · ' + esc(x.place) : ''}</small></span>`, href: '#/akce/' + encodeURIComponent(x.id) }
     : { when: new Date(x.at), html: `<span class="bi">📍</span><span class="bt"><b>${esc(String(x.place || '?').split(',')[0])}</b><small>${fmtD(new Date(x.at))} ${new Date(x.at).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}${x.eventTitle ? ' · ' + esc(x.eventTitle) : ''}</small></span>`, href: '#/kde/c/' + encodeURIComponent(x.id) }))
     .sort((a, c) => c.when - a.when);
