@@ -122,11 +122,24 @@ export function render(root, { year, month }) {
     // Den, ze kterého karta „vypadne“ (u vícedenní akce první den v tomto měsíci).
     const fromDay = (e) => (e.start < mStart ? mStart : startOfDay(e.start));
     const WD = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
+    // Narozeniny v tomhle měsíci (nebo ve vybraném dni) – padají do seznamu jako tenké proužky.
+    const bdItems = [];
+    for (let d = new Date(sel || mStart); sel ? sameDay(d, sel) : d < mEnd; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      const ps = bdaysOn(d);
+      if (ps.length) bdItems.push({ bd: true, day: d, ps });
+    }
+    const items = [...list.map((e) => ({ e, day: fromDay(e) })), ...bdItems].sort((a, b) => a.day - b.day || (a.bd ? -1 : 1));
+    const inDays = (d) => { const n = Math.round((d - today0) / 86400000); return n < 0 ? '' : n === 0 ? 'dnes' : n === 1 ? 'zítra' : 'za ' + n + ' ' + (n < 5 ? 'dny' : 'dní'); };
     const head = sel
-      ? `<div class="calhead"><span class="section-h" style="padding:0">${esc(fmtLongDate(sel))}</span><button class="chip" data-all>Celý měsíc</button></div>${bdaysOn(sel).length ? `<div class="calbday">🎂 <span>Narozeniny: <b>${esc(bdaysOn(sel).map((p) => p.app || p.name).join(', '))}</b></span></div>` : ''}`
+      ? `<div class="calhead"><span class="section-h" style="padding:0">${esc(fmtLongDate(sel))}</span><button class="chip" data-all>Celý měsíc</button></div>`
       : `<div class="calhead"><span class="section-h" style="padding:0">${list.length ? `${list.length} ${list.length === 1 ? 'akce' : list.length < 5 ? 'akce' : 'akcí'} v ${MONTHS_LOC[m]}` : `V ${MONTHS_LOC[m]} zatím nic`}</span></div>`;
-    root.querySelector('[data-day]').innerHTML = head + (list.length ? '<div class="callist">' + list.map((e) => {
-      const fd = fromDay(e), k = e.id;
+    root.querySelector('[data-day]').innerHTML = head + (items.length ? '<div class="callist">' + items.map((it) => {
+      if (it.bd) {
+        const k = 'bd:' + it.day.getTime();
+        const hide = !sel && pending && !revealed.has(k);
+        return `<div class="calbday calcard${hide ? ' pre' : ''}" data-k="${k}" data-from="${it.day.getTime()}"><b class="calbdm">${it.day.getDate()}.</b>🎂 <span>Narozeniny: <b>${esc(it.ps.map((p) => p.app || p.name).join(', '))}</b></span><small>${inDays(it.day)}</small></div>`;
+      }
+      const e = it.e, fd = it.day, k = e.id;
       const hide = !sel && pending && !revealed.has(k);
       return `<a class="row calcard${hide ? ' pre' : ''}" data-k="${esc(k)}" data-from="${fd.getTime()}" href="#/akce/${encodeURIComponent(e.id)}">
         <div class="calbd"><b>${fd.getDate()}.</b><small>${WD[fd.getDay()]}</small></div>
@@ -136,7 +149,7 @@ export function render(root, { year, month }) {
     }).join('') + '</div>' : (sel ? '<div class="empty" style="padding:20px">Tenhle den nic.</div>' : ''));
     const all = root.querySelector('[data-all]');
     if (all) all.onclick = () => { sel = null; draw(); };
-    if (!sel && pending && list.length && !dropT) dropT = setTimeout(drop, 1000);
+    if (!sel && pending && items.length && !dropT) dropT = setTimeout(drop, 1000);
   }
 
   // Pád akcí: z každého vybarveného dne vyletí kopie a dopadne na datum karty v seznamu.
@@ -148,7 +161,7 @@ export function render(root, { year, month }) {
       const k = card.dataset.k;
       const show = () => { revealed.add(k); const c = root.querySelector(`.calcard[data-k="${CSS.escape(k)}"]`); if (c) c.classList.remove('pre'); };
       const cell = root.querySelector(`.day[data-d="${card.dataset.from}"]:not(.out)`);
-      const badge = card.querySelector('.calbd');
+      const badge = card.querySelector('.calbd, .calbdm');
       const a = cell && cell.getBoundingClientRect(), b = badge && badge.getBoundingClientRect();
       if (reduce || i >= 10 || !a || !b || b.top > window.innerHeight + 200) { setTimeout(show, reduce ? 0 : i * 60); return; }
       setTimeout(() => {
