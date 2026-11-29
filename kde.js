@@ -478,7 +478,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
     // Známá místa: čitelný popisek, klepnutím rovnou do Míst.
     Object.entries(KNOWN_PLACES).forEach(([k, v]) => {
       const [lat, lng] = v.split(',').map(Number);
-      L.marker([lat, lng], { interactive: false, zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span data-kp="${lat},${lng},${k}">🐌 ${esc(KNOWN_LABELS[k] || k)}${mayorOf(k) && mayorOf(k).mayor ? ` · 👑 ${esc(mayorOf(k).mayor)}` : ''}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(markers);
+      L.marker([lat, lng], { interactive: false, zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span data-kp="${lat},${lng},${k}">🐌 ${esc(KNOWN_LABELS[k] || k)}${mayorOf(k) && mayorOf(k).mayor ? ` · 🪶 ${esc(mayorOf(k).mayor)}` : ''}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(markers);
     });
     mapPts = pts;
     if (!pts.length && !map._fitted) { map.setView([49.43, 16.62], 11); }
@@ -515,7 +515,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
     knownStats().then((st) => {
       if (closed) return;
       st.forEach((k) => {
-        const m = L.marker([k.lat, k.lng], { zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span>🐌 ${esc(k.label)}${mayorOf(k.key) && mayorOf(k.key).mayor ? ` · 👑 ${esc(mayorOf(k.key).mayor)}` : ''}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) });
+        const m = L.marker([k.lat, k.lng], { zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span>🐌 ${esc(k.label)}${mayorOf(k.key) && mayorOf(k.key).mayor ? ` · 🪶 ${esc(mayorOf(k.key).mayor)}` : ''}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) });
         m.bindPopup(`<div class="kpop"><b>${esc(k.label)}</b>
           ${k.now.length ? `<div class="kprow">${faces(k.now, 4)}<span>teď ${esc(joinNames(k.now))}</span></div>` : ''}
           ${k.last ? `<div class="kprow"><span>naposledy ${esc(k.last.user)} · ${esc(when(k.last.at))}</span></div>` : '<div class="kprow"><span>letos tu zatím nikdo nebyl</span></div>'}
@@ -634,7 +634,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
       const ppl = g.people.slice(0, 3).map(([n, k]) => `${esc(n)} ${k}×`).join(', ') + (g.people.length > 3 ? ` a ${g.people.length - 3} další` : '');
       return `<div class="pl ${op ? 'open' : ''}">
         <button class="pl-h" data-pg="${esc(g.key)}">
-          <span class="pl-t"><b>${esc(g.name)}${knownKeyOf(g) && mayorOf(knownKeyOf(g)) && mayorOf(knownKeyOf(g)).mayor ? ` <i class="plcrown">👑 ${esc(mayorOf(knownKeyOf(g)).mayor)}</i>` : ''}</b><small>${ppl}</small><small>naposledy ${esc(when(g.items[0].at))}${myPos && g.lat != null ? ' · ' + fmtD(dist(myPos, g)) : ''}</small></span>
+          <span class="pl-t"><b>${esc(g.name)}${knownKeyOf(g) && mayorOf(knownKeyOf(g)) && mayorOf(knownKeyOf(g)).mayor ? ` <i class="plcrown">🪶 ${esc(mayorOf(knownKeyOf(g)).mayor)}</i>` : ''}</b><small>${ppl}</small><small>naposledy ${esc(when(g.items[0].at))}${myPos && g.lat != null ? ' · ' + fmtD(dist(myPos, g)) : ''}</small></span>
           <span class="pl-n">${g.items.length}×</span></button>
         ${op ? `<div class="pl-d">${knownKeyOf(g) ? mayorBlock(knownKeyOf(g), esc, true) : ''}${g.lat != null ? `<a href="${esc(gplace(g))}" target="_blank" rel="noopener">Otevřít v Google Mapách</a>` : ''}
           ${(() => { const its = g.items.slice(0, 20), anyPh = its.some((d) => d.photo); return its.map((d) => `<div class="pl-r"><span class="pl-av" data-profile="${esc(d.user || '')}">${avatar(d.user || '?', 26)}</span><span class="pl-nm"><b data-profile="${esc(d.user || '')}">${esc(d.user || '?')}</b>${d.note ? `<small>„${esc(d.note)}“</small>` : ''}</span>${anyPh ? (d.photo ? `<img class="pl-ph" src="${esc(d.photo)}" alt="" loading="lazy">` : '<span class="pl-ph"></span>') : ''}<small class="pl-dt">${esc(when(d.at))}</small></div>`).join(''); })()}
@@ -1038,11 +1038,11 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     $('[data-mapsel]').innerHTML = pos
       ? `<div class="cilbl">Poloha${moved ? ' · upravená' : ''}</div><button type="button" class="cimapbtn" data-mapopen aria-label="Upravit polohu na mapě">${miniMap(pos.lat, pos.lng, w, 150, 16)}<span class="cimaphint">${icon('edit', 14)} Posunout špendlík</span></button>`
       : `<button type="button" class="btn" data-mapopen>${icon('pin', 18)} Umístit na mapě</button>`;
-    // U našeho známého místa: počítá se do starosty jen check-in, kde byl u místa opravdu telefon.
+    // U našeho známého místa: počítá se do náčelníka jen check-in, kde byl u místa opravdu telefon.
     const kn = pos ? Object.entries(KNOWN_PLACES).map(([kk, v]) => { const [lat, lng] = v.split(',').map(Number); return { kk, lat, lng }; }).find((x) => distM(pos, x) <= NEAR_M) : null;
     if (kn) {
       const ok = coords && distM(coords, kn) <= NEAR_M;
-      $('[data-mapsel]').insertAdjacentHTML('beforeend', `<div class="cimayor ${ok ? 'ok' : 'no'}">${ok ? `👑 Ověřeno polohou telefonu – počítá se do starosty (${esc(MAYOR_TITLES[kn.kk] || '')})` : '📍 Telefon není u místa – check-in se do starosty nepočítá'}</div>`);
+      $('[data-mapsel]').insertAdjacentHTML('beforeend', `<div class="cimayor ${ok ? 'ok' : 'no'}">${ok ? `🪶 Ověřeno polohou telefonu – počítá se do náčelníka (${esc(MAYOR_TITLES[kn.kk] || '')})` : '📍 Telefon není u místa – check-in se do náčelníka nepočítá'}</div>`);
     }
   };
   drawMapSel();
@@ -1103,7 +1103,7 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     const data = { user: me, place, note: $('[data-note]').value.trim(),
       lat: pos ? pos.lat : null, lng: pos ? pos.lng : null, gPlaceId: gp && !moved ? gp.id || '' : '',
       at: new Date().toISOString(), ...photoFields(getPhotos()), photoPath: '', via: 'v2', transport: getTr(),
-      gpsLat: coords ? coords.lat : null, gpsLng: coords ? coords.lng : null };   // skutečná poloha telefonu (pro starostu)
+      gpsLat: coords ? coords.lat : null, gpsLng: coords ? coords.lng : null };   // skutečná poloha telefonu (pro náčelníka)
     const limited = LIVE && vis.k !== 'all';
     if (limited) { data.vis = vis.k; data.visibleTo = vis.k === 'me' ? [me] : [me, ...vis.names.filter((n) => n !== me)]; if (vis.group) data.visGroup = vis.group; }
     try {

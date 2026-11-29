@@ -1,4 +1,4 @@
-// Starostové známých míst (Bouda, Hastrman, Funibrouk, Sjíždění).
+// Náčelníci známých míst (v kódu „mayor“/starosta) (Bouda, Hastrman, Funibrouk, Sjíždění).
 // Počítá je server (functions → recomputeMayors) do kolekce mayors/{key};
 // tady se jen čtou a ukazují (mapa, Místa, profil, odznaky).
 import { db, collection, onSnapshot } from './firebase.js';
@@ -33,10 +33,10 @@ export const daysWord = dw;
 export function mayorBlock(key, esc, full = false) {
   const m = data[key];
   const title = (m && m.title) || MAYOR_TITLES[key];
-  if (!m || !m.mayor) return `<div class="mybox"><div class="my-h">👑 ${esc(title)}</div><div class="my-s">Titul je volný – stačí sem pár dní zajít.</div></div>`;
+  if (!m || !m.mayor) return `<div class="mybox"><div class="my-h">🪶 ${esc(title)}</div><div class="my-s">Titul je volný – stačí sem pár dní zajít.</div></div>`;
   const rank = (m.ranking || []).slice(0, full ? 5 : 3);
   const hist = (m.history || []).slice().reverse().slice(0, full ? 4 : 0);
-  return `<div class="mybox"><div class="my-h">👑 ${esc(title)}: <b>${esc(m.mayor)}</b></div>
+  return `<div class="mybox"><div class="my-h">🪶 ${esc(title)}: <b>${esc(m.mayor)}</b></div>
     <div class="my-s">vládne ${dw(reignDays(m.since))} · ${dw((m.counts || {})[m.mayor] || 0)} za posledních 60</div>
     ${rank.length > 1 ? `<div class="my-r">${rank.map((r, i) => `<span>${i + 1}. ${esc(r.name)} <small>${r.n}</small></span>`).join('')}</div>` : ''}
     ${hist.length ? `<div class="my-hist">${hist.map((h) => `<div>${esc(h.name)} · ${dw(reignDays(h.from, h.to))}${h.by ? ` <small>(převrat: ${esc(h.by)})</small>` : ''}</div>`).join('')}</div>` : ''}</div>`;

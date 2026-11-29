@@ -35,9 +35,9 @@ export const BADGES = [
   ['ranni', '🌅', 'Ranní ptáče', 'check-in před šestou', 1, ciAt((c) => { const h = hourOf(c); return h >= 4 && h < 6; })],
   ['snek', '🐌', 'Šnečí tempo', '5× šnečím tempem', 5, ciAt((c) => c.transport === 'snek')],
   ['kolo', '🚲', 'Cyklista', '10× na kole', 10, ciAt((c) => c.transport === 'kolo')],
-  ['starosta', '👑', 'Starosta', 'získej titul na známém místě', 1, (d) => d.reigns],
+  ['starosta', '🪶', 'Náčelník', 'získej titul na našem místě', 1, (d) => d.reigns],
   ['diktator', '🗿', 'Diktátor', 'drž titul 90 dní', 1, (d) => d.reigns.filter((r) => reignLen(r) >= 90)],
-  ['prevrat', '⚔️', 'Převrat', 'sesaď starostu', 1, (d) => d.coups]
+  ['prevrat', '⚔️', 'Převrat', 'sesaď náčelníka', 1, (d) => d.coups]
 ];
 const reignLen = (r) => Math.round(((r.to ? new Date(r.to) : new Date()) - new Date(r.from)) / 86400000);
 
@@ -127,7 +127,7 @@ const fmtD = (d) => `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
 function badgeSheet(b) {
   if (!b) return;
   const rows = [...b.items].map((x) => x.mayor
-    ? { when: new Date(x.from), html: `<span class="bi">👑</span><span class="bt"><b>${esc(x.title || '')}</b><small>${x.coupOf ? `převrat – sesazen ${esc(x.coupOf)} · ${fmtD(new Date(x.from))}` : `${fmtD(new Date(x.from))} – ${x.to ? fmtD(new Date(x.to)) : 'dosud'} · ${reignLen(x)} dní`}</small></span>`, href: '#/kde/mista/' + encodeURIComponent(x.key) }
+    ? { when: new Date(x.from), html: `<span class="bi">🪶</span><span class="bt"><b>${esc(x.title || '')}</b><small>${x.coupOf ? `převrat – sesazen ${esc(x.coupOf)} · ${fmtD(new Date(x.from))}` : `${fmtD(new Date(x.from))} – ${x.to ? fmtD(new Date(x.to)) : 'dosud'} · ${reignLen(x)} dní`}</small></span>`, href: '#/kde/mista/' + encodeURIComponent(x.key) }
     : (x.start
     ? { when: x.start, html: `<span class="bi">📅</span><span class="bt"><b>${esc(x.title)}</b><small>${fmtD(x.start)}${x.place ? ' · ' + esc(x.place) : ''}</small></span>`, href: '#/akce/' + encodeURIComponent(x.id) }
     : { when: new Date(x.at), html: `<span class="bi">📍</span><span class="bt"><b>${esc(String(x.place || '?').split(',')[0])}</b><small>${fmtD(new Date(x.at))} ${new Date(x.at).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}${x.eventTitle ? ' · ' + esc(x.eventTitle) : ''}</small></span>`, href: '#/kde/c/' + encodeURIComponent(x.id) }))

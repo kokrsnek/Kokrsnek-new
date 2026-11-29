@@ -25,8 +25,8 @@ const PUSH = [
     ['comment', '💬', 'Komentář'], ['reply', '↩️', 'Odpověď na komentář'], ['commentReact', '👍', 'Reakce na komentář'],
     ['bring', '🎒', 'Co přinést'], ['album', '📷', 'Nové album'], ['expense', '🧾', 'Náklady akce'],
     ['dayBefore', '🌙', 'Zítra je akce'], ['reminder', '🔔', 'Dnes máš akci'], ['lowRsvp', '⏳', 'Čeká na odpovědi'], ['thanks', '🙌', 'Díky za účast']]],
-  ['Starostové', [
-    ['mayorNew', '👑', 'Jsi nový starosta'], ['mayorLost', '😱', 'Sesazení'], ['mayorThreat', '⚠️', 'Někdo tě dotahuje'], ['mayorMonth', '📜', 'Měsíční zpráva']]],
+  ['Náčelníci', [
+    ['mayorNew', '🪶', 'Jsi nový náčelník'], ['mayorLost', '😱', 'Sesazení'], ['mayorThreat', '⚠️', 'Někdo tě dotahuje'], ['mayorMonth', '📜', 'Měsíční zpráva']]],
   ['Ostatní', [
     ['game', '🎮', 'Jsi na tahu'], ['quiz', '🏆', 'Překonán v kvízu'], ['birthday', '🎂', 'Narozeniny'], ['bdWish', '💌', 'Přání v 8:00'],
     ['member', '🐌', 'Žádost o přijetí'], ['wrapped', '🎁', 'KoKrŠNeK roku'], ['all', '🧪', '3 ukázky + odznaky']]]
