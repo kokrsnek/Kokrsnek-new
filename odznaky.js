@@ -45,7 +45,7 @@ const evReady = () => new Promise((res) => { if (events.loaded) return res(); co
 
 // Data jednoho člověka: proběhlé akce, kde byl (Jdu / Zúčastnil se), a jeho check-iny.
 async function dataFor(name) {
-  const [sh, cis, may] = await Promise.all([
+  const [sh, cis, , may] = await Promise.all([
     loadShared(),
     getDocs(query(collection(db, 'placeCheckins'), where('user', '==', name))).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))).catch(() => []),
     evReady(),

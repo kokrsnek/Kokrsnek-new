@@ -10,7 +10,7 @@ import { db, collection, doc, query, where, getDocs, setDoc, deleteDoc } from '.
 import { toast } from './ui.js';
 
 const loose = (n) => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-const shown = (p) => p.app || p.name;
+const shown = (p) => p.app || p.list || p.name;
 const isMe = (p) => !!(p.app && loose(p.app) === loose(myName()));
 
 export function bdaysOn(d) {

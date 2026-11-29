@@ -3,6 +3,14 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.52',
+    date: '29. 11. 2026',
+    items: [
+      'Oprava: kalendář a karta narozenin u lidí bez aplikace ukazují, jak jim říkáme (Ája, Miška…), ne křestní jméno.',
+      'Oprava: odznak 👑 Starosta se teď opravdu přidělí, když získáš titul na některém z našich míst (stejně tak Diktátor a Převrat).'
+    ]
+  },
+  {
     version: '2.51',
     date: '29. 11. 2026',
     items: [

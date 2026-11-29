@@ -105,7 +105,7 @@ export function render(root, { year, month }) {
         const jl = dow > 0 && span(-1), jr = dow < 6 && span(1);
         const cls = ['day', d.getMonth() !== m ? 'out' : '', sameDay(d, now) ? 'today' : '', sel && sameDay(d, sel) ? 'sel' : '', evs.length ? 'ev' : '', going ? 'going' : '', jl ? 'jl' : '', jr ? 'jr' : '', dow === 0 && span(-1) ? 'cl' : '', dow === 6 && span(1) ? 'cr' : ''].join(' ');
         const bd = bdaysOn(d);
-        return `<button class="${cls}${bd.length ? ' bd' : ''}" data-d="${d.getTime()}" aria-label="${esc(fmtLongDate(d))}${evs.length ? ', ' + evs.length + ' akce' : ''}${bd.length ? ', narozeniny: ' + esc(bd.map((p) => p.app || p.name).join(', ')) : ''}">${d.getDate()}<i>${evs.length > 1 ? evs.length : ''}</i>${bd.length ? '<b class="bdc" aria-hidden="true">🎂</b>' : ''}</button>`;
+        return `<button class="${cls}${bd.length ? ' bd' : ''}" data-d="${d.getTime()}" aria-label="${esc(fmtLongDate(d))}${evs.length ? ', ' + evs.length + ' akce' : ''}${bd.length ? ', narozeniny: ' + esc(bd.map((p) => p.app || p.list || p.name).join(', ')) : ''}">${d.getDate()}<i>${evs.length > 1 ? evs.length : ''}</i>${bd.length ? '<b class="bdc" aria-hidden="true">🎂</b>' : ''}</button>`;
       }).join('')}</div>`;
     grid.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { stopDrop(); const d = new Date(+b.dataset.d); sel = sel && sameDay(sel, d) ? null : d; draw(); }; });
 
@@ -137,7 +137,7 @@ export function render(root, { year, month }) {
       if (it.bd) {
         const k = 'bd:' + it.day.getTime();
         const hide = !sel && pending && !revealed.has(k);
-        return `<div class="calbday calcard${hide ? ' pre' : ''}" data-k="${k}" data-from="${it.day.getTime()}"><b class="calbdm">${it.day.getDate()}.</b>🎂 <span>Narozeniny: <b>${esc(it.ps.map((p) => p.app || p.name).join(', '))}</b></span><small>${inDays(it.day)}</small></div>`;
+        return `<div class="calbday calcard${hide ? ' pre' : ''}" data-k="${k}" data-from="${it.day.getTime()}"><b class="calbdm">${it.day.getDate()}.</b>🎂 <span>Narozeniny: <b>${esc(it.ps.map((p) => p.app || p.list || p.name).join(', '))}</b></span><small>${inDays(it.day)}</small></div>`;
       }
       const e = it.e, fd = it.day, k = e.id;
       const hide = !sel && pending && !revealed.has(k);
