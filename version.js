@@ -3,6 +3,14 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.39',
+    date: '29. 11. 2026',
+    items: [
+      'Narozeniny: když už jsi oslavenci popřál (naplánovaným přáním nebo zprávou), karta se zúží na proužek „🎂 Dnes má narozeniny … ✓ popřáno“.',
+      'Kartu s narozeninami jde kdykoli odsunout prstem do strany (jako notifikaci) – ten den se už neukáže.'
+    ]
+  },
+  {
     version: '2.38',
     date: '29. 11. 2026',
     items: ['Otevření aplikace (i návrat do ní) smaže všechny její notifikace z lišty – nemusíš je otevírat jednu po druhé.']

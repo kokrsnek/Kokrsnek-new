@@ -1236,3 +1236,11 @@ button.odz:active{transform:scale(.97)}
 .odzrow .bt b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .odzrow .bt small{font-size:12.5px;color:var(--muted)}
 .odzrow .go{color:var(--muted)}
+
+/* 2.39 — narozeniny: po popřání úzký proužek, odsunutí do strany */
+.bdcard{touch-action:pan-y;will-change:transform}
+.bdcard.slim{padding:9px 14px;border-color:var(--line);background:var(--card)}
+.bdslim{display:flex;align-items:center;gap:6px;font-size:14px}
+.bdslim b{font-weight:800}
+.bdslim span{margin-left:auto;color:var(--muted);font-size:13px;font-weight:700}
+.bdcard.slim .bdsoon{margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}

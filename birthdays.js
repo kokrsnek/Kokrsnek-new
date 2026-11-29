@@ -72,8 +72,10 @@ export function bdayCardHtml() {
   if (!list.length) return '';
   const today = list.filter((x) => x.inDays === 0), soon = list.filter((x) => x.inDays > 0);
   const za = (n) => (n === 1 ? 'zítra' : `za ${n} ${n < 5 ? 'dny' : 'dní'}`);
-  return `<div class="bdcard${today.length ? ' today' : ''}">
-    ${today.map((x) => `<div class="bdrow">${avatar(shown(x.p), 40)}<span class="bdt"><b>🎂 Dnes má narozeniny ${esc(shown(x.p))}</b><small>popřej ${esc(x.p.nick || shown(x.p))}</small></span>
+  const dkey = 'bdDismiss:' + ymd(new Date());
+  try { if (localStorage.getItem(dkey)) return ''; } catch (e) { /* nic */ }
+  return `<div class="bdcard${today.length ? ' today' : ''}" data-bdcard>
+    ${today.map((x) => `<div class="bdrow" data-bdtoday="${esc(x.p.app || '')}">${avatar(shown(x.p), 40)}<span class="bdt"><b>🎂 Dnes má narozeniny ${esc(shown(x.p))}</b><small>popřej ${esc(x.p.nick || shown(x.p))}</small></span>
       ${x.p.app ? `<button class="btn small primary" data-bdwish="${esc(x.p.app)}">Popřát ›</button>` : ''}</div>`).join('')}
     ${soon.length ? `<div class="bdsoon">${soon.map((x) => x.p.app
       ? `<button class="bdplan" data-bdplan="${esc(x.p.app)}" data-bddate="${x.date.getTime()}">${esc(shown(x.p))} 🎂 ${za(x.inDays)}<span class="bdw" data-bdw="${esc(wishId(myName(), x.p.app, x.date))}">· napsat přání ›</span></button>`
@@ -81,9 +83,61 @@ export function bdayCardHtml() {
   </div>`;
 }
 
+// Už jsem dnes popřál? Naplánované přání na dnešek nebo moje zpráva v soukromém chatu od půlnoci.
+async function wishedToday(to) {
+  const me = myName(), d = new Date();
+  await loadWishes();
+  if (myWishes.has(wishId(me, to, d))) return true;
+  const mid = new Date(d.getFullYear(), d.getMonth(), d.getDate()).toISOString();
+  try {
+    const x = await getDocs(query(collection(db, 'chats', dmThreadId(me, to), 'messages'), where('at', '>=', mid)));
+    return x.docs.some((m) => m.data().from === me);
+  } catch (e) { return false; }
+}
+// Odsunutí karty do strany (jako notifikace) → ten den se už neukáže.
+function swipeAway(card) {
+  let x0 = null, y0 = 0, dx = 0, horiz = null;
+  card.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = null; card.style.transition = 'none'; }, { passive: true });
+  card.addEventListener('touchmove', (e) => {
+    if (x0 == null) return;
+    const ddx = e.touches[0].clientX - x0, ddy = e.touches[0].clientY - y0;
+    if (horiz == null && (Math.abs(ddx) > 8 || Math.abs(ddy) > 8)) horiz = Math.abs(ddx) > Math.abs(ddy);
+    if (!horiz) return;
+    e.stopPropagation();
+    dx = ddx;
+    card.style.transform = `translateX(${dx}px)`;
+    card.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 300));
+  }, { passive: true });
+  card.addEventListener('touchend', () => {
+    if (x0 == null) return;
+    x0 = null;
+    card.style.transition = 'transform .25s ease, opacity .25s ease, height .25s ease, margin .25s ease';
+    if (horiz && Math.abs(dx) > 90) {
+      card.style.transform = `translateX(${dx > 0 ? 120 : -120}%)`; card.style.opacity = '0';
+      try { localStorage.setItem('bdDismiss:' + ymd(new Date()), '1'); } catch (e) { /* nic */ }
+      setTimeout(() => { card.style.height = card.offsetHeight + 'px'; requestAnimationFrame(() => { card.style.height = '0px'; card.style.marginBottom = '0px'; card.style.padding = '0'; card.style.border = '0'; }); setTimeout(() => card.remove(), 260); }, 200);
+    } else { card.style.transform = ''; card.style.opacity = ''; }
+  });
+}
+
 // Klepnutí na „Popřát“: soukromý chat s předvyplněným přáním.
 // Klepnutí na nadcházející narozeniny: napsat přání dopředu (přijde v den oslavy v 8:00).
 export function bindBdayCard(box) {
+  const card = box.querySelector('[data-bdcard]');
+  if (card) {
+    swipeAway(card);
+    // už popřáno → z velkého řádku úzký proužek
+    card.querySelectorAll('[data-bdtoday]').forEach((row) => {
+      const to = row.dataset.bdtoday;
+      if (!to) return;
+      wishedToday(to).then((ok) => {
+        if (!ok || !row.isConnected) return;
+        const p = PARTY_PEOPLE.find((x) => x.app === to);
+        row.outerHTML = `<div class="bdslim">🎂 Dnes má narozeniny <b>${esc(shown(p || { app: to }))}</b><span>✓ popřáno</span></div>`;
+        if (!card.querySelector('.bdrow')) card.classList.add('slim');
+      });
+    });
+  }
   const marks = () => box.querySelectorAll('[data-bdw]').forEach((el) => { const has = myWishes && myWishes.has(el.dataset.bdw); el.textContent = has ? '· ✓ přání naplánováno' : '· napsat přání ›'; el.classList.toggle('on', !!has); });
   if (box.querySelector('[data-bdw]')) loadWishes().then(marks);
   box.querySelectorAll('[data-bdplan]').forEach((b) => {
