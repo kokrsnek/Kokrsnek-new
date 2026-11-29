@@ -635,7 +635,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
     body.innerHTML = `<div class="places plgrid">${groups.map((g) => {
       const op = placesOpen === g.key;
       const kk = knownKeyOf(g), may = kk && mayorOf(kk) && mayorOf(kk).mayor;
-      const ph = (g.items.find((d) => d.photo) || {}).photo;
+      const ph = (kk && PLACE_IMG[kk]) || (g.items.find((d) => d.photo) || {}).photo;   // naše místa mají vlastní fotku
       const ppl = g.people.slice(0, 4).map(([n]) => `<span data-profile="${esc(n)}">${avatar(n, 24)}</span>`).join('') + (g.people.length > 4 ? `<i>+${g.people.length - 4}</i>` : '');
       const meta = `${esc(when(g.items[0].at))}${myPos && g.lat != null ? ' · ' + fmtD(dist(myPos, g)) : ''}`;
       return `<div class="pl plc${op ? ' open' : ''}${ph ? ' hasph' : ''}${kk ? ' known' : ''}">
@@ -944,7 +944,9 @@ export function newCheckin() {
 }
 
 // Předvyplnění místa: jen známá místa party, když jsi do 500 m od nich (jinak pole zůstane prázdné).
-let wantPlace = null;   // známé místo, na které se má Místa po otevření nastavit
+let wantPlace = null;
+// Stálé fotky našich míst (karty v Místech); Sjíždění zatím bere poslední fotku z check-inu.
+const PLACE_IMG = { bouda: '/img/mista/bouda.jpg', hastrman: '/img/mista/hastrman.jpg', funibrouk: '/img/mista/funibrouk.jpg' };   // známé místo, na které se má Místa po otevření nastavit
 const KNOWN_LABELS = { bouda: 'Bouda', funibrouk: 'Funibrouk', hastrman: 'Hastrman', sjizdeni: 'Sjíždění' };
 // Další známá místa jen pro check-in (ne pro mapu akcí): souřadnice z adresy přes Mapy.com
 // (uloží se do mezipaměti), než se zjistí, platí přibližné (u vstupu do Aqualandu).

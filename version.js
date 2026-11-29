@@ -3,6 +3,14 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.58',
+    date: '29. 11. 2026',
+    items: [
+      'Místa: Bouda, Hastrman a Funibrouk mají na kartě vlastní fotku místa.',
+      'Místa: otevřená karta už se nahoře neschovává pod horní okraj telefonu.'
+    ]
+  },
+  {
     version: '2.57',
     date: '29. 11. 2026',
     items: [
