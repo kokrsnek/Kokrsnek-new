@@ -200,9 +200,9 @@ export function render(root) {
     if (members === null) { memEl.innerHTML = '<div class="sub">Seznam členů se nepodařilo načíst.</div>'; return; }
     const pending = members.filter((m) => m.status !== 'approved');
     const approved = members.filter((m) => m.status === 'approved').sort((a, b) => a.name.localeCompare(b.name, 'cs'));
-    const line = (m, btns) => `<div class="row" style="cursor:default">
-        <span data-profile="${esc(m.name)}">${avatar(m.name)}</span>
-        <div style="min-width:0;flex:1"><div class="t"><span data-profile="${esc(m.name)}">${esc(m.name)}</span>${m.role === 'admin' ? ' <span class="pill go" style="height:20px;font-size:11px">správce</span>' : ''}</div>
+    const line = (m, btns, edit) => `<div class="row${edit ? ' memedit' : ''}"${edit ? ` data-edit="${esc(m.id)}" role="button" tabindex="0"` : ' style="cursor:default"'}>
+        <span${edit ? '' : ` data-profile="${esc(m.name)}"`}>${avatar(m.name)}</span>
+        <div style="min-width:0;flex:1"><div class="t"><span${edit ? '' : ` data-profile="${esc(m.name)}"`}>${esc(m.name)}</span>${m.role === 'admin' ? ' <span class="pill go" style="height:20px;font-size:11px">správce</span>' : ''}</div>
           <div class="s" style="overflow:hidden;text-overflow:ellipsis">${esc(m.email || '')}${m.createdAt ? ' · ' + esc(fmtStamp(m.createdAt)) : ''}</div></div>
         ${btns}
       </div>`;
@@ -228,7 +228,7 @@ export function render(root) {
       html += '<div style="height:8px"></div>';
     }
     const dupes = new Set(approved.map((m) => m.name).filter((n, i, a) => a.indexOf(n) !== i));
-    html += approved.map((m) => line(m, admin && m.id !== session.user.uid ? `<button class="ibtn" style="width:38px;height:38px" data-menu="${esc(m.id)}" aria-label="Možnosti">⋯</button>` : (dupes.has(m.name) ? '<span class="pill no">stejné jméno</span>' : ''))).join('');
+    html += approved.map((m) => line(m, (dupes.has(m.name) ? '<span class="pill no">stejné jméno</span>' : '') + (admin ? '<span class="memchev" aria-hidden="true">›</span>' : ''), admin)).join('');
     memEl.innerHTML = html || '<div class="sub">Zatím nikdo.</div>';
     root.querySelector('[data-memh]').textContent = `Členové (${approved.length})`;
 
@@ -260,24 +260,66 @@ export function render(root) {
     memEl.querySelectorAll('[data-rm]').forEach((b) => {
       b.onclick = async () => { if (await confirmDanger('Zamítnout žádost?', 'Člověk se může přihlásit znovu a požádat znovu.', 'Zamítnout')) removeMember(b.dataset.rm).catch(() => toast('Nepovedlo se.')); };
     });
-    memEl.querySelectorAll('[data-menu]').forEach((b) => {
-      b.onclick = async () => {
-        const m = members.find((x) => x.id === b.dataset.menu);
-        const v = await choose({ title: m.name, text: m.email || '', buttons: [
-          { label: m.role === 'admin' ? 'Odebrat správce' : 'Udělat správcem', value: 'role' },
-          { label: 'Odebrat z party', value: 'rm', kind: 'no' },
-          { label: 'Zrušit', value: null }
-        ] });
-        try {
-          if (v === 'role') await setRole(m.id, m.role === 'admin' ? 'member' : 'admin');
-          if (v === 'rm' && await confirmDanger(`Odebrat ${m.name}?`, 'Ztratí přístup do nové aplikace.', 'Odebrat')) await removeMember(m.id);
-        } catch (e) { toast('Nepovedlo se.'); }
-      };
+    memEl.querySelectorAll('[data-edit]').forEach((r) => {
+      r.onclick = () => memberSheet(members.find((x) => x.id === r.dataset.edit), approved);
+      r.onkeydown = (e) => { if (e.key === 'Enter') r.click(); };
     });
   }
   unsubs.push(watchMembers((list) => { members = list; drawMembers(); }));
 
   return () => unsubs.forEach((u) => u());
+}
+
+// Úprava člena (jen správce): jméno, role, profil, odebrání.
+function memberSheet(m, approved) {
+  if (!m) return;
+  const self = m.id === session.user.uid;
+  const lc = (n) => String(n || '').trim().toLocaleLowerCase('cs');
+  const used = new Set(approved.filter((a) => a.id !== m.id).map((a) => lc(a.name)));
+  const names = [...new Set([m.name, ...PARTY_NAMES])].filter((n) => !used.has(lc(n)));
+  let name = m.name, role = m.role === 'admin' ? 'admin' : 'member';
+  const bd = document.createElement('div');
+  bd.className = 'backdrop';
+  bd.innerHTML = `<div class="sheet memsheet" role="dialog" aria-modal="true" aria-label="Upravit člena"><div class="grab"></div>
+    <div class="memhead">${avatar(m.name, 56)}<div style="min-width:0"><h3 data-nm>${esc(m.name)}</h3>
+      <div class="sub" style="overflow-wrap:anywhere">${esc(m.email || '')}${m.createdAt ? ' · v partě od ' + esc(fmtStamp(m.createdAt)) : ''}</div></div></div>
+    <div class="memlbl">Jméno v partě</div>
+    <div class="namegrid">${names.map((n) => `<button class="chip${n === name ? ' on' : ''}" data-n="${esc(n)}">${avatar(n, 24)}${esc(nameLabel(n))}</button>`).join('')}</div>
+    <div class="memnote" data-warn hidden>⚠ Docházka, chaty a odznaky se vedou pod jménem. Po změně uvidí historii jména <b data-to></b>.</div>
+    <div class="memlbl">Role</div>
+    <div class="seg" style="margin:6px 0 4px">${['member', 'admin'].map((r) => `<button data-r="${r}" class="${r === role ? 'on' : ''}"${self ? ' disabled' : ''}>${r === 'admin' ? 'Správce' : 'Člen'}</button>`).join('')}</div>
+    ${self ? '<div class="sub" style="font-size:12px">Sám sobě roli měnit nemůžeš.</div>' : ''}
+    <button class="btn block primary" data-save style="margin-top:16px" disabled>Uložit změny</button>
+    <button class="btn block" data-prof style="margin-top:8px">Zobrazit profil a odznaky</button>
+    ${self ? '' : '<button class="link memrm" data-rm>Odebrat z party</button>'}
+    <button class="btn block" data-x style="margin-top:8px">Zavřít</button></div>`;
+  const close = () => bd.remove();
+  const sync = () => {
+    const changed = name !== m.name || role !== (m.role === 'admin' ? 'admin' : 'member');
+    bd.querySelector('[data-save]').disabled = !changed;
+    bd.querySelector('[data-warn]').hidden = name === m.name;
+    bd.querySelector('[data-to]').textContent = name;
+  };
+  bd.addEventListener('click', async (e) => {
+    const n = e.target.closest('[data-n]'), r = e.target.closest('[data-r]');
+    if (n) { name = n.dataset.n; bd.querySelectorAll('[data-n]').forEach((c) => c.classList.toggle('on', c === n)); sync(); return; }
+    if (r && !self) { role = r.dataset.r; bd.querySelectorAll('[data-r]').forEach((c) => c.classList.toggle('on', c === r)); sync(); return; }
+    if (e.target.closest('[data-save]')) {
+      const upd = {};
+      if (name !== m.name) upd.name = name;
+      if (!self && role !== m.role) upd.role = role;
+      try { await updateDoc(doc(db, 'v2_members', m.id), upd); toast('Uloženo'); close(); } catch (err) { toast('Nepovedlo se uložit.'); }
+      return;
+    }
+    if (e.target.closest('[data-prof]')) { close(); location.hash = '#/profil/' + encodeURIComponent(m.name); return; }
+    if (e.target.closest('[data-rm]')) {
+      close();
+      if (await confirmDanger(`Odebrat ${m.name}?`, 'Ztratí přístup do nové aplikace.', 'Odebrat')) removeMember(m.id).catch(() => toast('Nepovedlo se.'));
+      return;
+    }
+    if (e.target === bd || e.target.closest('[data-x]')) close();
+  });
+  document.body.appendChild(bd);
 }
 
 // Čtvercový výřez ze středu fotky, zmenšený JPEG (do ~60 kB).

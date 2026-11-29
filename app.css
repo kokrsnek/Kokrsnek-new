@@ -1248,3 +1248,15 @@ button.odz:active{transform:scale(.97)}
 .bdslim b{font-weight:800}
 .bdslim span{margin-left:auto;color:var(--muted);font-size:13px;font-weight:700}
 .bdcard.slim .bdsoon{margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+
+/* Úprava člena (správce) */
+.memedit{cursor:pointer}
+.memedit:active{transform:scale(.985)}
+.memchev{font-size:30px;line-height:1;color:var(--muted);padding:0 4px;flex:0 0 auto}
+.memhead{display:flex;align-items:center;gap:14px;margin:4px 0 10px}
+.memhead h3{margin:0;text-align:left}
+.memlbl{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-top:14px}
+.memnote{margin-top:10px;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--coral,#e66) 14%,transparent);font-size:13px}
+.memsheet .seg button:disabled{opacity:.55}
+.memsheet [data-save]:disabled{opacity:.45}
+.memsheet .memrm{display:block;margin:14px auto 0;color:var(--coral-text,#c33);font-weight:700}

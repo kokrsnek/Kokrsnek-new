@@ -3,6 +3,14 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.42',
+    date: '29. 11. 2026',
+    items: [
+      'Parta (správce): klepnutím na člena se otevře úprava – změna jména v partě, role člen/správce, odkaz na profil a odebrání z party. Menu „…“ zmizelo.',
+      'Při změně jména upozorní, že docházka, chaty a odznaky se vedou pod jménem.'
+    ]
+  },
+  {
     version: '2.41',
     date: '29. 11. 2026',
     items: [
