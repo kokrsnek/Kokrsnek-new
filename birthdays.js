@@ -68,7 +68,7 @@ function wishSheet(p, date, onDone) {
 }
 
 export function bdayCardHtml() {
-  const list = upcomingBdays(7);
+  const list = upcomingBdays(3);   // narozeniny dnes a 3 dny dopředu
   if (!list.length) return '';
   const today = list.filter((x) => x.inDays === 0), soon = list.filter((x) => x.inDays > 0);
   const za = (n) => (n === 1 ? 'zítra' : `za ${n} ${n < 5 ? 'dny' : 'dní'}`);

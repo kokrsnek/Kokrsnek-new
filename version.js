@@ -7,7 +7,8 @@ export const CHANGELOG = [
     date: '29. 11. 2026',
     items: [
       'Narozeniny: když už jsi oslavenci popřál (naplánovaným přáním nebo zprávou), karta se zúží na proužek „🎂 Dnes má narozeniny … ✓ popřáno“.',
-      'Kartu s narozeninami jde kdykoli odsunout prstem do strany (jako notifikaci) – ten den se už neukáže.'
+      'Kartu s narozeninami jde kdykoli odsunout prstem do strany (jako notifikaci) – ten den se už neukáže.',
+      'Nadcházející narozeniny se v Akcích ukazují 3 dny dopředu (dřív týden).'
     ]
   },
   {
