@@ -168,6 +168,18 @@ window.addEventListener('hashchange', () => route(true));
 
 // Ukazatel offline (aplikace jede z uložených dat) a fronta věcí, co čekají na signál: offline.js.
 startOffline();
+
+// Otevření aplikace (i návrat do ní) smaže všechny její notifikace z lišty — co je nového,
+// uvidíš uvnitř. Jiných aplikací se to netýká.
+function clearTrayNotifications() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.ready
+    .then((reg) => (reg.getNotifications ? reg.getNotifications() : []))
+    .then((list) => list.forEach((n) => n.close()))
+    .catch(() => {});
+}
+clearTrayNotifications();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) clearTrayNotifications(); });
 onSession(() => route(false));
 installPlus();
 installSheetGestures();
