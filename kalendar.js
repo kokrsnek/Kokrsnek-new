@@ -123,7 +123,7 @@ export function render(root, { year, month }) {
     const fromDay = (e) => (e.start < mStart ? mStart : startOfDay(e.start));
     const WD = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
     const head = sel
-      ? `<div class="calhead"><span class="section-h" style="padding:0">${esc(fmtLongDate(sel))}</span><button class="chip" data-all>Celý měsíc</button></div>${bdaysOn(sel).length ? `<div class="calbd">🎂 Narozeniny: ${esc(bdaysOn(sel).map((p) => p.app || p.name).join(', '))}</div>` : ''}`
+      ? `<div class="calhead"><span class="section-h" style="padding:0">${esc(fmtLongDate(sel))}</span><button class="chip" data-all>Celý měsíc</button></div>${bdaysOn(sel).length ? `<div class="calbday">🎂 <span>Narozeniny: <b>${esc(bdaysOn(sel).map((p) => p.app || p.name).join(', '))}</b></span></div>` : ''}`
       : `<div class="calhead"><span class="section-h" style="padding:0">${list.length ? `${list.length} ${list.length === 1 ? 'akce' : list.length < 5 ? 'akce' : 'akcí'} v ${MONTHS_LOC[m]}` : `V ${MONTHS_LOC[m]} zatím nic`}</span></div>`;
     root.querySelector('[data-day]').innerHTML = head + (list.length ? '<div class="callist">' + list.map((e) => {
       const fd = fromDay(e), k = e.id;
