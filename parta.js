@@ -9,7 +9,7 @@ import { demoBadges } from './badges.js';
 import { weatherDiag, recheckWeather, demoWeather } from './weather.js';
 import { CHANGELOG, VERSION } from './version.js';
 import { showIntro } from './intro.js';
-import { personOf, savePersonFor, renamePerson } from './lide.js';
+import { personOf, savePersonFor, renamePerson, others, saveOther, deleteOther } from './lide.js';
 import { maybeOfferCheckin } from './kde.js';
 import { testLabHtml, bindTestLab } from './testlab.js';
 import { isPushOn, pushToggle } from './pushui.js';
@@ -54,6 +54,10 @@ export function render(root) {
 
       <div class="section-h" data-memh>Členové</div>
       <div data-members>${spinner()}</div>
+      ${admin ? `<div class="section-h" data-othh>Lidé bez aplikace</div>
+      <div class="sub" style="margin:-4px 0 8px">Jen pro narozeniny a svátky v kalendáři. Vidí jen správce.</div>
+      <div data-others></div>
+      <button class="btn block dashed" data-othadd style="margin-top:4px">＋ Přidat člověka</button>` : ''}
 
       <div class="section-h">Účet</div>
       <button class="btn block" data-out>${icon('logout', 18)}Odhlásit se</button>
@@ -268,6 +272,28 @@ export function render(root) {
   }
   unsubs.push(watchMembers((list) => { members = list; drawMembers(); }));
 
+  // Lidé bez aplikace (jen správce)
+  const othEl = root.querySelector('[data-others]');
+  const MON = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
+  function drawOthers() {
+    if (!othEl || !othEl.isConnected) return;
+    const label = (p) => p.list || p.name || '?';
+    const list = others().slice().sort((a, b) => label(a).localeCompare(label(b), 'cs'));
+    root.querySelector('[data-othh]').textContent = `Lidé bez aplikace (${list.length})`;
+    othEl.innerHTML = list.map((p) => `<div class="row memedit" data-oth="${esc(p.id || '')}" role="button" tabindex="0">
+        ${avatar(label(p))}
+        <div style="min-width:0;flex:1"><div class="t">${esc(label(p))}</div>
+          <div class="s">${p.day && p.month ? `🎂 ${p.day}. ${MON[p.month - 1]}` : 'narozeniny nevyplněné'}${p.name && p.name !== label(p) ? ' · ' + esc(p.name) : ''}</div></div>
+        <span class="memchev" aria-hidden="true">›</span></div>`).join('') || '<div class="sub">Zatím nikdo.</div>';
+    othEl.querySelectorAll('[data-oth]').forEach((r) => { r.onclick = () => { if (r.dataset.oth) otherSheet(others().find((p) => p.id === r.dataset.oth)); }; });
+  }
+  if (othEl) {
+    drawOthers();
+    window.addEventListener('peoplechange', drawOthers);
+    unsubs.push(() => window.removeEventListener('peoplechange', drawOthers));
+    root.querySelector('[data-othadd]').onclick = () => otherSheet(null);
+  }
+
   return () => unsubs.forEach((u) => u());
 }
 
@@ -338,6 +364,45 @@ function memberSheet(m, approved) {
     if (e.target.closest('[data-rm]')) {
       close();
       if (await confirmDanger(`Odebrat ${m.name}?`, 'Ztratí přístup do nové aplikace.', 'Odebrat')) removeMember(m.id).catch(() => toast('Nepovedlo se.'));
+      return;
+    }
+    if (e.target === bd || e.target.closest('[data-x]')) close();
+  });
+  document.body.appendChild(bd);
+}
+
+// Člověk bez aplikace: jméno, narozeniny, svátek, oslovení (přidání / úprava / smazání).
+function otherSheet(p) {
+  const MON = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
+  const v0 = p || {};
+  const bd = document.createElement('div');
+  bd.className = 'backdrop';
+  bd.innerHTML = `<div class="sheet memsheet" role="dialog" aria-modal="true" aria-label="${p ? 'Upravit člověka' : 'Přidat člověka'}"><div class="grab"></div>
+    <h3 style="text-align:center">${p ? esc(v0.list || v0.name) : 'Přidat člověka bez aplikace'}</h3>
+    <div class="field"><label for="ot-list">Jak mu v partě říkáme</label><input class="input" id="ot-list" maxlength="40" value="${esc(v0.list || '')}" placeholder="např. Ája"></div>
+    <div class="memlbl">Narozeniny a svátek</div>
+    <div class="membd">
+      <select class="input" data-bday aria-label="Den narození"><option value="">den</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${+v0.day === i + 1 ? ' selected' : ''}>${i + 1}.</option>`).join('')}</select>
+      <select class="input" data-bmon aria-label="Měsíc narození"><option value="">měsíc</option>${MON.map((x, i) => `<option value="${i + 1}"${+v0.month === i + 1 ? ' selected' : ''}>${x}</option>`).join('')}</select>
+    </div>
+    <div class="field" style="margin-top:8px"><label for="ot-name">Křestní jméno (podle něj se pozná svátek)</label><input class="input" id="ot-name" maxlength="30" value="${esc(v0.name || '')}" placeholder="např. Aleš"></div>
+    <div class="field" style="margin-top:8px"><label for="ot-nick">Oslovení v připomínce – komu? (3. pád)</label><input class="input" id="ot-nick" maxlength="40" value="${esc(v0.nick && v0.nick !== (v0.list || v0.name) ? v0.nick : '')}" placeholder="např. Áje (prázdné = jak mu říkáme)"></div>
+    <button class="btn block primary" data-save style="margin-top:16px">${p ? 'Uložit změny' : 'Přidat'}</button>
+    ${p ? '<button class="link memrm" data-del>Smazat ze seznamu</button>' : ''}
+    <button class="btn block" data-x style="margin-top:8px">Zavřít</button></div>`;
+  const close = () => bd.remove();
+  bd.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-save]')) {
+      const d = { list: bd.querySelector('#ot-list').value.trim(), name: bd.querySelector('#ot-name').value.trim(), day: +bd.querySelector('[data-bday]').value || null, month: +bd.querySelector('[data-bmon]').value || null, nick: bd.querySelector('#ot-nick').value.trim() };
+      if (!d.list && !d.name) { toast('Vyplň aspoň jméno.'); return; }
+      if (!!d.day !== !!d.month) { toast('Vyplň den i měsíc narozenin.'); return; }
+      if (d.day && d.day > new Date(2024, d.month, 0).getDate()) { toast('Takové datum neexistuje.'); return; }
+      try { await saveOther(p && p.id, d); toast(p ? 'Uloženo' : 'Přidáno'); close(); } catch (err) { toast('Nepovedlo se uložit.'); }
+      return;
+    }
+    if (e.target.closest('[data-del]')) {
+      close();
+      if (await confirmDanger(`Smazat ${v0.list || v0.name}?`, 'Zmizí jeho narozeniny a svátek z kalendáře i připomínek.', 'Smazat')) deleteOther(p.id).then(() => toast('Smazáno')).catch(() => toast('Nepovedlo se.'));
       return;
     }
     if (e.target === bd || e.target.closest('[data-x]')) close();

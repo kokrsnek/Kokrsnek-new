@@ -8,7 +8,8 @@ export const CHANGELOG = [
     items: [
       'Narozeniny a svátky se berou z databáze místo z kódu. Správce je nastaví v kartě úpravy člena: den a měsíc narozenin, křestní jméno (kvůli svátku) a oslovení v přání.',
       'Dosavadní seznam party (i lidé bez aplikace) se do databáze převede sám při prvním otevření správcem – nic se neztratí.',
-      'Ranní notifikace o narozeninách a svátcích bere údaje také z databáze.'
+      'Ranní notifikace o narozeninách a svátcích bere údaje také z databáze.',
+      'Parta (správce): nový seznam „Lidé bez aplikace“ – narozeniny, svátek a oslovení lidí z party, kteří aplikaci nepoužívají. Jde je upravit, přidat i smazat.'
     ]
   },
   {

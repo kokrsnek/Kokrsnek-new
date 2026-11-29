@@ -5,7 +5,7 @@
 //
 // people.js slouží už jen jako počáteční seznam: když je kolekce prázdná,
 // správce ji při otevření aplikace jednorázově naplní.
-import { db, collection, doc, onSnapshot, setDoc, addDoc, updateDoc } from './firebase.js';
+import { db, collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc } from './firebase.js';
 import { PARTY_PEOPLE as SEED } from './people.js';
 import { isAdmin } from './auth.js';
 
@@ -55,3 +55,12 @@ export async function renamePerson(oldApp, newApp) {
   if (personOf(newApp)) return;   // nové jméno už svůj záznam má (např. ze starého seznamu) → platí ten
   if (p && p.id) await updateDoc(doc(db, 'people', p.id), { app: newApp });
 }
+
+// Lidé bez aplikace (seznam ve správě Party): úprava, přidání, smazání.
+// data: { list (jak mu říkáme), name (křestní jméno), day, month, nick }
+export const others = () => list.filter((p) => !p.app);
+export function saveOther(id, data) {
+  const d = { list: data.list || null, name: data.name || '', day: data.day || null, month: data.month || null, nick: data.nick || '' };
+  return id ? updateDoc(doc(db, 'people', id), d) : addDoc(collection(db, 'people'), { ...d, app: null });
+}
+export const deleteOther = (id) => deleteDoc(doc(db, 'people', id));
