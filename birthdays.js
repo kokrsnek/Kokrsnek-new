@@ -1,7 +1,7 @@
 // Narozeniny party v aplikaci: karta nahoře v Akcích (dnes / do týdne), 🎂 v kalendáři
-// a „Popřát“ → soukromý chat s předvyplněným přáním. Data: people.js (PARTY_PEOPLE).
+// a „Popřát“ → soukromý chat s předvyplněným přáním. Data: lide.js (kolekce people).
 // (Ranní notifikaci a dialog s konfetami řeší server a celebrate.js.)
-import { PARTY_PEOPLE } from './people.js';
+import { people } from './lide.js';
 import { myName } from './auth.js';
 import { esc } from './util.js';
 import { avatar } from './ui.js';
@@ -14,7 +14,7 @@ const shown = (p) => p.app || p.name;
 const isMe = (p) => !!(p.app && loose(p.app) === loose(myName()));
 
 export function bdaysOn(d) {
-  return PARTY_PEOPLE.filter((p) => p.day === d.getDate() && p.month === d.getMonth() + 1);
+  return people().filter((p) => p.day === d.getDate() && p.month === d.getMonth() + 1);
 }
 // Dnes (0) a v příštích `days` dnech, bez mě.
 export function upcomingBdays(days = 7, from = new Date()) {
@@ -132,7 +132,7 @@ export function bindBdayCard(box) {
       if (!to) return;
       wishedToday(to).then((ok) => {
         if (!ok || !row.isConnected) return;
-        const p = PARTY_PEOPLE.find((x) => x.app === to);
+        const p = people().find((x) => x.app === to);
         row.outerHTML = `<div class="bdslim">🎂 Dnes má narozeniny <b>${esc(shown(p || { app: to }))}</b><span>✓ popřáno</span></div>`;
         if (!card.querySelector('.bdrow')) card.classList.add('slim');
       });
@@ -144,7 +144,7 @@ export function bindBdayCard(box) {
     b.onclick = async (e) => {
       e.preventDefault(); e.stopPropagation();
       await loadWishes();
-      const p = PARTY_PEOPLE.find((x) => x.app === b.dataset.bdplan);
+      const p = people().find((x) => x.app === b.dataset.bdplan);
       if (p) wishSheet(p, new Date(+b.dataset.bddate), marks);
     };
   });

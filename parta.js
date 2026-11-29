@@ -9,6 +9,7 @@ import { demoBadges } from './badges.js';
 import { weatherDiag, recheckWeather, demoWeather } from './weather.js';
 import { CHANGELOG, VERSION } from './version.js';
 import { showIntro } from './intro.js';
+import { personOf, savePersonFor, renamePerson } from './lide.js';
 import { maybeOfferCheckin } from './kde.js';
 import { testLabHtml, bindTestLab } from './testlab.js';
 import { isPushOn, pushToggle } from './pushui.js';
@@ -278,6 +279,9 @@ function memberSheet(m, approved) {
   const used = new Set(approved.filter((a) => a.id !== m.id).map((a) => lc(a.name)));
   const names = [...new Set([m.name, ...PARTY_NAMES])].filter((n) => !used.has(lc(n)));
   let name = m.name, role = m.role === 'admin' ? 'admin' : 'member';
+  const per = personOf(m.name) || {};
+  const pv = { day: per.day || '', month: per.month || '', name: per.name || '', nick: per.nick && per.nick !== m.name ? per.nick : '' };
+  const MON = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
   const bd = document.createElement('div');
   bd.className = 'backdrop';
   bd.innerHTML = `<div class="sheet memsheet" role="dialog" aria-modal="true" aria-label="Upravit člena"><div class="grab"></div>
@@ -286,6 +290,13 @@ function memberSheet(m, approved) {
     <div class="memlbl">Jméno v partě</div>
     <div class="namegrid">${names.map((n) => `<button class="chip${n === name ? ' on' : ''}" data-n="${esc(n)}">${avatar(n, 24)}${esc(nameLabel(n))}</button>`).join('')}</div>
     <div class="memnote" data-warn hidden>⚠ Docházka, chaty a odznaky se vedou pod jménem. Po změně uvidí historii jména <b data-to></b>.</div>
+    <div class="memlbl">Narozeniny a svátek</div>
+    <div class="membd">
+      <select class="input" data-bday aria-label="Den narození"><option value="">den</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${+pv.day === i + 1 ? ' selected' : ''}>${i + 1}.</option>`).join('')}</select>
+      <select class="input" data-bmon aria-label="Měsíc narození"><option value="">měsíc</option>${MON.map((x, i) => `<option value="${i + 1}"${+pv.month === i + 1 ? ' selected' : ''}>${x}</option>`).join('')}</select>
+    </div>
+    <div class="field" style="margin-top:8px"><label for="mb-name">Křestní jméno (podle něj se pozná svátek)</label><input class="input" id="mb-name" data-bname maxlength="30" value="${esc(pv.name)}" placeholder="např. Jaromír"></div>
+    <div class="field" style="margin-top:8px"><label for="mb-nick">Oslovení v přání – komu? (3. pád)</label><input class="input" id="mb-nick" data-bnick maxlength="40" value="${esc(pv.nick)}" placeholder="např. Pifovi (prázdné = ${esc(m.name)})"></div>
     <div class="memlbl">Role</div>
     <div class="seg" style="margin:6px 0 4px">${['member', 'admin'].map((r) => `<button data-r="${r}" class="${r === role ? 'on' : ''}"${self ? ' disabled' : ''}>${r === 'admin' ? 'Správce' : 'Člen'}</button>`).join('')}</div>
     ${self ? '<div class="sub" style="font-size:12px">Sám sobě roli měnit nemůžeš.</div>' : ''}
@@ -294,12 +305,16 @@ function memberSheet(m, approved) {
     ${self ? '' : '<button class="link memrm" data-rm>Odebrat z party</button>'}
     <button class="btn block" data-x style="margin-top:8px">Zavřít</button></div>`;
   const close = () => bd.remove();
+  const bdv = () => ({ day: +bd.querySelector('[data-bday]').value || null, month: +bd.querySelector('[data-bmon]').value || null, name: bd.querySelector('[data-bname]').value.trim(), nick: bd.querySelector('[data-bnick]').value.trim() });
+  const bdChanged = () => { const v = bdv(); return (v.day || '') != (pv.day || '') || (v.month || '') != (pv.month || '') || v.name !== pv.name || v.nick !== pv.nick; };
   const sync = () => {
-    const changed = name !== m.name || role !== (m.role === 'admin' ? 'admin' : 'member');
+    const changed = name !== m.name || role !== (m.role === 'admin' ? 'admin' : 'member') || bdChanged();
     bd.querySelector('[data-save]').disabled = !changed;
     bd.querySelector('[data-warn]').hidden = name === m.name;
     bd.querySelector('[data-to]').textContent = name;
   };
+  bd.addEventListener('input', sync);
+  bd.addEventListener('change', sync);
   bd.addEventListener('click', async (e) => {
     const n = e.target.closest('[data-n]'), r = e.target.closest('[data-r]');
     if (n) { name = n.dataset.n; bd.querySelectorAll('[data-n]').forEach((c) => c.classList.toggle('on', c === n)); sync(); return; }
@@ -308,7 +323,15 @@ function memberSheet(m, approved) {
       const upd = {};
       if (name !== m.name) upd.name = name;
       if (!self && role !== m.role) upd.role = role;
-      try { await updateDoc(doc(db, 'v2_members', m.id), upd); toast('Uloženo'); close(); } catch (err) { toast('Nepovedlo se uložit.'); }
+      const v = bdv();
+      if ((v.day && !v.month) || (!v.day && v.month)) { toast('Vyplň den i měsíc narozenin.'); return; }
+      if (v.day && v.month && v.day > new Date(2024, v.month, 0).getDate()) { toast('Takové datum neexistuje.'); return; }
+      try {
+        if (bdChanged()) await savePersonFor(m.name, v);
+        if (upd.name) await renamePerson(m.name, upd.name);
+        if (Object.keys(upd).length) await updateDoc(doc(db, 'v2_members', m.id), upd);
+        toast('Uloženo'); close();
+      } catch (err) { toast('Nepovedlo se uložit.'); }
       return;
     }
     if (e.target.closest('[data-prof]')) { close(); location.hash = '#/profil/' + encodeURIComponent(m.name); return; }

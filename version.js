@@ -3,6 +3,15 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.45',
+    date: '29. 11. 2026',
+    items: [
+      'Narozeniny a svátky se berou z databáze místo z kódu. Správce je nastaví v kartě úpravy člena: den a měsíc narozenin, křestní jméno (kvůli svátku) a oslovení v přání.',
+      'Dosavadní seznam party (i lidé bez aplikace) se do databáze převede sám při prvním otevření správcem – nic se neztratí.',
+      'Ranní notifikace o narozeninách a svátcích bere údaje také z databáze.'
+    ]
+  },
+  {
     version: '2.44',
     date: '29. 11. 2026',
     items: [

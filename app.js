@@ -30,6 +30,7 @@ import { watchAvatars } from './store.js';
 import { setAvatarImages, runFocus, goFocus } from './ui.js';
 import { refreshPush, consumePendingNav } from './push.js';
 import { checkCelebrations } from './celebrate.js';
+import { startPeople } from './lide.js';
 import { myName, isAdmin } from './auth.js';
 import { db, collection, query, where, onSnapshot } from './firebase.js';
 import { dmThreadId, PARTY_THREAD } from './chat.js';
@@ -133,6 +134,7 @@ function route(force = false) {
   if (!session.member) return lastKey !== 'who' ? mount('who', () => login.renderWho(root)) : null;
   if (!isApproved()) return lastKey !== 'pending' ? mount('pending', () => login.renderPending(root)) : null;
   startPresence();
+  startPeople();
   startWeatherEffect();
   if (!avatarsOn) { avatarsOn = true; watchAvatars(setAvatarImages); }
   if (!pushChecked) {

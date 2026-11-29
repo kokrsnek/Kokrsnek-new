@@ -12,7 +12,7 @@ import { esc, icon, toDate, looseName, MONTHS_NOM } from './util.js';
 import { avatar, spinner, goFocus } from './ui.js';
 import { myName } from './auth.js';
 import { watchEvents, events } from './store.js';
-import { PARTY_PEOPLE } from './people.js';
+import { personOf } from './lide.js';
 import { GAME_NAMES } from './games.js';
 import { fmtMs, todayKey } from './sudoku.js';
 import { fillBadges } from './odznaky.js';
@@ -123,7 +123,7 @@ async function collect(name) {
 export function render(root, { name }) {
   const me = myName();
   let all = null, filter = 'all', shown = PAGE, alive = true;
-  const person = PARTY_PEOPLE.find((p) => p.app && same(p.app, name));
+  const person = personOf(name);
   root.innerHTML = `<div class="screen profil">
     <div class="top"><button class="ibtn" data-back aria-label="Zpět">${icon('back')}</button><div style="flex:1"></div>
       ${!same(name, me) ? `<a class="ibtn" href="#/s/chat/${encodeURIComponent(name)}" aria-label="Napsat">${icon('chat')}</a>` : ''}</div>

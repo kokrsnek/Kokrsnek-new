@@ -1,6 +1,6 @@
 // Narozeniny a svátky členů party: jednou denně po otevření aplikace dialog
 // s konfetami (oslavenci osobní přání, ostatním připomínka „Nezapomeň popřát“).
-import { PARTY_PEOPLE } from './people.js';
+import { people } from './lide.js';
 import { namedayFor } from './namedays.js';
 import { myName } from './auth.js';
 import { esc } from './util.js';
@@ -13,10 +13,10 @@ export function checkCelebrations(force = false) {
   const ds = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
   try { if (!force && localStorage.getItem(KEY) === ds) return; } catch (e) { /* nic */ }
   const d = today.getDate(), m = today.getMonth() + 1;
-  const bdays = PARTY_PEOPLE.filter((p) => p.day === d && p.month === m);
+  const bdays = people().filter((p) => p.day === d && p.month === m);
   const nd = namedayFor(today);
   const ndNames = nd ? nd.split(/\s+a\s+|,\s*/).map((s) => s.trim()).filter(Boolean) : [];
-  const ndPeople = PARTY_PEOPLE.filter((p) => ndNames.includes(p.name));
+  const ndPeople = people().filter((p) => ndNames.includes(p.name));
   if (!bdays.length && !ndPeople.length) return;
   try { localStorage.setItem(KEY, ds); } catch (e) { /* nic */ }
   const me = loose(myName());

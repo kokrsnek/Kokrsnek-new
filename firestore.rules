@@ -59,6 +59,16 @@ service cloud.firestore {
     match /{path=**}/items/{id} { allow read: if isV2Approved(); }
     match /{path=**}/times/{id} { allow read: if isV2Approved(); }
 
+    // Lidé party: narozeniny, svátek, oslovení (čtou všichni členové přes obecné pravidlo výše,
+    // mění jen správce). Záznam člena aplikace má v poli app jeho přezdívku.
+    match /people/{id} {
+      allow create, update: if isV2Admin()
+        && request.resource.data.keys().hasOnly(['name', 'day', 'month', 'nick', 'app', 'list'])
+        && (request.resource.data.day == null || (request.resource.data.day is int && request.resource.data.day >= 1 && request.resource.data.day <= 31))
+        && (request.resource.data.month == null || (request.resource.data.month is int && request.resource.data.month >= 1 && request.resource.data.month <= 12));
+      allow delete: if isV2Admin();
+    }
+
     // Členové nové aplikace.
     // Osobní údaje členů (jméno, příjmení, telefon, adresa) — čtou i píšou jen správci.
     match /memberInfo/{name} {

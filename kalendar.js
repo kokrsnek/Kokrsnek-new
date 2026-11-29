@@ -200,7 +200,9 @@ export function render(root, { year, month }) {
     const monthEvs = events.list.filter((e) => e.start.getFullYear() === y && e.start.getMonth() === m && !cachedAttendance(e.id));
     Promise.all(monthEvs.slice(0, 20).map((e) => loadAttendance(e).catch(() => {}))).then(draw);
   });
-  return () => { unsub(); stopDrop(); };
+  const onPeople = () => draw();   // narozeniny se změnily v databázi
+  window.addEventListener('peoplechange', onPeople);
+  return () => { unsub(); stopDrop(); window.removeEventListener('peoplechange', onPeople); };
 }
 
 function feedUrl(token) {

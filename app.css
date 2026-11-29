@@ -1271,3 +1271,4 @@ button.odz:active{transform:scale(.97)}
 .osobr>span:first-child{width:22px;text-align:center;flex:0 0 auto}
 a.osobr{color:var(--accent-text)}
 .osoba{white-space:pre-line}
+.membd{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:6px}
