@@ -3,6 +3,13 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.46',
+    date: '29. 11. 2026',
+    items: [
+      'Parta: tlačítko „＋ Přidat člověka“ je teď nad seznamem lidí bez aplikace jako první položka.'
+    ]
+  },
+  {
     version: '2.45',
     date: '29. 11. 2026',
     items: [

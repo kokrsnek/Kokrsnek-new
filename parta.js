@@ -56,8 +56,8 @@ export function render(root) {
       <div data-members>${spinner()}</div>
       ${admin ? `<div class="section-h" data-othh>Lidé bez aplikace</div>
       <div class="sub" style="margin:-4px 0 8px">Jen pro narozeniny a svátky v kalendáři. Vidí jen správce.</div>
-      <div data-others></div>
-      <button class="btn block dashed" data-othadd style="margin-top:4px">＋ Přidat člověka</button>` : ''}
+      <button class="btn block dashed" data-othadd style="margin-bottom:10px">＋ Přidat člověka</button>
+      <div data-others></div>` : ''}
 
       <div class="section-h">Účet</div>
       <button class="btn block" data-out>${icon('logout', 18)}Odhlásit se</button>
