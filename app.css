@@ -1354,3 +1354,7 @@ a.osobr{color:var(--accent-text)}
 .chgames a:active i{scale:.9}
 @media (prefers-reduced-motion:reduce){.chgames i{animation:none}}
 .btn .gico{vertical-align:-5px;margin-right:4px;--gico-bg:var(--accent)}
+.btn:not(.primary) .gico{--gico-bg:var(--surface)}
+.row .av .gico{--gico-bg:var(--surface);color:var(--accent)}
+.ibtn .gico{--gico-bg:var(--card)}
+.sdday-t{display:flex;align-items:center;gap:4px}.sdday-t .gico{flex:0 0 auto}

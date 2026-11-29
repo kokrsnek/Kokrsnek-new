@@ -17,6 +17,10 @@ const GSVG = {
   pk: '<g fill="currentColor"><rect x="4" y="4" width="18" height="18" rx="4"/><rect x="26" y="26" width="18" height="18" rx="4"/></g><path d="M8.5 8.5l9 9M17.5 8.5l-9 9M30.5 30.5l9 9M39.5 30.5l-9 9" stroke="var(--gico-bg, #fff)" stroke-width="3" stroke-linecap="round"/><circle cx="35" cy="13" r="6.5" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="13" cy="35" r="6.5" fill="none" stroke="currentColor" stroke-width="3.5"/>',
   ld: '<g fill="currentColor"><path d="M5 30h38l-6 10H11z"/><path d="M23 6v22H10z"/><path d="M26 10v18h12z" opacity=".55"/></g><path d="M3 45c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
   px: '<rect x="5" y="9" width="21" height="30" rx="4" fill="currentColor" transform="rotate(-10 15 24)"/><rect x="22" y="9" width="21" height="30" rx="4" fill="none" stroke="currentColor" stroke-width="3" transform="rotate(8 32 24)"/><path d="M32.5 17l4.5 7-4.5 7-4.5-7z" fill="currentColor"/>',
+  pc: '<rect x="4" y="7" width="40" height="27" rx="4" fill="currentColor"/><rect x="9" y="12" width="30" height="17" rx="1.5" fill="var(--gico-bg, #fff)"/><path d="M14 24l5-5 4 4 7-7" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 34l-2 7h12l-2-7" fill="currentColor"/><rect x="14" y="40" width="20" height="3.5" rx="1.75" fill="currentColor"/>',
+  solo: '<circle cx="24" cy="14" r="8" fill="currentColor"/><path d="M8 43c0-9 7-15 16-15s16 6 16 15z" fill="currentColor"/><rect x="18" y="34" width="12" height="7" rx="1.5" fill="var(--gico-bg, #fff)"/><path d="M24 34v7M18 37.5h12" stroke="currentColor" stroke-width="1.5"/>',
+  day: '<rect x="5" y="9" width="38" height="34" rx="5" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M5 18h38" stroke="currentColor" stroke-width="3.5"/><rect x="5" y="9" width="38" height="9" rx="4" fill="currentColor"/><path d="M15 4v9M33 4v9" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><text x="24" y="37.5" font-size="15" font-weight="900" text-anchor="middle" fill="currentColor" font-family="inherit">17</text>',
+  pad: '<path d="M14 14h20c6 0 9 4 10 10l2 10c1 5-5 8-9 4l-5-5H16l-5 5c-4 4-10 1-9-4l2-10c1-6 4-10 10-10z" fill="currentColor"/><path d="M14 20v8M10 24h8" stroke="var(--gico-bg, #fff)" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="22" r="2.4" fill="var(--gico-bg, #fff)"/><circle cx="37" cy="27" r="2.4" fill="var(--gico-bg, #fff)"/>',
   sd: '<rect x="5" y="5" width="38" height="38" rx="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M17.7 5v38M30.3 5v38M5 17.7h38M5 30.3h38" stroke="currentColor" stroke-width="2"/><rect x="17.7" y="17.7" width="12.6" height="12.6" fill="currentColor"/><text x="11.4" y="14.5" font-size="8.5" font-weight="900" text-anchor="middle" fill="currentColor" font-family="inherit">1</text><text x="36.6" y="39.5" font-size="8.5" font-weight="900" text-anchor="middle" fill="currentColor" font-family="inherit">9</text>'
 };
 export const gameIcon = (k, size = 26) => `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${GSVG[k] || ''}</svg>`;
@@ -164,12 +168,12 @@ export function renderHub(root, { with: withName = '', tab = null, dmThreadId, t
       <div class="section-h">Rozehrané</div>
       ${list.map((g) => { const o = other(g, me), my = status(g) === 'jsi na tahu' || status(g) === 'rozmisti lodě';
         return `<a class="row" href="#/hra/${encodeURIComponent(g.id)}">${avatar(o, 36)}<div style="flex:1;min-width:0"><div class="t">${esc(o)}</div><div class="s">${g.moves ? (g.type === 'ld' ? 'výstřel ' : 'tah ') + g.moves + ' · ' : ''}${status(g)}</div></div><span class="pill ${my ? 'hot' : ''}">${my ? 'hraj!' : 'čeká'}</span></a>`; }).join('')}
-      ${aiG && !aiG.finished ? `<a class="row" href="#/hra/ai/${tab}"><span class="av" style="width:36px;height:36px;background:var(--surface);font-size:18px">🖥</span><div style="flex:1"><div class="t">Počítač</div><div class="s">${aiG.moves ? 'tah ' + aiG.moves : 'nová hra'}</div></div><span class="pill hot">hraj!</span></a>` : ''}
+      ${aiG && !aiG.finished ? `<a class="row" href="#/hra/ai/${tab}"><span class="av" style="width:36px;height:36px;background:var(--surface);">${gameIcon('pc', 22)}</span><div style="flex:1"><div class="t">Počítač</div><div class="s">${aiG.moves ? 'tah ' + aiG.moves : 'nová hra'}</div></div><span class="pill hot">hraj!</span></a>` : ''}
       ${!list.length && !(aiG && !aiG.finished) ? '<div class="sub" style="padding:0 2px 8px">Žádná rozehraná hra.</div>' : ''}
       <div class="section-h">Nová hra</div>
       <div style="display:flex;flex-direction:column;gap:10px">
         <button class="btn primary big block" data-ch>${gameIcon(tab, 22)} ${withName ? 'Vyzvat: ' + esc(withName) : 'Vyzvat kamaráda'}</button>
-        <button class="btn big block" data-ai>🖥 Hrát proti počítači</button></div>
+        <button class="btn big block" data-ai>${gameIcon('pc', 22)} Hrát proti počítači</button></div>
       <div class="section-h">Tvoje statistiky · ${GAME_NAMES[tab]}</div>
       <div class="gstats"><div><b>${w}</b><small>výher</small></div><div><b>${l}</b><small>proher</small></div><div><b>${d}</b><small>remíz</small></div></div>`;
   };
@@ -187,7 +191,7 @@ export function renderHub(root, { with: withName = '', tab = null, dmThreadId, t
       const line = ms.done ? `hotovo za ${fmtMs(ms.total)} · čeká se na soupeře` : `${lvName(g.level)} · ty ${filledCount(ms.cells || g.puzzle)}/81 · ${esc(o)} ${os.done ? 'hotovo' : filledCount(os.cells || g.puzzle) + '/81'}`;
       return `<a class="row" href="#/sudoku/${encodeURIComponent(g.id)}">${avatar(o, 36)}<div style="flex:1;min-width:0"><div class="t">Závod s ${esc(o)}</div><div class="s">${line}</div></div><span class="pill ${my ? 'hot' : ''}">${my ? 'hraj!' : 'čeká'}</span></a>`;
     };
-    const soloRow = solo && !solo.done ? `<a class="row" href="#/sudoku/sam"><span class="av" style="width:36px;height:36px;background:var(--surface);font-size:18px">🧩</span><div style="flex:1;min-width:0"><div class="t">Sám</div><div class="s">${lvName(solo.level)} · ${fmtMs(solo.ms)} · ${filledCount(solo.cells)}/81</div></div><span class="pill hot">pokračuj</span></a>` : '';
+    const soloRow = solo && !solo.done ? `<a class="row" href="#/sudoku/sam"><span class="av" style="width:36px;height:36px;background:var(--surface);">${gameIcon('solo', 22)}</span><div style="flex:1;min-width:0"><div class="t">Sám</div><div class="s">${lvName(solo.level)} · ${fmtMs(solo.ms)} · ${filledCount(solo.cells)}/81</div></div><span class="pill hot">pokračuj</span></a>` : '';
     const best = st.best && st.best[sdLevel];
     body.innerHTML = `
       <div class="gtabs">${['pk', 'ld', 'px', 'sd'].map((k) => `<button class="${tab === k ? 'on' : ''}" data-gt="${k}"><i>${gameIcon(k, 28)}</i>${GAME_NAMES[k]}</button>`).join('')}</div>
@@ -198,8 +202,8 @@ export function renderHub(root, { with: withName = '', tab = null, dmThreadId, t
       <div class="sdlv">${Object.entries(LEVELS).map(([k, v]) => `<button class="${k === sdLevel ? 'on' : ''}" data-lv="${k}">${v.name}</button>`).join('')}</div>
       <div style="display:flex;flex-direction:column;gap:10px">
         <button class="btn primary big block" data-ch>${gameIcon('sd', 22)} ${withName ? 'Závod s: ' + esc(withName) : 'Závod s kamarádem'}</button>
-        <button class="btn big block" data-solo>🧩 Hrát sám</button>
-        <a class="btn big block sdday" href="#/sudoku/den">📅 Sudoku dne pro celou partu<small>${daily && daily.done ? 'vyřešeno · ' + fmtMs(daily.total) : daily ? 'rozehráno · ' + filledCount(daily.cells) + '/81' : 'každý den nové, stejné pro všechny'}</small></a></div>
+        <button class="btn big block" data-solo>${gameIcon('solo', 22)} Hrát sám</button>
+        <a class="btn big block sdday" href="#/sudoku/den"><span class="sdday-t">${gameIcon('day', 22)} Sudoku dne pro celou partu</span><small>${daily && daily.done ? 'vyřešeno · ' + fmtMs(daily.total) : daily ? 'rozehráno · ' + filledCount(daily.cells) + '/81' : 'každý den nové, stejné pro všechny'}</small></a></div>
       <div class="section-h">Tvoje statistiky · Sudoku</div>
       <div class="gstats"><div><b>${st.solved || 0}</b><small>vyřešeno</small></div><div><b>${best ? fmtMs(best) : '–'}</b><small>nejlepší · ${lvName(sdLevel)}</small></div><div><b>${wins}</b><small>vyhraných závodů</small></div></div>`;
   };
@@ -278,7 +282,7 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
     return `<div class="gend"><b>${t}</b><button class="btn primary block" data-again>${isAi ? 'Hrát znovu' : 'Odveta'}</button></div>`;
   }
   function players(extra = '') {
-    return `<div class="gplayers">${g.players.map((p) => `<span class="gp ${!g.finished && norm(g.turn) === norm(p) ? 'on' : ''}">${p === AI ? '<span class="av" style="width:28px;height:28px;background:var(--surface)">🖥</span>' : avatar(p, 28)}${norm(p) === norm(me) ? 'Ty' : esc(p)}${extra ? extra(p) : ''}</span>`).join('<b class="vs">vs</b>')}</div>`;
+    return `<div class="gplayers">${g.players.map((p) => `<span class="gp ${!g.finished && norm(g.turn) === norm(p) ? 'on' : ''}">${p === AI ? '<span class="av" style="width:28px;height:28px;background:var(--surface)">' + gameIcon('pc', 18) + '</span>' : avatar(p, 28)}${norm(p) === norm(me) ? 'Ty' : esc(p)}${extra ? extra(p) : ''}</span>`).join('<b class="vs">vs</b>')}</div>`;
   }
 
   function draw() {
@@ -389,7 +393,7 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
       return `<button class="b" data-p="${i}" aria-label="Karta"></button>`;
     }).join('');
     const sc = g.scores || {};
-    body.innerHTML = `<div class="pxscore">${g.players.map((p) => `<div class="${!g.finished && norm(g.turn) === norm(p) ? 'on' : ''}">${p === AI ? '<span class="av" style="width:28px;height:28px;background:var(--surface)">🖥</span>' : avatar(p, 28)}${norm(p) === norm(me) ? 'Ty' : esc(p)}<b>${sc[p] || 0}</b></div>`).join('')}</div>
+    body.innerHTML = `<div class="pxscore">${g.players.map((p) => `<div class="${!g.finished && norm(g.turn) === norm(p) ? 'on' : ''}">${p === AI ? '<span class="av" style="width:28px;height:28px;background:var(--surface)">' + gameIcon('pc', 18) + '</span>' : avatar(p, 28)}${norm(p) === norm(me) ? 'Ty' : esc(p)}<b>${sc[p] || 0}</b></div>`).join('')}</div>
       <div class="pxgrid">${cards}</div>
       <div class="gcap">${g.finished ? '' : g.lastMatch && norm(g.turn) === norm(me) ? '🎉 Dvojice! Hraješ znovu.' : myTurn() ? 'Jsi na tahu · otoč dvě karty' : isAi ? 'Počítač hraje…' : `Hraje ${esc(g.turn)}`}</div>${endBox()}`;
   }

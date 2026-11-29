@@ -3,6 +3,13 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.62',
+    date: '29. 11. 2026',
+    items: [
+      'Hry: černobílé ikony i u tlačítek Hrát proti počítači, Hrát sám a Sudoku dne, u počítače jako soupeře a u tlačítka her v soukromém chatu.'
+    ]
+  },
+  {
     version: '2.61',
     date: '29. 11. 2026',
     items: [
