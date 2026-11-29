@@ -3,6 +3,14 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.48',
+    date: '29. 11. 2026',
+    items: [
+      'Kde jsi? → Mapa: známá místa (Bouda, Funibrouk, Hastrman, Sjíždění) mají na mapě čitelný popisek. Klepnutím na něj se otevřou Místa rovnou rozbalená na tom místě.',
+      'Na velké mapě má bublina známého místa tlačítko „Zobrazit v Místech ›“.'
+    ]
+  },
+  {
     version: '2.47',
     date: '29. 11. 2026',
     items: [

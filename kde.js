@@ -452,7 +452,11 @@ export function render(root, { tab = 'feed', openNew = false }) {
         map = L.map(box, { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false }).setView([49.43, 16.62], 11);
         addTiles(L, map, box);
         markers = L.layerGroup().addTo(map);
-        box.addEventListener('click', (e) => { if (!e.target.closest('a')) openBigMap(); });
+        box.addEventListener('click', (e) => {
+          const kp = e.target.closest('[data-kp]');
+          if (kp) { goToPlace(kp.dataset.kp); return; }
+          if (!e.target.closest('a')) openBigMap();
+        });
       } catch (x) { body.innerHTML = '<div class="empty">Mapu se nepodařilo načíst.</div>'; return; }
     }
     if (!map || !window.L) return;
@@ -468,6 +472,11 @@ export function render(root, { tab = 'feed', openNew = false }) {
       if (seen.has(key)) return;
       seen.add(key);
       L.marker([c.lat, c.lng], { interactive: false, icon: L.divIcon({ className: 'cipin', html: `${avatar(c.user || '?', 30)}`, iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(markers);
+    });
+    // Známá místa: čitelný popisek, klepnutím rovnou do Míst.
+    Object.entries(KNOWN_PLACES).forEach(([k, v]) => {
+      const [lat, lng] = v.split(',').map(Number);
+      L.marker([lat, lng], { interactive: false, zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span data-kp="${lat},${lng}">🏠 ${esc(KNOWN_LABELS[k] || k)}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(markers);
     });
     mapPts = pts;
     if (!pts.length && !map._fitted) { map.setView([49.43, 16.62], 11); }
@@ -508,7 +517,8 @@ export function render(root, { tab = 'feed', openNew = false }) {
         m.bindPopup(`<div class="kpop"><b>${esc(k.label)}</b>
           ${k.now.length ? `<div class="kprow">${faces(k.now, 4)}<span>teď ${esc(joinNames(k.now))}</span></div>` : ''}
           ${k.last ? `<div class="kprow"><span>naposledy ${esc(k.last.user)} · ${esc(when(k.last.at))}</span></div>` : '<div class="kprow"><span>letos tu zatím nikdo nebyl</span></div>'}
-          ${k.count ? `<div class="kprow"><span>letos ${k.count}× check-in${k.top ? ` · nejčastěji ${esc(k.top)}` : ''}</span></div>` : ''}</div>`);
+          ${k.count ? `<div class="kprow"><span>letos ${k.count}× check-in${k.top ? ` · nejčastěji ${esc(k.top)}` : ''}</span></div>` : ''}
+          <button class="kpgo" data-kpgo="${k.lat},${k.lng}">Zobrazit v Místech ›</button></div>`);
         m.addTo(big);
       });
     }).catch(() => {});
@@ -525,10 +535,20 @@ export function render(root, { tab = 'feed', openNew = false }) {
     history.pushState({ kdeMap: 1 }, '');
     addEventListener('popstate', onPop);
     fs.querySelector('[data-x]').onclick = () => close(false);
-    fs.addEventListener('click', (e) => { if (e.target.closest('[data-fsgo]')) { closed = true; removeEventListener('popstate', onPop); fs.remove(); } });
+    fs.addEventListener('click', (e) => {
+      if (e.target.closest('[data-fsgo]')) { closed = true; removeEventListener('popstate', onPop); fs.remove(); }
+      const kg = e.target.closest('[data-kpgo]');
+      if (kg) { closed = true; removeEventListener('popstate', onPop); big.remove(); fs.remove(); history.back(); setTimeout(() => goToPlace(kg.dataset.kpgo), 260); }
+    });
     cleanupBig = () => { if (!closed) { closed = true; removeEventListener('popstate', onPop); big.remove(); fs.remove(); } };
   }
   let cleanupBig = null;
+  // Přechod ze známého místa na mapě do záložky Místa – rovnou rozbalené a odscrollované.
+  function goToPlace(ll) {
+    const [lat, lng] = ll.split(',').map(Number);
+    wantPlace = { lat, lng };
+    location.replace('#/kde/mista');
+  }
   // Statistika známých míst za letošní rok (check-iny do 500 m od místa), načte se jednou.
   let kStats = null;
   function knownStats() {
@@ -582,6 +602,12 @@ export function render(root, { tab = 'feed', openNew = false }) {
     groups.forEach((g) => { const c = {}; g.items.forEach((d) => { c[d.user] = (c[d.user] || 0) + 1; }); g.people = Object.entries(c).sort((a, b) => b[1] - a[1]); });
     groups.sort((a, b) => (b.items.length - a.items.length) || ((b.items[0].at || '') > (a.items[0].at || '') ? 1 : -1));
     if (!groups.length) { body.innerHTML = '<div class="empty">Zatím žádná místa. Po prvním check-inu se tu objeví.</div>'; return; }
+    let scrollTo = null;
+    if (wantPlace) {
+      const w = wantPlace; wantPlace = null;
+      const g = groups.filter((x) => x.lat != null && dist(x, w) <= NEAR_M).sort((a, b) => b.items.length - a.items.length)[0];
+      if (g) { placesOpen = g.key; scrollTo = g.key; } else toast('Tady zatím nikdo check-in neudělal.');
+    }
     const fmtD = (m) => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',') + ' km';
     body.innerHTML = `<div class="places">${groups.map((g, i) => {
       const op = placesOpen === g.key;
@@ -595,6 +621,10 @@ export function render(root, { tab = 'feed', openNew = false }) {
           ${g.items.length > 20 ? `<div class="sub">…a ${g.items.length - 20} starších</div>` : ''}</div>` : ''}
       </div>`;
     }).join('')}</div>`;
+    if (scrollTo) {
+      const el = [...body.querySelectorAll('[data-pg]')].find((x) => x.dataset.pg === scrollTo);
+      if (el) setTimeout(() => { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.closest('.pl').classList.add('plflash'); }, 120);
+    }
   }
   body.addEventListener('click', (e) => {
     const g = e.target.closest('[data-pg]');
@@ -873,6 +903,7 @@ export function newCheckin() {
 }
 
 // Předvyplnění místa: jen známá místa party, když jsi do 500 m od nich (jinak pole zůstane prázdné).
+let wantPlace = null;   // známé místo, na které se má Místa po otevření nastavit
 const KNOWN_LABELS = { bouda: 'Bouda', funibrouk: 'Funibrouk', hastrman: 'Hastrman', sjizdeni: 'Sjíždění' };
 // Další známá místa jen pro check-in (ne pro mapu akcí): souřadnice z adresy přes Mapy.com
 // (uloží se do mezipaměti), než se zjistí, platí přibližné (u vstupu do Aqualandu).
