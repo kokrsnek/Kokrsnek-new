@@ -601,8 +601,10 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
       const hasC0 = typeof d.lat === 'number' && typeof d.lng === 'number';
       const co = hasC0 ? d : placeCoords(d.place);
       const byNm = { boud: 'bouda', hastrman: 'hastrman', funibrouk: 'funibrouk', sjizd: 'sjizdeni' };
-      const nmKey = hasC0 ? null : (Object.entries(byNm).find(([re]) => nk(d.place).includes(re)) || [])[1];
-      const kn = nmKey ? KN.find((x) => x.kk === nmKey) : co ? KN.find((x) => dist(x, co) <= NEAR_M) : null;
+      const nmKey = (Object.entries(byNm).find(([re]) => nk(d.place).includes(re)) || [])[1];
+      // Bez polohy rozhoduje název; s polohou do 500 m, nebo název + do 2 km (nepřesné GPS).
+      const nmPlace = nmKey ? KN.find((x) => x.kk === nmKey) : null;
+      const kn = !hasC0 ? nmPlace : (co && KN.find((x) => dist(x, co) <= NEAR_M)) || (nmPlace && dist(nmPlace, co) <= 2000 ? nmPlace : null);
       if (kn) {
         let g = knownGroups.get(kn.kk);
         if (!g) { g = { key: 'known|' + kn.kk, name: KNOWN_LABELS[kn.kk] || d.place, lat: kn.lat, lng: kn.lng, items: [] }; knownGroups.set(kn.kk, g); groups.push(g); }
@@ -656,7 +658,15 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
   body.addEventListener('click', (e) => {
     const g = e.target.closest('[data-pg]');
     if (g && e.target.closest('[data-profile]')) return;
-    if (g && tab === 'mista') { placesOpen = placesOpen === g.dataset.pg ? null : g.dataset.pg; drawPlaces(); }
+    if (g && tab === 'mista') {
+      const key = g.dataset.pg;
+      placesOpen = placesOpen === key ? null : key; drawPlaces();
+      // Otevřené místo vždy začíná nahoře na obrazovce (i když bylo předtím níž nebo jiné bylo otevřené).
+      if (placesOpen) {
+        const el = [...body.querySelectorAll('[data-pg]')].find((x) => x.dataset.pg === key);
+        if (el) requestAnimationFrame(() => el.closest('.pl').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      }
+    }
   });
 
   let placesStarted = false;

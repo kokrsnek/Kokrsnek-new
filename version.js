@@ -3,6 +3,14 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.57',
+    date: '29. 11. 2026',
+    items: [
+      'Místa: otevřená karta vždy začíná nahoře na obrazovce, i když byla níž nebo bylo otevřené jiné místo.',
+      'Místa: check-in s názvem našeho místa („Na boudě“) do 2 km od něj se taky spojí s ním (nepřesné GPS). Do náčelníka se to nepočítá.'
+    ]
+  },
+  {
     version: '2.56',
     date: '29. 11. 2026',
     items: [
