@@ -478,7 +478,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
     // Známá místa: čitelný popisek, klepnutím rovnou do Míst.
     Object.entries(KNOWN_PLACES).forEach(([k, v]) => {
       const [lat, lng] = v.split(',').map(Number);
-      L.marker([lat, lng], { interactive: false, zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span data-kp="${lat},${lng},${k}">🏠 ${esc(KNOWN_LABELS[k] || k)}${mayorOf(k) && mayorOf(k).mayor ? ` · 👑 ${esc(mayorOf(k).mayor)}` : ''}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(markers);
+      L.marker([lat, lng], { interactive: false, zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span data-kp="${lat},${lng},${k}">🐌 ${esc(KNOWN_LABELS[k] || k)}${mayorOf(k) && mayorOf(k).mayor ? ` · 👑 ${esc(mayorOf(k).mayor)}` : ''}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(markers);
     });
     mapPts = pts;
     if (!pts.length && !map._fitted) { map.setView([49.43, 16.62], 11); }
@@ -515,7 +515,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
     knownStats().then((st) => {
       if (closed) return;
       st.forEach((k) => {
-        const m = L.marker([k.lat, k.lng], { zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span>🏠 ${esc(k.label)}${mayorOf(k.key) && mayorOf(k.key).mayor ? ` · 👑 ${esc(mayorOf(k.key).mayor)}` : ''}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) });
+        const m = L.marker([k.lat, k.lng], { zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span>🐌 ${esc(k.label)}${mayorOf(k.key) && mayorOf(k.key).mayor ? ` · 👑 ${esc(mayorOf(k.key).mayor)}` : ''}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) });
         m.bindPopup(`<div class="kpop"><b>${esc(k.label)}</b>
           ${k.now.length ? `<div class="kprow">${faces(k.now, 4)}<span>teď ${esc(joinNames(k.now))}</span></div>` : ''}
           ${k.last ? `<div class="kprow"><span>naposledy ${esc(k.last.user)} · ${esc(when(k.last.at))}</span></div>` : '<div class="kprow"><span>letos tu zatím nikdo nebyl</span></div>'}
