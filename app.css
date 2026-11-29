@@ -1338,7 +1338,7 @@ a.osobr{color:var(--accent-text)}
 .plc-p{display:flex;margin-top:4px}
 .plc-p>span{margin-right:-6px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.9);display:flex}
 .plc-p i{font-style:normal;font-size:11px;font-weight:800;margin-left:10px;align-self:center}
-.plgrid .pl.open{scroll-margin-top:calc(env(safe-area-inset-top, 0px) + 18px);grid-column:1/-1;background:var(--card);border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.12);overflow:hidden}
+.plgrid .pl.open{scroll-margin-top:calc(env(safe-area-inset-top, 0px) + 6px);grid-column:1/-1;background:var(--card);border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.12);overflow:hidden}
 .plgrid .pl.open .pl-h{aspect-ratio:auto;height:180px;border-radius:0;box-shadow:none}
 .plgrid .pl.open .pl-d{margin:0;padding:6px 14px 12px}
 .places.plgrid:has(.pl.open){padding-bottom:calc(100vh - 300px)}
