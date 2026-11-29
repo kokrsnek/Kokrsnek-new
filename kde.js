@@ -617,7 +617,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
       const op = placesOpen === g.key;
       const ppl = g.people.slice(0, 3).map(([n, k]) => `${esc(n)} ${k}×`).join(', ') + (g.people.length > 3 ? ` a ${g.people.length - 3} další` : '');
       return `<div class="pl ${op ? 'open' : ''}">
-        <button class="pl-h" data-pg="${esc(g.key)}"><span class="pl-i">${i + 1}.</span>
+        <button class="pl-h" data-pg="${esc(g.key)}">
           <span class="pl-t"><b>${esc(g.name)}${knownKeyOf(g) && mayorOf(knownKeyOf(g)) && mayorOf(knownKeyOf(g)).mayor ? ` <i class="plcrown">👑 ${esc(mayorOf(knownKeyOf(g)).mayor)}</i>` : ''}</b><small>${ppl}</small><small>naposledy ${esc(when(g.items[0].at))}${myPos && g.lat != null ? ' · ' + fmtD(dist(myPos, g)) : ''}</small></span>
           <span class="pl-n">${g.items.length}×</span></button>
         ${op ? `<div class="pl-d">${knownKeyOf(g) ? mayorBlock(knownKeyOf(g), esc, true) : ''}${g.lat != null ? `<a href="${esc(gplace(g))}" target="_blank" rel="noopener">Otevřít v Google Mapách</a>` : ''}

@@ -560,7 +560,7 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 .places .pl-t b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .places .pl-t small{font-size:12px;color:var(--muted);margin-top:1px}
 .places .pl-n{font-weight:800;font-size:18px;color:var(--accent-text)}
-.places .pl-d{margin:0 0 10px 40px}
+.places .pl-d{margin:0 0 10px}
 .places .pl-d>a{display:inline-block;margin:2px 0 8px;font-weight:600;font-size:13px}
 .places .pl-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .places .pl-r .pl-av{flex:0 0 auto;display:flex}
