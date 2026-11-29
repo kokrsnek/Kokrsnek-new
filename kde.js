@@ -629,14 +629,21 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
     }
     const knownKeyOf = (g) => g.lat == null ? '' : (Object.entries(KNOWN_PLACES).find(([, v]) => { const [la, ln] = v.split(',').map(Number); return dist(g, { lat: la, lng: ln }) <= NEAR_M; }) || [''])[0];
     const fmtD = (m) => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',') + ' km';
-    body.innerHTML = `<div class="places">${groups.map((g, i) => {
+    // Mřížka čtvercových karet (2 vedle sebe); otevřená karta se roztáhne přes celou šířku s detailem.
+    body.innerHTML = `<div class="places plgrid">${groups.map((g) => {
       const op = placesOpen === g.key;
-      const ppl = g.people.slice(0, 3).map(([n, k]) => `${esc(n)} ${k}×`).join(', ') + (g.people.length > 3 ? ` a ${g.people.length - 3} další` : '');
-      return `<div class="pl ${op ? 'open' : ''}">
-        <button class="pl-h" data-pg="${esc(g.key)}">
-          <span class="pl-t"><b>${esc(g.name)}${knownKeyOf(g) && mayorOf(knownKeyOf(g)) && mayorOf(knownKeyOf(g)).mayor ? ` <i class="plcrown">🪶 ${esc(mayorOf(knownKeyOf(g)).mayor)}</i>` : ''}</b><small>${ppl}</small><small>naposledy ${esc(when(g.items[0].at))}${myPos && g.lat != null ? ' · ' + fmtD(dist(myPos, g)) : ''}</small></span>
-          <span class="pl-n">${g.items.length}×</span></button>
-        ${op ? `<div class="pl-d">${knownKeyOf(g) ? mayorBlock(knownKeyOf(g), esc, true) : ''}${g.lat != null ? `<a href="${esc(gplace(g))}" target="_blank" rel="noopener">Otevřít v Google Mapách</a>` : ''}
+      const kk = knownKeyOf(g), may = kk && mayorOf(kk) && mayorOf(kk).mayor;
+      const ph = (g.items.find((d) => d.photo) || {}).photo;
+      const ppl = g.people.slice(0, 4).map(([n]) => `<span data-profile="${esc(n)}">${avatar(n, 24)}</span>`).join('') + (g.people.length > 4 ? `<i>+${g.people.length - 4}</i>` : '');
+      const meta = `${esc(when(g.items[0].at))}${myPos && g.lat != null ? ' · ' + fmtD(dist(myPos, g)) : ''}`;
+      return `<div class="pl plc${op ? ' open' : ''}${ph ? ' hasph' : ''}${kk ? ' known' : ''}">
+        <button class="pl-h" data-pg="${esc(g.key)}"${ph ? ` style="background-image:url('${esc(ph)}')"` : ''}>
+          ${ph ? '' : `<span class="plc-ico" aria-hidden="true">${kk ? '🐌' : '📍'}</span>`}
+          <span class="plc-n">${g.items.length}×</span>
+          ${may ? `<span class="plc-m">🪶 ${esc(mayorOf(kk).mayor)}</span>` : ''}
+          <span class="plc-b"><b>${esc(g.name)}</b><small>${meta}</small><span class="plc-p">${ppl}</span></span>
+        </button>
+        ${op ? `<div class="pl-d">${kk ? mayorBlock(kk, esc, true) : ''}${g.lat != null ? `<a href="${esc(gplace(g))}" target="_blank" rel="noopener">Otevřít v Google Mapách</a>` : ''}
           ${(() => { const its = g.items.slice(0, 20), anyPh = its.some((d) => d.photo); return its.map((d) => `<div class="pl-r"><span class="pl-av" data-profile="${esc(d.user || '')}">${avatar(d.user || '?', 26)}</span><span class="pl-nm"><b data-profile="${esc(d.user || '')}">${esc(d.user || '?')}</b>${d.note ? `<small>„${esc(d.note)}“</small>` : ''}</span>${anyPh ? (d.photo ? `<img class="pl-ph" src="${esc(d.photo)}" alt="" loading="lazy">` : '<span class="pl-ph"></span>') : ''}<small class="pl-dt">${esc(when(d.at))}</small></div>`).join(''); })()}
           ${g.items.length > 20 ? `<div class="sub">…a ${g.items.length - 20} starších</div>` : ''}</div>` : ''}
       </div>`;
@@ -648,6 +655,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
   }
   body.addEventListener('click', (e) => {
     const g = e.target.closest('[data-pg]');
+    if (g && e.target.closest('[data-profile]')) return;
     if (g && tab === 'mista') { placesOpen = placesOpen === g.dataset.pg ? null : g.dataset.pg; drawPlaces(); }
   });
 
