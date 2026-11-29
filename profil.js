@@ -16,6 +16,7 @@ import { PARTY_PEOPLE } from './people.js';
 import { GAME_NAMES } from './games.js';
 import { fmtMs, todayKey } from './sudoku.js';
 import { fillBadges } from './odznaky.js';
+import { fillOsobni } from './osobni.js';
 
 const PARTY_THREAD = 'parta-vsichni';
 const PAGE = 50;
@@ -129,11 +130,13 @@ export function render(root, { name }) {
     <div class="scroll" data-body>
       <div class="pfhead">${avatar(name, 76)}<div class="pfname">${esc(name)}</div><div class="sub" data-since>${person && person.day ? `narozeniny ${person.day}. ${person.month}.` : ''}</div></div>
       <div class="odzbox" data-odz></div>
+      <div data-osob></div>
       <div data-rest>${spinner()}</div>
     </div>
     <button class="pfup" data-up aria-label="Nahoru">↑ Nahoru</button></div>`;
   const rest = root.querySelector('[data-rest]'), up = root.querySelector('[data-up]');
   fillBadges(root.querySelector('[data-odz]'), name);   // odznaky
+  fillOsobni(root.querySelector('[data-osob]'), name);   // osobní údaje (jen správci)
   root.querySelector('[data-back]').onclick = () => { if (history.length > 1) history.back(); else location.hash = '#/akce'; };
 
   const list = () => (filter === 'all' ? all : all.filter((x) => x.kinds.includes(filter)));

@@ -1260,3 +1260,13 @@ button.odz:active{transform:scale(.97)}
 .memsheet .seg button:disabled{opacity:.55}
 .memsheet [data-save]:disabled{opacity:.45}
 .memsheet .memrm{display:block;margin:14px auto 0;color:var(--coral-text,#c33);font-weight:700}
+
+/* Osobní údaje v profilu (jen správci) */
+.osob{background:var(--card);border:1px dashed var(--line2,var(--line));border-radius:16px;padding:12px 14px;margin:0 0 14px}
+.osobh{display:flex;align-items:center;gap:8px;font-weight:800}
+.osobh small{flex:1;font-weight:600;font-size:12px;color:var(--muted)}
+.osobb{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.osobr{display:flex;align-items:flex-start;gap:10px;padding:6px 2px;color:var(--ink);text-decoration:none;font-size:15px}
+.osobr>span:first-child{width:22px;text-align:center;flex:0 0 auto}
+a.osobr{color:var(--accent-text)}
+.osoba{white-space:pre-line}

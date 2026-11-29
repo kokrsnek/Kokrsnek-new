@@ -3,6 +3,14 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.43',
+    date: '29. 11. 2026',
+    items: [
+      'Profil člena (jen správci): nová karta 🔒 Osobní údaje – jméno, příjmení, telefon a adresa bydliště. Telefon jde rovnou vytočit, adresa otevře mapu.',
+      'Údaje vidí a upravují jen správci (hlídá to i databáze). Ukládat půjde od 1. 12. v 1:00, po vypnutí staré verze.'
+    ]
+  },
+  {
     version: '2.42',
     date: '29. 11. 2026',
     items: [

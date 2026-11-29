@@ -40,7 +40,7 @@ service cloud.firestore {
     // Výjimka: omezené check-iny (ciLimited) a uložené skupiny (ciGroups) mají vlastní
     // pravidla níže — obecné „čti všechno“ na ně nesmí platit, jinak by je viděl každý.
     function isPrivateCol(col) {
-      return col in ['ciLimited', 'ciGroups', 'bdWishes'];
+      return col in ['ciLimited', 'ciGroups', 'bdWishes', 'memberInfo'];
     }
     // Stará aplikace (heslo party) — beze změny, končí 1. 12. 2026.
     match /{document=**} {
@@ -60,6 +60,17 @@ service cloud.firestore {
     match /{path=**}/times/{id} { allow read: if isV2Approved(); }
 
     // Členové nové aplikace.
+    // Osobní údaje členů (jméno, příjmení, telefon, adresa) — čtou i píšou jen správci.
+    match /memberInfo/{name} {
+      allow read, delete: if isV2Admin();
+      allow create, update: if isV2Admin()
+        && request.resource.data.keys().hasOnly(['first', 'last', 'phone', 'address', 'name', 'by', 'at'])
+        && request.resource.data.first is string && request.resource.data.first.size() <= 60
+        && request.resource.data.last is string && request.resource.data.last.size() <= 60
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 25
+        && request.resource.data.address is string && request.resource.data.address.size() <= 200;
+    }
+
     match /v2_members/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || isV2Approved());
 
