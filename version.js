@@ -3,6 +3,13 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.50',
+    date: '29. 11. 2026',
+    items: [
+      'Místa: řádky check-inů v rozbaleném místě jsou zarovnané – jména pod sebou vlevo, fotka před datem a data pod sebou vpravo.'
+    ]
+  },
+  {
     version: '2.49',
     date: '29. 11. 2026',
     items: [
