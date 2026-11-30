@@ -44,7 +44,8 @@ export const watchVisits = (cb) => onSnapshot(collection(db, 'v2_visits'), (s) =
   const m = {}; s.docs.forEach((d) => { m[d.id] = d.data(); }); cb(m);
 }, () => cb({}));
 export const visitLog = (uid) => getDocs(query(collection(db, 'v2_visits', uid, 'log'), orderBy('at', 'desc'), limit(40))).then((s) => s.docs.map((d) => d.data()));
-export const visitText = (v) => (v ? `${v.os || ''}${v.pwa ? ' · plocha' : ' · prohlížeč'}${v.notif === 'granted' ? ' · 🔔' : ''}` : '');
+export const visitText = (v) => (v ? `${v.os || ''}${v.pwa ? ' · plocha' : ' · prohlížeč'}` : '');
+export const visitBell = (v) => (v && v.notif === 'granted' ? true : false);
 
 export const isOnline = (iso) => !!iso && Date.now() - new Date(iso).getTime() < ONLINE_MS;
 

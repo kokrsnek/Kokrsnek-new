@@ -1584,3 +1584,5 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .memname .chip{pointer-events:none}
 .namegrid[hidden]{display:none}
 .memname .chip{display:inline-flex;flex-direction:row;align-items:center;gap:8px}
+.vbell{display:inline-flex;vertical-align:-3px;color:var(--ink);--mono-bg:var(--card)}
+.memvis .vbell,.memhist .vbell{--mono-bg:var(--bg)}

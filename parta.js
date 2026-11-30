@@ -1,5 +1,5 @@
 // Parta: můj účet, schvalování členů, import akcí, odhlášení.
-import { esc, icon, fmtStamp, cake } from './util.js';
+import { esc, icon, fmtStamp, cake, mono } from './util.js';
 import { tabbar, avatar, toast, choose, confirmDanger, spinner, avatarImage } from './ui.js';
 import { session, isAdmin, logout, watchMembers, approveMember, setRole, removeMember, changeMyName } from './auth.js';
 import { importCalendar, events, watchEvents, setMyAvatar } from './store.js';
@@ -11,7 +11,7 @@ import { CHANGELOG, VERSION } from './version.js';
 import { showIntro } from './intro.js';
 import { personOf, savePersonFor, renamePerson, others, saveOther, deleteOther } from './lide.js';
 import { maybeOfferCheckin } from './kde.js';
-import { watchVisits, visitLog, visitText, lastSeenText } from './presence.js';
+import { watchVisits, visitLog, visitText, visitBell, lastSeenText } from './presence.js';
 import { testLabHtml, bindTestLab } from './testlab.js';
 import { isPushOn, pushToggle } from './pushui.js';
 import { THEMES, currentTheme, applyTheme, preloadAllFonts, currentMode, setMode, MODES } from './theme.js';
@@ -211,7 +211,7 @@ export function render(root) {
         <span${edit ? '' : ` data-profile="${esc(m.name)}"`}>${avatar(m.name)}</span>
         <div style="min-width:0;flex:1"><div class="t"><span${edit ? '' : ` data-profile="${esc(m.name)}"`}>${esc(m.name)}</span>${m.role === 'admin' ? ' <span class="pill go" style="height:20px;font-size:11px">správce</span>' : ''}</div>
           <div class="s" style="overflow:hidden;text-overflow:ellipsis">${esc(m.email || '')}${m.createdAt ? ' · ' + esc(fmtStamp(m.createdAt)) : ''}</div>
-          ${admin && m.status === 'approved' ? `<div class="s memver">${visits[m.id] ? `<b class="${visits[m.id].ver === VERSION ? 'ok' : 'old'}">v${esc(visits[m.id].ver)}</b> · ${esc(visitText(visits[m.id]))}` : `<b class="old">verze ?</b> · zatím ${gx(m.name, 'neotevřel', 'neotevřela')} aktuální verzi`}</div>` : ''}</div>
+          ${admin && m.status === 'approved' ? `<div class="s memver">${visits[m.id] ? `<b class="${visits[m.id].ver === VERSION ? 'ok' : 'old'}">v${esc(visits[m.id].ver)}</b> · ${esc(visitText(visits[m.id]))}${visitBell(visits[m.id]) ? ` · <span class="vbell" title="notifikace zapnuté">${mono('bell', 15)}</span>` : ''}` : `<b class="old">verze ?</b> · zatím ${gx(m.name, 'neotevřel', 'neotevřela')} aktuální verzi`}</div>` : ''}</div>
         ${btns}
       </div>`;
     let html = '';
@@ -318,7 +318,7 @@ function memberSheet(m, approved, visit) {
   bd.innerHTML = `<div class="sheet memsheet" role="dialog" aria-modal="true" aria-label="Upravit člena"><div class="grab"></div>
     <div class="memhead">${avatar(m.name, 56)}<div style="min-width:0"><h3 data-nm>${esc(m.name)}</h3>
       <div class="sub" style="overflow-wrap:anywhere">${esc(m.email || '')}${m.createdAt ? ' · v partě od ' + esc(fmtStamp(m.createdAt)) : ''}</div></div></div>
-    ${visit ? `<div class="memvis"><b class="${visit.ver === VERSION ? 'ok' : 'old'}">v${esc(visit.ver)}</b> · ${esc(visitText(visit))} · ${esc(lastSeenText(visit.at).replace('naposledy aktivní', gx(m.name, 'naposledy otevřel', 'naposledy otevřela')))}</div>` : ''}
+    ${visit ? `<div class="memvis"><b class="${visit.ver === VERSION ? 'ok' : 'old'}">v${esc(visit.ver)}</b> · ${esc(visitText(visit))}${visitBell(visit) ? ` · <span class="vbell" title="notifikace zapnuté">${mono('bell', 15)}</span>` : ''} · ${esc(lastSeenText(visit.at).replace('naposledy aktivní', gx(m.name, 'naposledy otevřel', 'naposledy otevřela')))}</div>` : ''}
     <details class="memhist" data-hist><summary>Historie přístupů</summary><div data-histlist><div class="sub">Načítám…</div></div></details>
     <div class="memlbl">Jméno v partě</div>
     ${m.status === 'approved' ? `<div class="memname"><span class="chip on">${avatar(name, 24)}<span data-curname>${esc(nameLabel(name))}</span></span><button class="link" data-showg>Změnit jméno</button></div>` : ''}
@@ -388,7 +388,7 @@ function memberSheet(m, approved, visit) {
       const list = await visitLog(m.id);
       const D = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
       const f = (iso) => { const d = new Date(iso); return `${D[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}. ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
-      box.innerHTML = list.length ? list.map((v) => `<div class="hrow"><span>${f(v.at)}</span><b class="${v.ver === VERSION ? 'ok' : 'old'}">v${esc(v.ver)}</b><small>${esc(visitText(v))}</small></div>`).join('')
+      box.innerHTML = list.length ? list.map((v) => `<div class="hrow"><span>${f(v.at)}</span><b class="${v.ver === VERSION ? 'ok' : 'old'}">v${esc(v.ver)}</b><small>${esc(visitText(v))}${visitBell(v) ? ` · <span class="vbell" title="notifikace zapnuté">${mono('bell', 15)}</span>` : ''}</small></div>`).join('')
         : '<div class="sub">Zatím žádný záznam. Zapisuje se při každém otevření aplikace (od 30. 11. večer).</div>';
     } catch (err) { box.innerHTML = '<div class="sub">Historii se nepodařilo načíst.</div>'; }
   });
