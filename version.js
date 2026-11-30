@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.73',
+    date: '30. 11. 2026',
+    items: ['Gesto zpět od levého okraje v detailu akce už nepřepíná na vedlejší akci, ale vrací zpátky. Listování mezi akcemi funguje dál tahem uprostřed obrazovky.']
+  },
+  {
     version: '2.72',
     date: '30. 11. 2026',
     items: ['Kronika je zatím ve zkušebním provozu – vidí ji jen správci.']

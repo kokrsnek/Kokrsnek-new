@@ -123,9 +123,10 @@ function animateNav(root, kind, old, oldCal) {
 // iOS 26 má v aplikaci na ploše vlastní gesto zpět od okraje — to už stránku vrátí samo.
 // Kdybychom pak zavolali history.back() i my, skočilo by to o dvě obrazovky zpět
 // (z detailu check-inu až na Akce). Proto zpět jen tehdy, když se adresa mezitím nezměnila.
+export const EDGE = 32;   // šířka pásu u levého okraje pro gesto zpět (px)
 (() => {
   let x0 = 0, y0 = 0, on = false, h0 = '';
-  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; on = t.clientX < 22 && navStack.length > 1 && e.touches.length === 1; x0 = t.clientX; y0 = t.clientY; h0 = location.hash; }, { passive: true });
+  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; on = t.clientX < EDGE && navStack.length > 1 && e.touches.length === 1; x0 = t.clientX; y0 = t.clientY; h0 = location.hash; }, { passive: true });
   document.addEventListener('touchcancel', () => { on = false; }, { passive: true });
   document.addEventListener('touchend', (e) => {
     if (!on) return; on = false;

@@ -20,6 +20,7 @@ import { showMap, prefetchMap } from './map.js';
 import { coverArt } from './coverart.js';
 import { fillHistory } from './history.js';
 import { fillKronika } from './kronika.js';
+import { EDGE } from './nav.js';
 
 const linkify = (t) => esc(t).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u.length > 40 ? u.slice(0, 38) + '…' : u}</a>`).replace(/\n/g, '<br>');
 
@@ -470,8 +471,10 @@ function mountDetail(host, ev, live) {
     };
     scr.addEventListener('touchstart', (e) => {
       if (done) return;
-      skip = !!e.target.closest('input, textarea, button, .sheet, .mapbox');
-      const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; track = null;
+      const t = e.touches[0];
+      // Od levého okraje je to gesto zpět (systémové v iOS i naše v nav.js) – mezi akcemi nelistovat.
+      skip = t.clientX < EDGE || !!e.target.closest('input, textarea, button, .sheet, .mapbox');
+      x0 = t.clientX; y0 = t.clientY; dx = 0; track = null;
     }, { passive: true });
     scr.addEventListener('touchmove', (e) => {
       if (skip || done) return;
