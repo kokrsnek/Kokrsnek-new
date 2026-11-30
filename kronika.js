@@ -4,10 +4,12 @@
 // (tisková stránka + window.print → „Uložit jako PDF“). Všechno se spočítá z dat, která už máme, nic se neukládá.
 import { db, collection, query, where, getDocs } from './firebase.js';
 import { esc, mono, icon, placeCoords } from './util.js';
-import { routeSentence, routeHtml, programHtml, programLines, drawRouteMap, drawRouteCanvas } from './route.js';
+import { DEMO } from './kronika-demo.js';
+import { routeSentence, routeHtml, routeBgSvg, programHtml, programLines, drawRouteMap, drawRouteCanvas } from './route.js';
 import { faces, avatar } from './ui.js';
 import { events, cachedAttendance, loadAttendance, cachedAlbum, loadAlbum, watchComments, watchItems } from './store.js';
 import { pastEditions, ordinalOf } from './history.js';
+import { isAdmin } from './auth.js';
 
 const reactN = (m) => Object.values(m.reactions || {}).reduce((s, l) => s + (l || []).length, 0);
 const lidi = (n) => `${n} ${n === 1 ? 'člověk' : n >= 2 && n <= 4 ? 'lidé' : 'lidí'}`;
@@ -47,6 +49,7 @@ function checkinsDuring(ev) {
 }
 
 export function kronikaData(ev) {
+  if (ev.demo) return Promise.resolve(demoData());
   if (cache.has(ev.id)) return cache.get(ev.id);
   const p = Promise.all([
     cachedAttendance(ev.id) || loadAttendance(ev).catch(() => null),
@@ -55,7 +58,11 @@ export function kronikaData(ev) {
     checkinsDuring(ev),
     once(watchComments, ev).catch(() => []),
     once(watchItems, ev).catch(() => [])
-  ]).then(([att, msgs, album, cis, comments, items]) => {
+  ]).then(([att, msgs, album, cis, comments, items]) => build(ev, att, msgs, album, cis, comments, items));
+  cache.set(ev.id, p);
+  return p;
+}
+function build(ev, att, msgs, album, cis, comments, items) {
     const going = ((att || cachedAttendance(ev.id) || {}).going) || [];
     const texts = msgs.filter((m) => m.text && m.text.length >= 6 && m.text.length <= 140);
     const best = [...texts].sort((a, b) => reactN(b) - reactN(a) || (b.text.length - a.text.length)).slice(0, 2).filter((m) => reactN(m) > 0 || texts.length <= 6);
@@ -70,11 +77,20 @@ export function kronikaData(ev) {
     return {
       going, msgs, best, album: album || '', pics: msgs.filter((m) => m.image).length,
       arrivals, ciCount: cis.length, ciPhotos, brought, missing, coms, topComs,
-      ord: ordinalOf(ev, pastEditions(ev)), ev
+      ord: ev.demo ? 12 : ordinalOf(ev, pastEditions(ev)), ev
     };
-  });
-  cache.set(ev.id, p);
-  return p;
+}
+
+// Ukázková akce pro správce: vymyšlená data, nic z databáze.
+export const DEMO_EV = {
+  id: 'ukazka', demo: true, title: '12. Mikuláš u Hastrmana (ukázka)', place: 'Hastrman', isTest: true,
+  start: new Date(2025, 11, 6, 8, 30), end: new Date(2025, 11, 6, 23, 0), allDay: false, photoAlbum: 'https://photos.app.goo.gl/',
+  program: DEMO.program, route: DEMO.route, routeTo: 'bouda', gps: null
+};
+function demoData() {
+  const msgs = DEMO.msgs.map((m) => ({ ...m, when: new Date(m.at) }));
+  const coms = DEMO.comments.map((c, i) => ({ id: 'c' + i, user: c.user, text: c.text, at: c.at, when: new Date(c.at), reactions: { '👍': DEMO.going.slice(0, c.likes) } }));
+  return build(DEMO_EV, { going: DEMO.going }, msgs, DEMO_EV.photoAlbum, DEMO.checkins, coms, DEMO.items);
 }
 
 const isEmpty = (k) => !k.ev?.program && !k.ev?.route && !k.going.length && !k.msgs.length && !k.album && !k.ciCount && !k.brought.length && !k.coms.length;
@@ -128,31 +144,106 @@ const lc = (s) => (s && s.length > 1 && s[1] === s[1].toLowerCase() ? s[0].toLow
 const andList = (l) => l.length <= 1 ? l.join('') : l.slice(0, -1).join(', ') + ' a ' + l[l.length - 1];
 export const longDate = (d) => `${DAY_ACC[d.getDay()]} ${d.getDate()}. ${MON_GEN[d.getMonth()]} ${d.getFullYear()}`;
 
+// ---------- vyprávění ----------
+// Rod podle jména: na -a jsou holky, kromě klučičích přezdívek.
+const MALE_A = /^(míra|mira|honza|jirka|pepa|franta|standa|láďa|vláďa|ťoťa|kuba|vojta|péťa|mates|béďa|jarda|tonda|zbyňa|míša|šimon)$/i;
+const fem = (n) => /a$/i.test((n || '').trim()) && !MALE_A.test((n || '').trim());
+const v = (n, m, f) => (fem(n) ? f : m);
+// 4. pád u věcí: „bečka piva“ → „bečku piva“, „studená voda“ → „studenou vodu“.
+const NOT_FEM = /^(chleba|táta|kafe)$/i;
+function acc(name) {
+  const w = name.split(' ');
+  let k = 0;
+  while (k < w.length - 1 && /á$/i.test(w[k])) k++;
+  if (/ice$/i.test(w[k])) { w[k] = w[k].replace(/ice$/i, 'ici'); for (let i = 0; i < k; i++) w[i] = w[i].replace(/á$/i, 'ou'); return w.join(' '); }   // hořčice → hořčici
+  if (/enci$/i.test(w[k])) { w[k] = w[k].replace(/enci$/i, 'ence'); return w.join(' '); }   // utopenci → utopence
+  if (!/[^aeiouyáéíóúůýě]a$/i.test(w[k]) || NOT_FEM.test(w[k])) return name;
+  for (let i = 0; i < k; i++) w[i] = w[i].replace(/á$/i, 'ou');
+  w[k] = w[k].replace(/a$/i, 'u');
+  return w.join(' ');
+}
+const HEAVY = /bečk|sud|centrál|stan|dřev|gril|kotel|lavic|stůl|plachta|reprák|aparát|bedn/i;
+const DRINK = /piv|rum|slivov|vín|svařák|kořal|limo|whisk|fernet|becher|griotk/i;
+const GEAR = /chlazen|prodluž|kabel|světl|lamp|nádobí|kelímk|ubrus|uhlí|podpal|sirky|zapalova/i;
+const kind = (n) => (HEAVY.test(n) ? 'h' : GEAR.test(n) ? 'g' : DRINK.test(n) ? 'd' : 'f');
+const numF = (n) => (n === 1 ? 'jedna' : n === 2 ? 'dvě' : NUM[n] || String(n));   // ženský rod: jedna zpráva, dvě fotky
+const numM = (n) => (n === 2 ? 'dva' : NUM[n] || String(n));
+const capF = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
 export function kronikaStory(ev, k) {
   const P = [];
   const d = ev.start;
-  const pre = [2, 3].includes(d.getDay()) ? 'Ve' : 'V';
-  let p1 = `${pre} ${longDate(d)} jsme se sešli na akci <b>${esc(ev.title)}</b>${k.ord ? ` (${k.ord}. ročník${ev.place ? ', ' + esc(ev.place) : ''})` : ev.place ? ` – ${esc(ev.place)}` : ''}.`;
-  if (k.going.length) p1 += ` ${k.going.length === 1 ? 'Byl to jediný účastník:' : `Sešlo se nás ${NUM[k.going.length] || k.going.length}:`} ${esc(andList(k.going))}.`;
-  P.push(p1);
+  // Kdo přišel
+  const g = k.going;
+  if (g.length === 1) P.push(`${v(g[0], 'Dorazil', 'Dorazila')} jen ${esc(g[0])}${ev.place ? ` – ${esc(ev.place)}` : ''}.`);
+  else if (g.length) P.push(`Sešlo se nás ${NUM[g.length] || g.length} – ${esc(andList(g))}.${k.ord ? ` Byl to už ${k.ord}. ročník.` : ''}`);
+  else P.push(`${capF(longDate(d))}${ev.place ? ` – ${esc(ev.place)}` : ''}.`);
+  // Příchody z check-inů
   if (k.arrivals.length) {
-    const a = k.arrivals.slice(0, 6).map((c) => `<b>${esc(c.user)}</b> ${vAt(new Date(c.at))}${c.note ? ` („${esc(c.note.slice(0, 50))}“)` : ''}`);
-    P.push(`Na místě se postupně hlásili ${andList(a)}${k.arrivals.length > 6 ? ' a další' : ''}.`);
+    const a = k.arrivals.slice(0, 5);
+    const note = (c) => (c.note ? ` („${esc(c.note.slice(0, 50))}“)` : '');
+    let p = `${v(a[0].user, 'První dorazil', 'První dorazila')} <b>${esc(a[0].user)}</b> ${vAt(new Date(a[0].at))}${note(a[0])}`;
+    if (a.length > 1) p += `, po ${fem(a[0].user) ? 'ní' : 'něm'} ${andList(a.slice(1).map((c) => `<b>${esc(c.user)}</b> ${vAt(new Date(c.at))}${note(c)}`))}`;
+    P.push(p + (k.arrivals.length > 5 ? ' a další.' : '.'));
   }
   const rs = routeSentence(ev);
   if (rs) P.push(rs);
+  // Co kdo přinesl – po lidech, sloveso podle druhu věci
   if (k.brought.length) {
-    let p = `Na stůl přišlo: ${andList(k.brought.map((i) => `<b>${esc(lc(i.name))}</b> (${esc(i.takenBy)})`))}.`;
-    if (k.missing.length) p += ` Nikdo si nezapsal: ${esc(andList(k.missing.map((i) => lc(i.name))))}.`;
+    const by = new Map();
+    k.brought.forEach((i) => { if (!by.has(i.takenBy)) by.set(i.takenBy, []); by.get(i.takenBy).push(i.name); });
+    const parts = [...by.entries()].map(([who, list], idx) => {
+      const grp = { h: [], d: [], f: [], g: [] };
+      list.forEach((n) => grp[kind(n)].push(`${esc(acc(lc(n)))}`));
+      const vb = [];
+      const heavyDrink = [...grp.h, ...grp.d];
+      if (grp.h.length) vb.push(`${v(who, 'přitáhl', 'přitáhla')} ${andList(heavyDrink)}`);
+      else if (grp.d.length) vb.push(`${v(who, 'dovezl', 'dovezla')} ${andList(grp.d)}`);
+      if (grp.g.length) vb.push(`${v(who, 'postaral se o', 'postarala se o')} ${andList(grp.g)}`);
+      if (grp.f.length) vb.push(`${v(who, 'přinesl', 'přinesla')} ${andList(grp.f)}`);
+      return { who, one: vb.length === 1, verb: vb[0].split(' ').slice(0, vb[0].startsWith('postara') ? 3 : 1).join(' '), html: `<b>${esc(who)}</b> ${vb.length > 1 ? vb.slice(0, -1).join(', ') + ' a ' + vb[vb.length - 1] : vb[0]}` };
+    });
+    // Lidi se stejným slovesem jednou větou: „Gudas dovezl svařák, Pif rum a Šuraj slivovici.“
+    const sent = [], used = new Set();
+    parts.forEach((x, i) => {
+      if (used.has(i)) return;
+      used.add(i);
+      if (!x.one) { sent.push(x.html); return; }
+      const same = parts.map((y, j) => [y, j]).filter(([y, j]) => !used.has(j) && y.one && y.verb === x.verb).slice(0, 3);
+      if (!same.length) { sent.push(x.html); return; }
+      same.forEach(([, j]) => used.add(j));
+      const rest = same.map(([y]) => y.html.replace(` ${y.verb} `, ' '));
+      sent.push([x.html, ...rest].slice(0, -1).join(', ') + ' a ' + rest[rest.length - 1]);
+    });
+    let p = sent.map((x) => x + '.').join(' ');
+    const all = k.brought.map((i) => i.name).join(' ');
+    const extra = [];
+    if (/piv|bečk|sud/i.test(all) && /chlazen/i.test(all)) extra.push('pivo teklo studené');
+    if (/centrál/i.test(all) && /prodluž|světl|lamp/i.test(all)) extra.push('světlo svítilo');
+    if (extra.length) p = p.replace(/\.$/, '') + ` – takže ${andList(extra)}.`;
+    else if (!k.missing.length && k.brought.length >= 3) p = p.replace(/\.$/, '') + ' – takže nechybělo vůbec nic.';
+    if (k.missing.length) p += ` Na ${k.missing.length === 1 ? acc(lc(k.missing[0].name)) : esc(andList(k.missing.map((i) => acc(lc(i.name)))))} se tentokrát zapomnělo.`;
     P.push(p);
   }
+  // Komentáře k akci – chronologicky jako rozhovor
+  const coms = [...k.topComs].sort((a, b) => (a.when || 0) - (b.when || 0));
+  const late = ev.allDay || ev.end.getHours() >= 22 || ev.end.getHours() <= 4 || /večer|noc/i.test(ev.title);
+  let talk = '';
+  if (coms.length) {
+    const q = (c) => `„${esc(c.text.slice(0, 110))}“`;
+    talk = `${esc(coms[0].user || '')} ${v(coms[0].user, 'hlásil', 'hlásila')} ${q(coms[0])}`;
+    if (coms[1]) talk += ` a ${esc(coms[1].user || '')} to ${v(coms[1].user, 'shrnul', 'shrnula')}: ${q(coms[1])}`;
+    talk += '.';
+  }
+  if (/kapel|country|koncert|muzik|hudb|kytar|zpív|bigbít/i.test(ev.title + ' ' + coms.map((c) => c.text).join(' ')) && late) talk = 'Hrálo se dlouho do noci. ' + talk;
+  if (talk.trim()) P.push(talk.trim());
+  // Chat
   if (k.msgs.length) {
-    let p = `V chatu party padl${k.msgs.length === 1 ? 'a' : k.msgs.length <= 4 ? 'y' : 'o'} během akce ${pl(k.msgs.length, 'zpráva', 'zprávy', 'zpráv')}${k.pics ? ` a ${pl(k.pics, 'fotka', 'fotky', 'fotek')}` : ''}.`;
-    if (k.best[0]) p += ` Nejvíc ${reactN(k.best[0]) ? 'reakcí sklidila' : 'se zapamatovala'} hláška „${esc(k.best[0].text)}“ (${esc(k.best[0].from || '')}).`;
+    let p = `V chatu ${k.msgs.length === 1 ? 'padla jedna zpráva' : `${k.msgs.length <= 4 ? 'padly' : 'padlo'} ${numF(k.msgs.length)} ${k.msgs.length <= 4 ? 'zprávy' : 'zpráv'}`}${k.pics ? ` a ${k.pics === 1 ? 'jedna fotka' : `${numF(k.pics)} ${k.pics <= 4 ? 'fotky' : 'fotek'}`}` : ''}.`;
+    if (k.best[0]) p += ` Hláška dne: „${esc(k.best[0].text)}“ – ${esc(k.best[0].from || '')}.`;
     P.push(p);
   }
-  if (k.coms.length) P.push(`K akci ${k.coms.length === 1 ? 'přibyl jeden komentář' : `přibyly ${pl(k.coms.length, 'komentář', 'komentáře', 'komentářů')}`}: ${k.topComs.map((c) => `${esc(c.user || '')} – „${esc(c.text.slice(0, 120))}“`).join('; ')}.`);
-  if (k.album || k.ciPhotos.length) P.push(`${k.album ? 'Fotky z akce jsou v albu' : 'Fotky přibyly'}${k.ciPhotos.length ? `${k.album ? ',' : ''} ${pl(k.ciPhotos.length, 'další', 'další', 'dalších')} z check-inů` : ''}.`);
+  P.push(`${k.album ? 'Fotky jsou v albu. ' : ''}Tak život chode.`);
   return P;
 }
 
@@ -166,13 +257,17 @@ const allPics = (k) => [...k.ciPhotos, ...k.msgs.filter((m) => m.image).map((m) 
 
 function viewA(ev, k) {
   const hero = heroOf(ev, k), pics = allPics(k);
-  return `<div class="kzA">${hero ? `<div class="kz-ph" style="background-image:url('${esc(hero)}')"></div>` : ''}
-    <div class="kz-paper"><div class="kz-orn">❦ Zápis do kroniky ❦</div><h1>${esc(ev.title)}</h1><div class="kz-dt">${longDate(ev.start)}${k.ord ? ` · ${k.ord}. ročník` : ''}</div>
-    ${kronikaStory(ev, k).map((p) => `<p>${p}</p>`).join('')}
-    ${programHtml(ev)}${routeHtml(ev)}
-    ${pics.length ? `<div class="kz-pics">${pics.map((p) => `<img src="${esc(p)}" alt="" data-zoom>`).join('')}</div>` : ''}
-    ${k.album ? `<a class="kz-al" href="${esc(k.album)}" target="_blank" rel="noopener">${mono('photo', 18)} Album fotek ›</a>` : ''}
-    <div class="kz-sig">zapsal KoKrŠNeK · tak život chode</div></div></div>`;
+  const rot = [-4, 3, -2, 4, -3, 2];
+  return `<div class="kzA">${hero ? `<div class="kz-tph"><img src="${esc(hero)}" alt="" data-zoom></div>` : ''}
+    <div class="kz-nb"><div class="kz-holes"></div>
+    <h1>${esc(ev.title)}</h1><p class="kz-nbdt">${longDate(ev.start)}${ev.place ? ` · ${esc(ev.place)}` : ''}</p>
+    ${programHtml(ev)}
+    <div class="kz-story">${ev.route ? routeBgSvg(ev) : ''}${kronikaStory(ev, k).map((p) => `<p>${p}</p>`).join('')}</div>
+    ${routeHtml(ev, false)}
+    ${pics.length ? `<div class="kz-pols">${pics.map((p, i) => `<div class="kz-pol" style="transform:rotate(${rot[i % 6]}deg)"><img src="${esc(p)}" alt="" data-zoom></div>`).join('')}</div>` : ''}
+    ${k.album ? `<p><a class="kz-al" href="${esc(k.album)}" target="_blank" rel="noopener">${mono('photo', 18)} album fotek ›</a></p>` : ''}
+    <p class="kz-nbsig">zapsal kronikář ~ 🐌</p>
+    <div class="kz-stamp"><div>🐌<br>T.O.<br>KoKrŠNeK<br>${ev.start.getFullYear()}</div></div></div></div>`;
 }
 function viewB(ev, k) {
   const hero = heroOf(ev, k), pics = allPics(k), story = kronikaStory(ev, k);
@@ -190,12 +285,12 @@ function viewB(ev, k) {
 
 const TAB_KEY = 'kk2KronTab';
 export function renderEvent(root, { id }) {
-  const ev = events.list.find((e) => e.id === id);
+  const ev = id === 'ukazka' && isAdmin() ? DEMO_EV : events.list.find((e) => e.id === id);
   let tab = 'A'; try { tab = localStorage.getItem(TAB_KEY) || 'A'; } catch (e) { /* nic */ }
-  root.innerHTML = `<div class="screen kzscr"><div class="top"><a class="ibtn" href="#/akce/${encodeURIComponent(id)}" data-back aria-label="Zpět">${icon('back')}</a><div style="flex:1;min-width:0"><div class="h1">Kronika</div></div></div>
+  root.innerHTML = `<div class="screen kzscr"><div class="top"><a class="ibtn" href="${id === 'ukazka' ? '#/parta' : '#/akce/' + encodeURIComponent(id)}" data-back aria-label="Zpět">${icon('back')}</a><div style="flex:1;min-width:0"><div class="h1">Kronika</div></div></div>
     <div class="seg kz-tabs"><button data-kt="A">Zápis</button><button data-kt="B">Článek</button></div>
     <div data-kbody><div class="empty">${ev ? 'Píšu kroniku…' : 'Akce nenalezena.'}</div></div>
-    ${ev ? `<div class="kz-btns"><button class="btn primary" data-kpdf>${icon('download', 18)} Uložit PDF</button><a class="btn" href="#/kronika/${ev.start.getFullYear()}">${mono('book', 18)} Rok ${ev.start.getFullYear()} ›</a></div>` : ''}</div>`;
+    ${ev ? `<div class="kz-btns"><button class="btn primary" data-kpdf>${icon('download', 18)} Uložit PDF</button>${ev.demo ? '' : `<a class="btn" href="#/kronika/${ev.start.getFullYear()}">${mono('book', 18)} Rok ${ev.start.getFullYear()} ›</a>`}</div>` : ''}</div>`;
   if (!ev) return;
   let k = null;
   const draw = () => {
@@ -255,29 +350,37 @@ const plainRuns = (html) => {   // „text <b>tučně</b>“ → [{t, b}]
 
 async function renderPages(title, evs, tab) {
   const A = tab === 'A';
-  const C = A ? { bg: '#fbf6ea', ink: '#3b2a16', mute: '#7a5f3a', acc: '#a0522d', font: 'Georgia, "Times New Roman", serif' }
-              : { bg: '#ffffff', ink: '#0b3a48', mute: '#4d7486', acc: '#0b5c73', font: 'Poppins, system-ui, sans-serif' };
+  if (A) { try { await Promise.all([document.fonts.load("40px 'KK Caveat'"), document.fonts.load("bold 40px 'KK Caveat'"), document.fonts.load("bold 40px 'KK Amatic'")]); } catch (e) { /* záložní písmo */ } }
+  const C = A ? { bg: '#fffdf6', ink: '#1e2f4a', mute: '#2f5d8a', acc: '#7a2e12', font: "'KK Caveat', cursive", title: "'KK Amatic', cursive", k: 1.3 }
+              : { bg: '#ffffff', ink: '#0b3a48', mute: '#4d7486', acc: '#0b5c73', font: 'Poppins, system-ui, sans-serif', title: 'Poppins, system-ui, sans-serif', k: 1 };
   const pages = []; let cv, cx, y;
   const newPage = () => {
     cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; cx = cv.getContext('2d');
     cx.fillStyle = C.bg; cx.fillRect(0, 0, PW, PH);
-    if (A) { cx.strokeStyle = '#d9c7a0'; cx.lineWidth = 3; cx.strokeRect(40, 40, PW - 80, PH - 80); }
+    if (A) {   // linkovaný sešit: modré linky, červený okraj, děrování
+      cx.strokeStyle = '#c9dcea'; cx.lineWidth = 2;
+      for (let ly = 140; ly < PH - 90; ly += 54) { cx.beginPath(); cx.moveTo(0, ly); cx.lineTo(PW, ly); cx.stroke(); }
+      cx.strokeStyle = '#e8a0a0'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(M - 22, 0); cx.lineTo(M - 22, PH); cx.stroke();
+      cx.fillStyle = '#e3e9ec'; for (let hy = 120; hy < PH - 80; hy += 130) { cx.beginPath(); cx.arc(36, hy, 13, 0, 7); cx.fill(); }
+    }
     cx.fillStyle = C.mute; cx.font = `22px ${C.font}`; cx.textAlign = 'center';
     cx.fillText(`🐌 KoKrŠNeK · ${title} · ${pages.length + 1}`, PW / 2, PH - 56); cx.textAlign = 'left';
     pages.push(cv); y = M;
   };
   const need = (h) => { if (y + h > PH - 120) newPage(); };
   const text = (s, size, { bold = false, italic = false, color = C.ink, align = 'left', lh = 1.5 } = {}) => {
+    size = Math.round(size * C.k);
     cx.font = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${size}px ${C.font}`; cx.fillStyle = color; cx.textAlign = align;
     need(size * lh); cx.fillText(s, align === 'center' ? PW / 2 : M, y + size); y += size * lh; cx.textAlign = 'left';
   };
   const para = (html, size = 30) => {   // zalamování s tučnými úseky
     const words = []; plainRuns(html).forEach((r) => r.t.split(/(\s+)/).forEach((w) => { if (w) words.push({ w, b: r.b }); }));
-    const lh = size * 1.55; let line = [], wd = 0; const maxW = PW - 2 * M; const ind = A ? 40 : 0; let first = true;
+    size = Math.round(size * C.k);
+    const lh = size * 1.45; let line = [], wd = 0; const maxW = PW - 2 * M; const ind = 0; let first = true;
     const f = (b) => `${b ? 'bold ' : ''}${size}px ${C.font}`;
     const flush = () => {
       need(lh); let x = M + (first ? ind : 0);
-      line.forEach((t) => { cx.font = f(t.b); cx.fillStyle = C.ink; cx.fillText(t.w, x, y + size); x += cx.measureText(t.w).width; });
+      line.forEach((t) => { cx.font = f(t.b); cx.fillStyle = t.b ? C.acc : C.ink; cx.fillText(t.w, x, y + size); x += cx.measureText(t.w).width; });
       y += lh; line = []; wd = 0; first = false;
     };
     for (const t of words) {
@@ -313,20 +416,24 @@ async function renderPages(title, evs, tab) {
     if (isEmpty(k)) continue;
     if (i && y > M) { if (y > PH * 0.55) newPage(); else y += 50; }
     await cover(heroOf(ev, k), 420);
-    if (A) text('❦  Zápis do kroniky  ❦', 26, { italic: true, color: C.acc, align: 'center' });
-    text(ev.title, 52, { bold: true, align: A ? 'center' : 'left', lh: 1.35 });
-    text(`${longDate(ev.start)}${k.ord ? ` · ${k.ord}. ročník` : ''}${ev.place ? ` · ${ev.place}` : ''}`, 28, { italic: A, color: C.mute, align: A ? 'center' : 'left', lh: 2 });
-    kronikaStory(ev, k).forEach((p) => para(p));
+    if (A) {
+      const tf = cx.font; cx.font = `bold 84px ${C.title}`; cx.fillStyle = C.acc; need(90); cx.fillText(ev.title, M, y + 74); y += 96; cx.font = tf;
+      text(`${longDate(ev.start)}${ev.place ? ` · ${ev.place}` : ''}`, 32, { color: C.mute, lh: 1.5 });
+    } else {
+      text(ev.title, 52, { bold: true, lh: 1.35 });
+      text(`${longDate(ev.start)}${k.ord ? ` · ${k.ord}. ročník` : ''}${ev.place ? ` · ${ev.place}` : ''}`, 28, { color: C.mute, lh: 2 });
+    }
     const prog = programLines(ev);
     if (prog.length) {
       y += 10; need(60 + prog.length * 44); text('Program', 34, { bold: true, color: C.acc, lh: 1.6 });
       prog.forEach((l) => { const m = l.match(/^(\d{1,2}[:.]\d{2})\s*[-–—]?\s*(.*)$/); para(m ? `<b>${esc(m[1].replace('.', ':'))}</b>  ${esc(m[2])}` : esc(l), 26); y -= 8; });
       y += 14;
     }
+    if (A && ev.route) { if (PH - 160 - y < 180) newPage(); cx.save(); cx.globalAlpha = 0.22; drawRouteCanvas(cx, ev, M, y + 30, PW - 2 * M, Math.min(480, PH - 160 - y), '#8b4513', '#8b4513'); cx.restore(); }
+    kronikaStory(ev, k).forEach((p) => para(p));
     if (ev.route) {
-      need(490); text('Trasa', 34, { bold: true, color: C.acc, lh: 1.6 });
-      cx.fillStyle = A ? '#f3ead4' : '#eef5f7'; cx.beginPath(); cx.roundRect(M, y, PW - 2 * M, 330, 22); cx.fill();
-      drawRouteCanvas(cx, ev, M, y, PW - 2 * M, 330, C.ink, A ? '#b45309' : '#e2572b'); y += 350;
+      need(A ? 200 : 490); text('Trasa', 34, { bold: true, color: C.acc, lh: 1.6 });
+      if (!A) { cx.fillStyle = '#eef5f7'; cx.beginPath(); cx.roundRect(M, y, PW - 2 * M, 330, 22); cx.fill(); drawRouteCanvas(cx, ev, M, y, PW - 2 * M, 330, C.ink, '#e2572b'); y += 350; }
       const r = ev.route, t0 = r.t0 && new Date(r.t0), t1 = r.t1 && new Date(r.t1);
       text([`${String(r.km).replace('.', ',')} km`, r.up && `↑ ${r.up} m`, t0 && t1 && `${hm(t0)}–${hm(t1)}`, r.max && `max ${r.max} m n. m.`].filter(Boolean).join('   ·   '), 28, { bold: true, align: 'center', lh: 1.8 });
       (r.stops || []).forEach((st, j) => para(`<b>${j + 1}</b>  ${esc(st.name || 'zastávka')} – ${hm(new Date(st.at))}, ${st.min} min`, 24));
@@ -334,7 +441,12 @@ async function renderPages(title, evs, tab) {
     }
     await grid(allPics(k));
     if (k.album) text(`Album fotek: ${k.album}`, 22, { color: C.mute });
-    if (A) text('zapsal KoKrŠNeK · tak život chode', 24, { italic: true, color: C.mute, align: 'center' });
+    if (A) {
+      text('zapsal kronikář ~ 🐌', 32, { color: C.mute });
+      cx.save(); cx.translate(PW - M - 70, y - 50); cx.rotate(-0.25); cx.globalAlpha = 0.8; cx.strokeStyle = '#b23a2a'; cx.lineWidth = 5;
+      cx.beginPath(); cx.arc(0, 0, 70, 0, 7); cx.stroke(); cx.lineWidth = 2; cx.beginPath(); cx.arc(0, 0, 60, 0, 7); cx.stroke();
+      cx.fillStyle = '#b23a2a'; cx.textAlign = 'center'; cx.font = `bold 26px ${C.font}`; cx.fillText('T.O.', 0, -8); cx.fillText('KoKrŠNeK', 0, 20); cx.font = `bold 20px ${C.font}`; cx.fillText(String(ev.start.getFullYear()), 0, 44); cx.restore();
+    }
   }
   return pages;
 }

@@ -112,11 +112,11 @@ export function profileSvg(route, w = 340, h = 70) {
   return `<svg class="kz-prof" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${line}L${w} ${h}L0 ${h}Z" fill="currentColor" opacity=".16"/><path d="${line}" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg><div class="kz-profl"><span>start</span><span>výškový profil · ${lo}–${hi} m n. m.</span><span>cíl</span></div>`;
 }
 
-export function routeHtml(ev) {
+export function routeHtml(ev, withMap = true) {
   const r = ev.route; if (!r) return '';
   const t0 = r.t0 ? new Date(r.t0) : null, t1 = r.t1 ? new Date(r.t1) : null;
   const f = [[(r.km + '').replace('.', ','), 'km'], r.up ? ['↑' + r.up, 'm stoupání'] : null, t0 && t1 ? [`${Math.floor((t1 - t0) / 3600000)}:${String(Math.round((t1 - t0) / 60000) % 60).padStart(2, '0')} h`, `${hm(t0)}–${hm(t1)}`] : null, r.max ? [r.max, 'm n. m. max'] : null].filter(Boolean);
-  return `<div class="kz-route"><div class="kz-rmap" data-rmap></div>
+  return `<div class="kz-route">${withMap ? '<div class="kz-rmap" data-rmap></div>' : ''}
     <div class="kz-rst">${f.map(([a, b]) => `<span><b>${a}</b>${b}</span>`).join('')}</div>
     ${profileSvg(r)}</div>`;
 }
@@ -165,4 +165,23 @@ export function drawRouteCanvas(ctx, ev, x, y, w, h, ink = '#3b2a16', acc = '#c2
   (ev.route.stops || []).forEach((st, i) => dot(st, String(i + 1), ink));
   dot(pts[0], 'S', '#15803d'); dot(extra[0] || end, 'C', acc);
   ctx.restore();
+}
+
+// Trasa jako tužkou nakreslený podklad pod ručně psaným zápisem.
+export function routeBgSvg(ev) {
+  const pts = points(ev.route); if (pts.length < 2) return '';
+  const tgt = routeTarget(ev), end = pts[pts.length - 1];
+  const extra = tgt && dist(end, tgt) > 150 ? tgt : null;
+  const all = extra ? [...pts, extra] : pts;
+  const k = Math.cos(rad(all[0].lat));
+  const X = (p) => p.lng * k, Y = (p) => -p.lat;
+  const x0 = Math.min(...all.map(X)), x1 = Math.max(...all.map(X)), y0 = Math.min(...all.map(Y)), y1 = Math.max(...all.map(Y));
+  const W = 1000, pad = 130, s = (W - 2 * pad) / (x1 - x0 || 1e-6), H = Math.max(260, (y1 - y0) * s + 2 * pad);
+  const oy = (H - (y1 - y0) * s) / 2;
+  const P = (p) => [pad + (X(p) - x0) * s, oy + (Y(p) - y0) * s];
+  const d = pts.map((p, i) => { const [a, b] = P(p); return `${i ? 'L' : 'M'}${a.toFixed(1)} ${b.toFixed(1)}`; }).join('');
+  const lab = (p, t, dy = -22) => { const [a, b] = P(p); return `<circle cx="${a}" cy="${b}" r="9"/><text x="${a}" y="${b + dy}">${esc(t)}</text>`; };
+  return `<svg class="kz-bgr" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+    <path d="${d}" class="ln"/>${extra ? `<path d="M${P(end).join(' ')}L${P(extra).join(' ')}" class="ln dash"/>` : ''}
+    <g class="pt">${lab(pts[0], 'start')}${(ev.route.stops || []).map((st, i) => lab(st, st.name || 'zastávka', i % 2 ? 40 : -22)).join('')}${lab(extra || end, '🏁 ' + (extra ? (PLACE_NAMES[ev.routeTo] || ev.routeTo) : 'cíl'), 44)}</g></svg>`;
 }

@@ -3,6 +3,16 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.69',
+    date: '30. 11. 2026',
+    items: [
+      'Zápis do kroniky je teď trampský vandrbuch: ručně psané písmo v linkovaném sešitu, fotky jako polaroidy přilepené páskou a razítko osady. Trasa pochodu je nakreslená tužkou pod textem.',
+      'Kronika vypráví celými větami: „Gudas dovezl svařák a Pif rum, Iva přinesla chleba…“ – kdo kdy dorazil, co kdo přinesl, co se psalo v komentářích a v chatu.',
+      'PDF v záložce Zápis vypadá stejně jako sešit.',
+      'Správce má v Partě ukázkovou kroniku Mikuláše s trasou, check-iny a komentáři (jen na ukázku, nic se neukládá).'
+    ]
+  },
+  {
     version: '2.68',
     date: '30. 11. 2026',
     items: [

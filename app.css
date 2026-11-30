@@ -1487,3 +1487,44 @@ body:has(.kprint .kp-wait) .kprint{display:block}
 .kzadm small.sub{display:block;margin-top:4px;font-size:12px}
 .gpxrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .gpxrow [data-gpxinfo]{flex:1 1 100%}
+/* Kronika – Zápis jako trampský vandrbuch (ručně psané písmo, linkovaný sešit) */
+@font-face{font-family:'KK Caveat';src:url(/fonts/caveat.woff) format('woff');font-weight:400 700;font-display:swap}
+@font-face{font-family:'KK Amatic';src:url(/fonts/amatic.woff) format('woff');font-weight:700;font-display:swap}
+.kzscr.paper{background:#e7eef0}
+.kz-tph{margin:4px 6px -10px;position:relative;z-index:1;transform:rotate(-1.5deg)}
+.kz-tph img{width:100%;height:170px;object-fit:cover;display:block;border:7px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.kz-tph::after{content:'';position:absolute;top:-10px;left:50%;width:76px;height:22px;margin-left:-38px;background:#f3e2a2cc;transform:rotate(3deg)}
+.kz-nb{position:relative;margin-top:12px;border-radius:6px 14px 14px 6px;padding:22px 18px 26px 46px;font-family:'KK Caveat',cursive;color:#1e2f4a;
+  background:#fffdf6 linear-gradient(#fffdf600 31px,#b9d3e6 31px,#b9d3e6 32px) 0 14px/100% 32px;box-shadow:0 8px 24px rgba(30,50,60,.18),inset 6px 0 0 #f1e9d4}
+.kz-nb::before{content:'';position:absolute;left:34px;top:0;bottom:0;width:2px;background:#e8a0a0}
+.kz-holes{position:absolute;left:10px;top:20px;bottom:20px;width:12px;background:radial-gradient(circle,#e7eef0 5px,transparent 6px) 0 0/12px 64px repeat-y}
+.kz-nb h1{font-family:'KK Amatic',cursive;font-weight:700;font-size:42px;line-height:1;margin:0 0 2px;color:#7a2e12;letter-spacing:.5px}
+.kz-nb p{font-size:23px;line-height:32px;margin:0;text-indent:0}
+.kz-nb p.kz-nbdt{font-size:21px;color:#2f5d8a}
+.kz-nb b{color:#7a2e12;font-weight:700}
+.kz-nb .kz-nbsig{text-align:right;color:#2f5d8a;padding-right:78px;margin-top:4px}
+.kz-nb .kz-al{font-family:inherit;color:#2f5d8a;font-size:22px;font-weight:700}
+.kz-stamp{position:absolute;right:12px;bottom:14px;width:72px;height:72px;border-radius:50%;border:3px double #b23a2a;color:#b23a2a;background:#fffdf6cc;transform:rotate(-14deg);display:grid;place-items:center;text-align:center;font:700 11px/1.05 'KK Caveat',cursive;opacity:.85}
+.kz-pols{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;margin:14px 0 8px}
+.kz-pol{background:#fff;padding:6px 6px 20px;box-shadow:0 3px 10px rgba(0,0,0,.22);position:relative}
+.kz-pol img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.kz-pol::after{content:'';position:absolute;top:-9px;left:50%;width:50px;height:18px;margin-left:-25px;background:#f3e2a2cc;transform:rotate(-4deg)}
+.kz-nb .kz-prog{margin:12px 0 8px}
+.kz-nb .kz-prog h3{font-family:'KK Amatic',cursive;font-size:30px;color:#7a2e12;text-transform:none;letter-spacing:0;margin:0}
+.kz-nb .kz-prog ul{border-left-color:#e8a0a0}
+.kz-nb .kz-prog li{font-size:21px;line-height:28px;padding:2px 0 2px 12px}
+.kz-nb .kz-prog li::before{background:#7a2e12;top:11px}
+.kz-nb .kz-prog li b{color:#2f5d8a}
+.kz-nb .kz-route{color:#c2410c}
+.kz-nb .kz-rmap{border:6px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.2);border-radius:2px}
+.kz-nb .kz-rst b{color:#1e2f4a;font-size:22px}.kz-nb .kz-rst span{color:#2f5d8a;font-size:16px}
+.kz-nb .kz-rleg,.kz-nb .kz-profl{color:#2f5d8a;font-size:17px}
+.kz-nb>*{position:relative;z-index:1}
+.kz-nb>.kz-holes{position:absolute}
+.kz-story{position:relative}.kz-story>p{position:relative;z-index:1}
+.kz-story>.kz-bgr{position:absolute;z-index:0;left:-8px;width:calc(100% + 16px);top:50%;transform:translateY(-50%) rotate(-3deg);height:auto;pointer-events:none;opacity:.3}
+.kz-bgr .ln{fill:none;stroke:#8b4513;stroke-width:11;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 0}
+.kz-bgr .ln.dash{stroke-dasharray:16 18;stroke-width:6}
+.kz-bgr .pt circle{fill:#8b4513;r:14px}
+.kz-bgr .pt text{font:700 52px 'KK Caveat',cursive;fill:#8b4513;text-anchor:middle}
+.kz-nb>.kz-stamp{position:absolute;z-index:2}

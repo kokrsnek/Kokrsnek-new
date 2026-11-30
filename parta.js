@@ -36,7 +36,8 @@ export function render(root) {
       <div class="note" style="margin-top:8px">Lajky, Jdu, komentáře, zprávy v chatu, hry, nová alba… Když máš zapnuté obě aplikace, chodí upozornění jen do nové.</div>
       ${admin ? `<div class="section-h">Pro správce</div>
       ${testLabHtml()}
-      <button class="btn block" data-ciofr style="margin-top:10px;justify-content:flex-start;gap:8px">📍 Nabídka check-inu podle skutečné polohy</button>` : ''}
+      <button class="btn block" data-ciofr style="margin-top:10px;justify-content:flex-start;gap:8px">📍 Nabídka check-inu podle skutečné polohy</button>
+      <a class="btn block" href="#/kronika/akce/ukazka" style="margin-top:10px;justify-content:flex-start;gap:8px">📖 Ukázková kronika (Mikuláš s trasou)</a>` : ''}
 
       <div class="section-h">Vzhled</div>
       <button class="themerow" data-themerow aria-label="Změnit vzhled"></button>
