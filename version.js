@@ -3,6 +3,13 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.65',
+    date: '30. 11. 2026',
+    items: [
+      'Místa: vlastní trofej náčelníka i pro ostatní naše místa – Hastrman má vodníkův hrnek („dušičky pod pokličkou“), Funibrouk krovky brouka („1978 · aljaška“) a Sjíždění záchranný kruh („hlavně se necvaknout“).'
+    ]
+  },
+  {
     version: '2.64',
     date: '30. 11. 2026',
     items: [
