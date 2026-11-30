@@ -293,11 +293,23 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
 
   // ----- piškvorky -----
   // Tah se nejdřív jen vybere (políčka jsou malá, snadno se ukliknout) a potvrdí se tlačítkem.
-  let pkPick = -1;
+  let pkPick = -1, pkAt = 0, pkTick = null;
+  const PK_WAIT = 9000;   // po 9 s se vybraný tah zapíše sám
+  const pkStop = () => { if (pkTick) clearInterval(pkTick); pkTick = null; };
+  const pkGo = (i) => {   // vybrat políčko a spustit odpočet
+    pkPick = i; pkAt = Date.now(); pkStop();
+    pkTick = setInterval(() => {
+      if (!body.isConnected || pkPick < 0) { pkStop(); return; }
+      const left = Math.max(0, Math.ceil((PK_WAIT - (Date.now() - pkAt)) / 1000));
+      const n = body.querySelector('[data-pkn]'); if (n) n.textContent = left;
+      if (Date.now() - pkAt >= PK_WAIT) { const j = pkPick; pkPick = -1; pkStop(); pkMove(j); }
+    }, 200);
+    draw();
+  };
   function drawPk() {
     const mark = (p) => (norm(p) === norm(g.players[0]) ? '✕' : '○');
     const win = new Set(g.winLine || []);
-    if (pkPick >= 0 && (g.finished || !myTurn() || g.board[pkPick] !== '.')) pkPick = -1;
+    if (pkPick >= 0 && (g.finished || !myTurn() || g.board[pkPick] !== '.')) { pkPick = -1; pkStop(); }
     const mine = norm(me) === norm(g.players[0]) ? '✕' : '○';
     const pr = pkPick >= 0 ? Math.floor(pkPick / N_PK) : -1, pc = pkPick >= 0 ? pkPick % N_PK : -1;
     let cells = '';
@@ -306,9 +318,18 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
       cells += `<button class="${v === 'o' || (pick && mine === '○') ? 'o' : ''}${i === g.last ? ' last' : ''}${win.has(i) ? ' win' : ''}${pick ? ' pkpick' : ''}${cross ? ' cross' : ''}" data-c="${i}" ${v !== '.' || !myTurn() ? 'tabindex="-1"' : ''}>${v === 'x' ? '✕' : v === 'o' ? '○' : pick ? mine : ''}</button>`;
     }
     const cap = g.finished ? '' : !myTurn() ? `<div class="gcap">${isAi ? 'Počítač přemýšlí…' : `Na tahu je ${esc(g.turn)} — přijde ti upozornění`}</div>`
-      : pkPick >= 0 ? `<div class="pkok"><button class="btn" data-pkno>Zrušit</button><button class="btn primary" data-pkok>Potvrdit tah ${mine}</button></div>`
-      : '<div class="gcap">Jsi na tahu · klepni na políčko a potvrď · pět v řadě vyhrává</div>';
-    body.innerHTML = `${players((p) => ' ' + mark(p))}<div class="pkb" style="grid-template-columns:repeat(${N_PK},1fr)">${cells}</div>${cap}${endBox()}`;
+      : pkPick >= 0 ? '<div class="gcap">Potvrď zelenou bublinou, nebo se tah za chvíli zapíše sám · jiným klepnutím výběr přesuneš</div>'
+      : '<div class="gcap">Jsi na tahu · klepni na políčko · pět v řadě vyhrává</div>';
+    // Bublina vedle vybraného políčka (u kraje plochy na druhou stranu / pod něj), odpočet jako ubývající kruh.
+    let bub = '';
+    if (pkPick >= 0) {
+      const cell = 100 / N_PK, el = Date.now() - pkAt, left = Math.max(0, Math.ceil((PK_WAIT - el) / 1000));
+      const right = pc < N_PK - 3, up = pr > 1;
+      const x = right ? `calc(${(pc + 1) * cell}% + 4px)` : `calc(${pc * cell}% - 56px)`;
+      const y = up ? `calc(${pr * cell}% - 40px)` : `calc(${(pr + 1) * cell}% + 4px)`;
+      bub = `<button class="pkbub" data-pkok style="left:${x};top:${y}" aria-label="Potvrdit tah"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" class="tr"/><circle cx="26" cy="26" r="23" class="cd" style="animation-duration:${PK_WAIT}ms;animation-delay:-${el}ms"/></svg><b>✓</b><small data-pkn>${left}</small></button>`;
+    }
+    body.innerHTML = `${players((p) => ' ' + mark(p))}<div class="pkw"><div class="pkb" style="grid-template-columns:repeat(${N_PK},1fr)">${cells}</div>${bub}</div>${cap}${endBox()}`;
   }
   async function pkMove(i) {
     if (!myTurn() || g.board[i] !== '.' || busy) return;
@@ -461,9 +482,8 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
   body.addEventListener('click', async (e) => {
     if (!g) return;
     const c = e.target.closest('[data-c]');
-    if (c && g.type === 'pk') { const i = +c.dataset.c; if (myTurn() && !busy && g.board[i] === '.') { pkPick = i; draw(); } return; }
-    if (e.target.closest('[data-pkok]') && pkPick >= 0) { const i = pkPick; pkPick = -1; return pkMove(i); }
-    if (e.target.closest('[data-pkno]')) { pkPick = -1; draw(); return; }
+    if (e.target.closest('[data-pkok]') && pkPick >= 0) { const i = pkPick; pkPick = -1; pkStop(); return pkMove(i); }
+    if (c && g.type === 'pk') { const i = +c.dataset.c; if (myTurn() && !busy && g.board[i] === '.') pkGo(i); return; }
     const s = e.target.closest('[data-s]'); if (s && g.type === 'ld') return ldShoot(+s.dataset.s);
     const p = e.target.closest('[data-p]'); if (p && g.type === 'px') { if (isAi) pxMemory.set(+p.dataset.p, g.deck[+p.dataset.p]); return pxFlip(+p.dataset.p); }
     if (e.target.closest('[data-shuffle]')) { sel = randomFleet(); draw(); return; }

@@ -5,7 +5,7 @@ export const CHANGELOG = [
   {
     version: '2.75',
     date: '30. 11. 2026',
-    items: ['Piškvorky: tah se potvrzuje. Klepnutím políčko jen vybereš (zvýrazní se i řádek a sloupec), zapíše se až tlačítkem „Potvrdit tah“. Jiným klepnutím výběr přesuneš.']
+    items: ['Piškvorky: tah se potvrzuje. Klepnutím políčko jen vybereš (zvýrazní se i řádek a sloupec) a vedle něj naskočí zelená pulzující bublina s odpočtem. Klepnutím na ni tah potvrdíš hned, jinak se po 9 sekundách zapíše sám. Jiným klepnutím výběr přesuneš.']
   },
   {
     version: '2.74',
