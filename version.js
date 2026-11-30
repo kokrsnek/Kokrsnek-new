@@ -3,6 +3,15 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.71',
+    date: '30. 11. 2026',
+    items: [
+      'Zápis do kroniky: písmo sedí na linkách sešitu – nadpis, program i text.',
+      'Místo emoji jsou v Zápisu ručně kreslené trampské ikonky (oheň, plecháček, čertík, perníček, kytara, špekáček, kotlík, stan, batoh, šnek…). Emoji, které nemají trampskou podobu, se vynechají.',
+      'Trasa pochodu vede zeleně shora dolů pod celým textem. Zastávky (start, U Hastrmana, Lysice…, cíl) mají kroužek s ikonkou a časem a text je obtéká. Stejně vypadá i PDF.'
+    ]
+  },
+  {
     version: '2.70',
     date: '30. 11. 2026',
     items: [

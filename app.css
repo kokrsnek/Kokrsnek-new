@@ -1521,12 +1521,6 @@ body:has(.kprint .kp-wait) .kprint{display:block}
 .kz-nb .kz-rleg,.kz-nb .kz-profl{color:#2f5d8a;font-size:17px}
 .kz-nb>*{position:relative;z-index:1}
 .kz-nb>.kz-holes{position:absolute}
-.kz-story{position:relative}.kz-story>p{position:relative;z-index:1}
-.kz-story>.kz-bgr{position:absolute;z-index:0;left:-8px;width:calc(100% + 16px);top:50%;transform:translateY(-50%) rotate(-3deg);height:auto;pointer-events:none;opacity:.3}
-.kz-bgr .ln{fill:none;stroke:#8b4513;stroke-width:11;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 0}
-.kz-bgr .ln.dash{stroke-dasharray:16 18;stroke-width:6}
-.kz-bgr .pt circle{fill:#8b4513;r:14px}
-.kz-bgr .pt text{font:700 52px 'KK Caveat',cursive;fill:#8b4513;text-anchor:middle}
 .kz-nb>.kz-stamp{position:absolute;z-index:2}
 .prgl{display:flex;flex-direction:column;gap:8px}
 .prgr{display:flex;gap:6px;align-items:center}
@@ -1535,3 +1529,29 @@ body:has(.kprint .kp-wait) .kprint{display:block}
 .prgdel{flex:0 0 34px;height:34px;border:none;background:transparent;color:var(--muted);font-size:16px;border-radius:50%}
 .prgadd{margin-top:8px;width:100%}
 .gpxrow [hidden]{display:none!important}
+/* Vandrbuch: písmo sedí na linkách (řádek 32 px, linka 25 px od vrchu řádku) */
+.kz-nb{padding:32px 18px 32px 46px;background:#fffdf6 repeating-linear-gradient(transparent 0 25px,#b9d3e6 25px 26.5px,transparent 26.5px 32px)}
+.kz-nb h1{font-size:40px;line-height:32px;margin:0;position:relative;top:-6px}
+.kz-nb p{font-size:23px;line-height:32px;margin:0}
+.kz-nb p.kz-nbdt{font-size:21px}
+.kz-nb .kz-prog{margin:32px 0 0}
+.kz-nb .kz-prog h3{font-size:32px;line-height:32px;height:32px;position:relative;top:-4px}
+.kz-nb .kz-prog ul{border:none;margin:0;padding:0}
+.kz-nb .kz-prog li{font-size:22px;line-height:32px;padding:0;gap:0}
+.kz-nb .kz-prog li::before{display:none}
+.kz-nb .kz-prog li b{flex:0 0 58px;min-width:58px}
+.kz-story{position:relative;margin-top:32px}
+.kz-story>p{position:relative;z-index:1}
+.kz-sk{position:absolute;inset:0;width:100%;height:100%;z-index:0;overflow:visible;pointer-events:none}
+.kz-sk .ln{fill:none;stroke:#3f8a3a;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.42}
+.kz-sk .ln.dash{stroke-dasharray:12 10;stroke-width:5}
+.kz-stop{height:64px;display:flex;align-items:center;gap:5px;font-size:19px;line-height:20px;color:#2e6e2a;font-weight:700;position:relative;z-index:1}
+.kz-stop.l{float:left;margin-right:8px}
+.kz-stop.r{float:right;margin-left:8px;flex-direction:row-reverse}
+.kz-stop .lb{display:flex;flex-direction:column;align-items:flex-start;background:#fffdf6;padding:1px 4px;border-radius:6px}
+.kz-stop.r .lb{align-items:flex-end}
+.kz-stop .lb small{font-size:16px;font-weight:400}
+.kz-stop .dot{flex:0 0 34px;height:34px;border-radius:50%;background:#e6f1e1;border:2.5px solid #3f8a3a;display:grid;place-items:center}
+.kz-stop .dot svg.tic{stroke:#2e6e2a;margin:0;vertical-align:0}
+svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-7px;margin:0 1px}
+.kz-nb .kz-route{margin-top:32px}

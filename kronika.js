@@ -5,7 +5,8 @@
 import { db, collection, query, where, getDocs } from './firebase.js';
 import { esc, mono, icon, placeCoords } from './util.js';
 import { DEMO } from './kronika-demo.js';
-import { routeSentence, routeHtml, routeBgSvg, programHtml, programLines, drawRouteMap, drawRouteCanvas } from './route.js';
+import { routeSentence, routeHtml, programHtml, programLines, drawRouteMap, drawRouteCanvas, sketch, sketchMapper, sketchStory } from './route.js';
+import { trampify, TRAMP } from './ikony.js';
 import { faces, avatar } from './ui.js';
 import { events, cachedAttendance, loadAttendance, cachedAlbum, loadAlbum, watchComments, watchItems } from './store.js';
 import { pastEditions, ordinalOf } from './history.js';
@@ -262,11 +263,11 @@ function viewA(ev, k) {
     <div class="kz-nb"><div class="kz-holes"></div>
     <h1>${esc(ev.title)}</h1><p class="kz-nbdt">${longDate(ev.start)}${ev.place ? ` · ${esc(ev.place)}` : ''}</p>
     ${programHtml(ev)}
-    <div class="kz-story">${ev.route ? routeBgSvg(ev) : ''}${kronikaStory(ev, k).map((p) => `<p>${p}</p>`).join('')}</div>
+    <div class="kz-story" data-story>${kronikaStory(ev, k).map((p) => `<p>${trampify(p)}</p>`).join('')}</div>
     ${routeHtml(ev, false)}
     ${pics.length ? `<div class="kz-pols">${pics.map((p, i) => `<div class="kz-pol" style="transform:rotate(${rot[i % 6]}deg)"><img src="${esc(p)}" alt="" data-zoom></div>`).join('')}</div>` : ''}
     ${k.album ? `<p><a class="kz-al" href="${esc(k.album)}" target="_blank" rel="noopener">${mono('photo', 18)} album fotek ›</a></p>` : ''}
-    <p class="kz-nbsig">zapsal kronikář ~ 🐌</p>
+    <p class="kz-nbsig">zapsal kronikář ~ ${trampify('🐌')}</p>
     <div class="kz-stamp"><div>🐌<br>T.O.<br>KoKrŠNeK<br>${ev.start.getFullYear()}</div></div></div></div>`;
 }
 function viewB(ev, k) {
@@ -296,7 +297,7 @@ export function renderEvent(root, { id }) {
   const draw = () => {
     root.querySelectorAll('[data-kt]').forEach((b) => b.classList.toggle('on', b.dataset.kt === tab));
     root.querySelector('.kzscr').classList.toggle('paper', tab === 'A');
-    if (k) { root.querySelector('[data-kbody]').innerHTML = isEmpty(k) ? '<div class="empty">K téhle akci zatím nic nemáme.</div>' : tab === 'A' ? viewA(ev, k) : viewB(ev, k); drawRouteMap(root.querySelector('[data-rmap]'), ev); }
+    if (k) { root.querySelector('[data-kbody]').innerHTML = isEmpty(k) ? '<div class="empty">K téhle akci zatím nic nemáme.</div>' : tab === 'A' ? viewA(ev, k) : viewB(ev, k); drawRouteMap(root.querySelector('[data-rmap]'), ev); if (tab === 'A') sketchStory(root.querySelector('[data-story]'), ev); }
   };
   root.querySelectorAll('[data-kt]').forEach((b) => { b.onclick = () => { tab = b.dataset.kt; try { localStorage.setItem(TAB_KEY, tab); } catch (e) { /* nic */ } draw(); }; });
   draw();
@@ -364,10 +365,42 @@ async function renderPages(title, evs, tab) {
       cx.fillStyle = '#e3e9ec'; for (let hy = 120; hy < PH - 80; hy += 130) { cx.beginPath(); cx.arc(36, hy, 13, 0, 7); cx.fill(); }
     }
     cx.fillStyle = C.mute; cx.font = `22px ${C.font}`; cx.textAlign = 'center';
-    cx.fillText(`🐌 KoKrŠNeK · ${title} · ${pages.length + 1}`, PW / 2, PH - 56); cx.textAlign = 'left';
+    cx.fillText(`KoKrŠNeK · ${title} · ${pages.length + 1}`, PW / 2, PH - 56); cx.textAlign = 'left';
     pages.push(cv); y = M;
   };
   const need = (h) => { if (y + h > PH - 120) newPage(); };
+  // ---- sešit (záložka Zápis): řádky po 54 px, písmo sedí na lince ----
+  const ROW = 54, snap = () => { y = 86 + Math.ceil((y - 86) / ROW) * ROW; };
+  const icon = (key, x, top, sz, color) => { cx.save(); cx.translate(x, top); cx.scale(sz / 24, sz / 24); cx.lineWidth = 2; cx.strokeStyle = color; cx.lineCap = cx.lineJoin = 'round'; (TRAMP[key] || []).forEach((d) => cx.stroke(new Path2D(d))); cx.restore(); };
+  let floats = [];   // ostrůvky zastávek na stránce: {page, x0, x1, top, bot}
+  // Jeden odstavec na linky; obtéká ostrůvky. rec(row) zaznamená každý řádek (pro trasu).
+  const paraGrid = (html, size, { x0 = M, rec = null } = {}) => {
+    const words = []; plainRuns(html).forEach((r) => r.t.split(/(\s+|⟦\w+⟧)/).forEach((w) => { if (w) words.push({ w, b: r.b }); }));
+    const f = (b) => `${b ? 'bold ' : ''}${size}px ${C.font}`;
+    const wOf = (t) => { const ic = t.w.match(/^⟦(\w+)⟧$/); if (ic) return size * 1.15; cx.font = f(t.b); return cx.measureText(t.w).width; };
+    snap(); if (y + ROW > PH - 110) { newPage(); snap(); }
+    const span = () => {   // volné místo na tomhle řádku
+      let a = x0, b = PW - M; const pg = pages.length - 1;
+      floats.filter((q) => q.page === pg && q.top < y + ROW && q.bot > y).forEach((q) => { if (q.side === 'l') a = Math.max(a, q.x1 + 14); else b = Math.min(b, q.x0 - 14); });
+      return [a, b];
+    };
+    let line = [], wd = 0, [a, b] = span();
+    const flush = () => {
+      let x = a;
+      line.forEach((t) => { const ic = t.w.match(/^⟦(\w+)⟧$/); if (ic) { icon(ic[1], x + size * 0.05, y + ROW - 6 - size * 0.95, size * 1.05, C.acc); x += size * 1.15; return; } cx.font = f(t.b); cx.fillStyle = t.b ? C.acc : C.ink; cx.fillText(t.w, x, y + ROW - 7); x += cx.measureText(t.w).width; });
+      if (rec) rec();
+      y += ROW; line = []; wd = 0;
+      if (y + ROW > PH - 110) { newPage(); snap(); }
+      [a, b] = span();
+    };
+    for (const t of words) {
+      const w = wOf(t);
+      if (/^\s+$/.test(t.w) && !line.length) continue;
+      if (wd + w > b - a && line.length) { flush(); if (/^\s+$/.test(t.w)) continue; }
+      line.push(t); wd += w;
+    }
+    if (line.length) flush();
+  };
   const text = (s, size, { bold = false, italic = false, color = C.ink, align = 'left', lh = 1.5 } = {}) => {
     size = Math.round(size * C.k);
     cx.font = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${size}px ${C.font}`; cx.fillStyle = color; cx.textAlign = align;
@@ -417,20 +450,73 @@ async function renderPages(title, evs, tab) {
     if (i && y > M) { if (y > PH * 0.55) newPage(); else y += 50; }
     await cover(heroOf(ev, k), 420);
     if (A) {
-      const tf = cx.font; cx.font = `bold 84px ${C.title}`; cx.fillStyle = C.acc; need(90); cx.fillText(ev.title, M, y + 74); y += 96; cx.font = tf;
-      text(`${longDate(ev.start)}${ev.place ? ` · ${ev.place}` : ''}`, 32, { color: C.mute, lh: 1.5 });
+      snap(); if (y + 2 * ROW > PH - 110) { newPage(); snap(); }
+      cx.font = `bold 76px ${C.title}`; cx.fillStyle = C.acc; cx.fillText(ev.title, M, y + 2 * ROW - 10); y += 2 * ROW;
+      cx.font = `38px ${C.font}`; cx.fillStyle = C.mute; cx.fillText(`${longDate(ev.start)}${ev.place ? ` · ${ev.place}` : ''}`, M, y + ROW - 7); y += ROW;
     } else {
       text(ev.title, 52, { bold: true, lh: 1.35 });
       text(`${longDate(ev.start)}${k.ord ? ` · ${k.ord}. ročník` : ''}${ev.place ? ` · ${ev.place}` : ''}`, 28, { color: C.mute, lh: 2 });
     }
     const prog = programLines(ev);
-    if (prog.length) {
+    if (A && prog.length) {
+      y += ROW; snap(); if (y + 3 * ROW > PH - 110) { newPage(); snap(); }
+      cx.font = `bold 56px ${C.title}`; cx.fillStyle = C.acc; cx.fillText('Program', M, y + ROW - 6); y += ROW;
+      prog.forEach((l) => { const m = l.match(/^(\d{1,2}[:.]\d{2})\s*[-–—]?\s*(.*)$/); snap(); if (y + ROW > PH - 110) { newPage(); snap(); }
+        if (m) { cx.font = `bold 36px ${C.font}`; cx.fillStyle = C.mute; cx.fillText(m[1].replace('.', ':'), M, y + ROW - 7); }
+        paraGrid(esc(m ? m[2] : l), 36, { x0: M + 100 }); });
+    } else if (prog.length) {
       y += 10; need(60 + prog.length * 44); text('Program', 34, { bold: true, color: C.acc, lh: 1.6 });
       prog.forEach((l) => { const m = l.match(/^(\d{1,2}[:.]\d{2})\s*[-–—]?\s*(.*)$/); para(m ? `<b>${esc(m[1].replace('.', ':'))}</b>  ${esc(m[2])}` : esc(l), 26); y -= 8; });
       y += 14;
     }
-    if (A && ev.route) { if (PH - 160 - y < 180) newPage(); cx.save(); cx.globalAlpha = 0.22; drawRouteCanvas(cx, ev, M, y + 30, PW - 2 * M, Math.min(480, PH - 160 - y), '#8b4513', '#8b4513'); cx.restore(); }
-    kronikaStory(ev, k).forEach((p) => para(p));
+    if (A) {
+      // Text na linkách, zastávky jako ostrůvky (text je obtéká), pod textem zelená trasa.
+      y += ROW;
+      const paras = kronikaStory(ev, k).map((p) => trampify(p, 'token'));
+      const sk = ev.route ? sketch(ev) : null;
+      const at = new Map();
+      if (sk) sk.marks.forEach((m, i) => { const n = paras.length; const kk = i === 0 ? 0 : i === sk.marks.length - 1 ? n - 1 : Math.min(n - 2, Math.max(1, Math.round(m.p[1] * (n - 1)))); if (!at.has(kk)) at.set(kk, []); at.get(kk).push(i); });
+      const rows = [], cs = [], mk = [], sideBot = { l: -1, r: -1 };
+      const rec = () => rows.push({ page: pages.length - 1, y });
+      const W = PW - 2 * M;
+      paras.forEach((p, pi) => {
+        snap(); if (y + 2 * ROW > PH - 110) { newPage(); snap(); }
+        (at.get(pi) || []).forEach((i) => {
+          const m = sk.marks[i], side = m.p[0] < 0.5 ? 'l' : 'r', pg = pages.length - 1;
+          const top = Math.max(y, sideBot[side] > 0 && sideBot.pg === pg ? sideBot[side] : y);
+          cx.font = `bold 32px ${C.font}`; const lw = Math.max(cx.measureText(m.name).width, 90);
+          const x0 = side === 'l' ? M : PW - M - (64 + 10 + lw), x1 = x0 + 64 + 10 + lw;
+          floats.push({ page: pg, side, x0, x1, top, bot: top + 2 * ROW });
+          sideBot[side] = top + 2 * ROW; sideBot.pg = pg;
+          const dx = side === 'l' ? x0 + 32 : x1 - 32;
+          mk.push({ i, page: pg, dx, dy: top + ROW, m, side, lw });
+          cs[i] = [(dx - M) / W, rows.length + (top - y) / ROW + 1];
+        });
+        paraGrid(p, 39, { rec });
+      });
+      if (sk && rows.length) {
+        const f = sketchMapper(sk, cs);
+        const toXY = ([fx, fs]) => { const r = Math.max(0, Math.min(rows.length - 1, Math.floor(fs))); const row = rows[r]; return { page: row.page, x: M + fx * W, y: row.y + (fs - r) * ROW }; };
+        const strokeOn = (ptsXY, dash) => {   // po stránkách, „pod“ text (násobení barev)
+          let cur = null;
+          const go = () => { if (!cur || cur.l.length < 2) return; const c = pages[cur.page].getContext('2d'); c.save(); c.globalCompositeOperation = 'multiply'; c.strokeStyle = 'rgba(63,138,58,.5)'; c.lineWidth = dash ? 7 : 10; c.lineCap = c.lineJoin = 'round'; if (dash) c.setLineDash([16, 14]); c.beginPath(); cur.l.forEach((q, j) => (j ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.stroke(); c.restore(); };
+          ptsXY.forEach((q) => { if (!cur || cur.page !== q.page) { go(); cur = { page: q.page, l: [] }; } cur.l.push(q); });
+          go();
+        };
+        strokeOn(sk.line.map((q) => toXY(f(q))));
+        if (sk.dash) { const e = toXY(f(sk.dash[0])), last = mk.find((q) => q.i === sk.marks.length - 1); if (last) strokeOn([e, { page: last.page, x: last.dx, y: last.dy }], true); }
+        mk.forEach(({ page, dx, dy, m, side }) => {   // kroužek s ikonkou a popisek
+          const c = pages[page].getContext('2d'); c.save();
+          c.fillStyle = '#e6f1e1'; c.strokeStyle = '#3f8a3a'; c.lineWidth = 4; c.beginPath(); c.arc(dx, dy, 27, 0, 7); c.fill(); c.stroke();
+          c.translate(dx - 17, dy - 17); c.scale(34 / 24, 34 / 24); c.lineWidth = 2; c.strokeStyle = '#2e6e2a'; c.lineCap = c.lineJoin = 'round'; (TRAMP[m.ic] || []).forEach((d) => c.stroke(new Path2D(d))); c.setTransform(1, 0, 0, 1, 0, 0);
+          c.fillStyle = '#2e6e2a'; c.textAlign = side === 'l' ? 'left' : 'right'; const tx = side === 'l' ? dx + 40 : dx - 40;
+          c.font = `bold 32px ${C.font}`; c.fillText(m.name, tx, dy - 4); if (m.time) { c.font = `26px ${C.font}`; c.fillText(m.time, tx, dy + 26); }
+          c.restore();
+        });
+      }
+      floats = [];
+      y += 20;
+    } else kronikaStory(ev, k).forEach((p) => para(p));
     if (ev.route) {
       need(A ? 200 : 490); text('Trasa', 34, { bold: true, color: C.acc, lh: 1.6 });
       if (!A) { cx.fillStyle = '#eef5f7'; cx.beginPath(); cx.roundRect(M, y, PW - 2 * M, 330, 22); cx.fill(); drawRouteCanvas(cx, ev, M, y, PW - 2 * M, 330, C.ink, '#e2572b'); y += 350; }
@@ -442,7 +528,7 @@ async function renderPages(title, evs, tab) {
     await grid(allPics(k));
     if (k.album) text(`Album fotek: ${k.album}`, 22, { color: C.mute });
     if (A) {
-      text('zapsal kronikář ~ 🐌', 32, { color: C.mute });
+      snap(); cx.font = `36px ${C.font}`; cx.fillStyle = C.mute; cx.fillText('zapsal kronikář ~', M, y + ROW - 7); icon('snek', M + cx.measureText('zapsal kronikář ~ ').width, y + ROW - 40, 36, C.acc); y += ROW;
       cx.save(); cx.translate(PW - M - 70, y - 50); cx.rotate(-0.25); cx.globalAlpha = 0.8; cx.strokeStyle = '#b23a2a'; cx.lineWidth = 5;
       cx.beginPath(); cx.arc(0, 0, 70, 0, 7); cx.stroke(); cx.lineWidth = 2; cx.beginPath(); cx.arc(0, 0, 60, 0, 7); cx.stroke();
       cx.fillStyle = '#b23a2a'; cx.textAlign = 'center'; cx.font = `bold 26px ${C.font}`; cx.fillText('T.O.', 0, -8); cx.fillText('KoKrŠNeK', 0, 20); cx.font = `bold 20px ${C.font}`; cx.fillText(String(ev.start.getFullYear()), 0, 44); cx.restore();

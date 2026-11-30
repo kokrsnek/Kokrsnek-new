@@ -3,12 +3,13 @@
 import { esc, placeCoords, KNOWN_PLACES } from './util.js';
 import { loadLeaflet } from './map.js';
 import { MAPY_API_KEY } from './config.js';
+import { tIcon } from './ikony.js';
 
 const R = 6371000, rad = (x) => x * Math.PI / 180;
 export const dist = (a, b) => { const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 const hm = (d) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 export const PLACE_NAMES = { bouda: 'Bouda', hastrman: 'U Hastrmana', funibrouk: 'Funibrouk', sjizdeni: 'Sjíždění' };
-const knownNear = (p, m = 500) => { for (const k of Object.keys(KNOWN_PLACES)) { const c = placeCoords(k); if (c && dist(p, c) <= m) return PLACE_NAMES[k] || k; } return ''; };
+export const knownNear = (p, m = 500) => { for (const k of Object.keys(KNOWN_PLACES)) { const c = placeCoords(k); if (c && dist(p, c) <= m) return PLACE_NAMES[k] || k; } return ''; };
 
 // GPX → { name, km, up, max, min, t0, t1, pts: "lat,lng,ele;…", stops: [{lat,lng,at,min,name}] }
 export function parseGpx(text) {
@@ -62,16 +63,25 @@ export function parseGpx(text) {
 
 // Zastávky bez známého místa dostanou název obce (Nominatim), jen jednou při nahrání.
 export async function nameStops(route) {
+  const p = points(route);
+  if (p.length > 1) {
+    const ends = [{ ...p[0], k: 'startName' }, { ...p[p.length - 1], k: 'endName' }];
+    for (const e of ends) if (!route[e.k]) { const n = knownNear(e); if (n) route[e.k] = n; else route.stops = route.stops || []; }
+    const look = ends.filter((e) => !route[e.k]).map((e) => ({ lat: +e.lat.toFixed(5), lng: +e.lng.toFixed(5), k: e.k }));
+    for (const e of look) { await nameOne(e); if (e.name) route[e.k] = e.name; }
+  }
   for (const s of route.stops || []) {
-    if (s.name) continue;
-    try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=14&accept-language=cs&lat=${s.lat}&lon=${s.lng}`, { headers: { Accept: 'application/json' } });
-      const j = r.ok ? await r.json() : null; const a = (j && j.address) || {};
-      s.name = (a.village || a.town || a.city || a.hamlet || a.suburb || a.municipality || '').slice(0, 40);
-    } catch (e) { /* bez názvu */ }
-    await new Promise((ok) => setTimeout(ok, 1100));   // Nominatim: max 1 dotaz za sekundu
+    if (!s.name) await nameOne(s);
   }
   return route;
+}
+async function nameOne(s) {
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=14&accept-language=cs&lat=${s.lat}&lon=${s.lng}`, { headers: { Accept: 'application/json' } });
+    const j = r.ok ? await r.json() : null; const a = (j && j.address) || {};
+    s.name = (a.village || a.town || a.city || a.hamlet || a.suburb || a.municipality || '').slice(0, 40);
+  } catch (e) { /* bez názvu */ }
+  await new Promise((ok) => setTimeout(ok, 1100));   // Nominatim: max 1 dotaz za sekundu
 }
 
 export const points = (route) => (route && route.pts ? route.pts.split(';').map((s) => { const [a, b, c] = s.split(','); return { lat: +a, lng: +b, ele: c === '' ? null : +c }; }) : []);
@@ -167,21 +177,60 @@ export function drawRouteCanvas(ctx, ev, x, y, w, h, ink = '#3b2a16', acc = '#c2
   ctx.restore();
 }
 
-// Trasa jako tužkou nakreslený podklad pod ručně psaným zápisem.
-export function routeBgSvg(ev) {
-  const pts = points(ev.route); if (pts.length < 2) return '';
+
+// Trasa jako náčrt do sešitu: otočená tak, aby start byl nahoře a cíl dole.
+// Vrací body 0..1 (x, y) a značky (start, zastávky, cíl) seřazené shora dolů.
+export function sketch(ev) {
+  const r = ev.route, pts = points(r); if (pts.length < 2) return null;
   const tgt = routeTarget(ev), end = pts[pts.length - 1];
   const extra = tgt && dist(end, tgt) > 150 ? tgt : null;
-  const all = extra ? [...pts, extra] : pts;
-  const k = Math.cos(rad(all[0].lat));
-  const X = (p) => p.lng * k, Y = (p) => -p.lat;
-  const x0 = Math.min(...all.map(X)), x1 = Math.max(...all.map(X)), y0 = Math.min(...all.map(Y)), y1 = Math.max(...all.map(Y));
-  const W = 1000, pad = 130, s = (W - 2 * pad) / (x1 - x0 || 1e-6), H = Math.max(260, (y1 - y0) * s + 2 * pad);
-  const oy = (H - (y1 - y0) * s) / 2;
-  const P = (p) => [pad + (X(p) - x0) * s, oy + (Y(p) - y0) * s];
-  const d = pts.map((p, i) => { const [a, b] = P(p); return `${i ? 'L' : 'M'}${a.toFixed(1)} ${b.toFixed(1)}`; }).join('');
-  const lab = (p, t, dy = -22) => { const [a, b] = P(p); return `<circle cx="${a}" cy="${b}" r="9"/><text x="${a}" y="${b + dy}">${esc(t)}</text>`; };
-  return `<svg class="kz-bgr" viewBox="0 0 ${W} ${H}" aria-hidden="true">
-    <path d="${d}" class="ln"/>${extra ? `<path d="M${P(end).join(' ')}L${P(extra).join(' ')}" class="ln dash"/>` : ''}
-    <g class="pt">${lab(pts[0], 'start')}${(ev.route.stops || []).map((st, i) => lab(st, st.name || 'zastávka', i % 2 ? 40 : -22)).join('')}${lab(extra || end, '🏁 ' + (extra ? (PLACE_NAMES[ev.routeTo] || ev.routeTo) : 'cíl'), 44)}</g></svg>`;
+  const k = Math.cos(rad(pts[0].lat)), X = (p) => p.lng * k, Y = (p) => -p.lat;
+  const s = pts[0], e = extra || end;
+  const rot = Math.PI / 2 - Math.atan2(Y(e) - Y(s), X(e) - X(s));
+  const Rt = (p) => { const x = X(p) - X(s), y = Y(p) - Y(s); return [x * Math.cos(rot) - y * Math.sin(rot), x * Math.sin(rot) + y * Math.cos(rot)]; };
+  const Q = pts.map(Rt), QE = extra ? Rt(extra) : null, all = QE ? [...Q, QE] : Q;
+  const x0 = Math.min(...all.map((q) => q[0])), x1 = Math.max(...all.map((q) => q[0])), y0 = Math.min(...all.map((q) => q[1])), y1 = Math.max(...all.map((q) => q[1]));
+  const N = (q) => [0.14 + 0.72 * (q[0] - x0) / ((x1 - x0) || 1), (q[1] - y0) / ((y1 - y0) || 1)];
+  const STOP_IC = ['kotlik', 'stan', 'hrnek', 'spekacek'];
+  let si = 0;
+  const marks = [{ p: N(Q[0]), name: r.startName || 'start', time: r.t0 ? hm(new Date(r.t0)) : '', ic: 'batoh' }];
+  (r.stops || []).forEach((st) => marks.push({ p: N(Rt(st)), name: st.name || 'zastávka', time: hm(new Date(st.at)), ic: /hastrman/i.test(st.name || '') ? 'ohen' : STOP_IC[si++ % STOP_IC.length] }));
+  marks.push(extra ? { p: N(QE), name: PLACE_NAMES[ev.routeTo] || ev.routeTo, time: '', ic: ev.routeTo === 'bouda' ? 'snek' : 'stan' }
+    : { p: N(Q[Q.length - 1]), name: r.endName || 'cíl', time: r.t1 ? hm(new Date(r.t1)) : '', ic: 'stan' });
+  marks.sort((a, b) => a.p[1] - b.p[1]);
+  return { line: Q.map(N), dash: QE ? [N(Q[Q.length - 1]), N(QE)] : null, marks };
+}
+// Mapování bodu náčrtu na skutečné kroužky zastávek (cs = [x, y] 0..1 v rámci textu).
+export function sketchMapper(sk, cs) {
+  const ys = sk.marks.map((m) => m.p[1]);
+  return ([x, y]) => {
+    let i = 0; while (i < ys.length - 2 && y > ys[i + 1]) i++;
+    const t = Math.max(0, Math.min(1, (y - ys[i]) / ((ys[i + 1] - ys[i]) || 1)));
+    const ox = (cs[i][0] - sk.marks[i].p[0]) * (1 - t) + (cs[i + 1][0] - sk.marks[i + 1].p[0]) * t;
+    return [Math.max(0.03, Math.min(0.97, x + ox)), cs[i][1] + t * (cs[i + 1][1] - cs[i][1])];
+  };
+}
+// Do HTML zápisu: zastávky jako „ostrůvky“ na začátku odstavců (text je obtéká) + zelená čára pod textem.
+export function sketchStory(box, ev) {
+  const sk = ev.route && sketch(ev); if (!box || !sk) return;
+  const ps = [...box.querySelectorAll(':scope > p')]; if (!ps.length) return;
+  box.querySelectorAll('.kz-stop').forEach((x) => x.remove());
+  sk.marks.forEach((m, i) => {
+    const k = i === 0 ? 0 : i === sk.marks.length - 1 ? ps.length - 1 : Math.min(ps.length - 2, Math.max(1, Math.round(m.p[1] * (ps.length - 1))));
+    ps[Math.max(0, k)].insertAdjacentHTML('afterbegin', `<span class="kz-stop ${m.p[0] < 0.5 ? 'l' : 'r'}" data-st="${i}"><span class="dot">${tIcon(m.ic, 22)}</span><span class="lb">${esc(m.name)}${m.time ? `<small>${m.time}</small>` : ''}</span></span>`);
+  });
+  let svg = box.querySelector('.kz-sk');
+  if (!svg) { box.insertAdjacentHTML('afterbegin', '<svg class="kz-sk" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path class="ln"/><path class="ln dash"/></svg>'); svg = box.querySelector('.kz-sk'); }
+  const draw = () => {
+    if (!box.isConnected) return;
+    const b = box.getBoundingClientRect(); if (!b.height) return;
+    const cs = sk.marks.map((m, i) => { const d = box.querySelector(`[data-st="${i}"] .dot`).getBoundingClientRect(); return [(d.left + d.width / 2 - b.left) / b.width, (d.top + d.height / 2 - b.top) / b.height]; });
+    const f = sketchMapper(sk, cs);
+    const P = (q) => q.map((v) => (v * 1000).toFixed(1)).join(' ');
+    svg.children[0].setAttribute('d', sk.line.map((q, i) => (i ? 'L' : 'M') + P(f(q))).join(''));
+    svg.children[1].setAttribute('d', sk.dash ? `M${P(f(sk.dash[0]))}L${P(cs[cs.length - 1])}` : '');
+  };
+  draw();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  window.addEventListener('resize', draw, { passive: true });
 }
