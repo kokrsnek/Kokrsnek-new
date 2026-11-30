@@ -80,7 +80,7 @@ function mountDetail(host, ev, live) {
         <h1 class="title" style="margin:6px 0 14px">${esc(ev.title)}</h1>
         <div class="info">
           <div>${icon('calendar')}<div class="k"><b>${esc(fmtLongDate(ev.start))}${ev.start.getFullYear() !== new Date().getFullYear() ? ' ' + ev.start.getFullYear() : ''}</b><span>${esc(whenLine(ev))}</span></div>${past ? '' : '<button class="link" data-ics>Do kalendáře</button>'}</div>
-          ${ev.place ? `<div data-placerow>${icon('pin')}<div class="k"><b>${esc(ev.place)}</b></div><a href="${esc(mapUrl(ev.place))}" target="_blank" rel="noopener">Navigovat</a></div>` : ''}
+          ${ev.place ? `<div data-placerow>${icon('pin')}<div class="k"><b>${esc(ev.place)}</b></div><a href="${esc(ev.gps ? `https://www.google.com/maps/dir/?api=1&destination=${ev.gps.lat},${ev.gps.lng}` : mapUrl(ev.place))}" target="_blank" rel="noopener">Navigovat</a></div>` : ''}
           <div data-albumrow style="display:none"></div>
           ${(ev.driveFiles || []).map((f) => `<a class="rowlink" href="${esc(f.url)}" target="_blank" rel="noopener">${icon('file')}<div class="k"><b>${esc(f.title)}</b></div>${icon('next', 18)}</a>`).join('')}
         </div>
@@ -122,7 +122,7 @@ function mountDetail(host, ev, live) {
     if (cc) drawCover(cc);
     if (live) loadCover(ev.id).then((img) => drawCover(img));
     // Mapa: když se ukáže, název místa je přímo v ní — řádek s místem se schová.
-    const mapDone = ev.place ? showMap(host.querySelector('[data-mapbox]'), ev.place, mapUrl(ev.place)).then((ok) => {
+    const mapDone = ev.place ? showMap(host.querySelector('[data-mapbox]'), ev.gps ? `${ev.place} ${ev.gps.lat}, ${ev.gps.lng}` : ev.place, ev.gps ? `https://www.google.com/maps/dir/?api=1&destination=${ev.gps.lat},${ev.gps.lng}` : mapUrl(ev.place)).then((ok) => {
       const pr = host.querySelector('[data-placerow]');
       if (ok && pr) pr.remove();
     }) : Promise.resolve();
@@ -158,7 +158,7 @@ function mountDetail(host, ev, live) {
         </div>`;
         box.querySelector('[data-on]').onclick = async (e) => {
           e.currentTarget.disabled = true;
-          const coords = ev.place ? await geocode(ev.place).catch(() => null) : null;
+          const coords = ev.gps || (ev.place ? await geocode(ev.place).catch(() => null) : null);
           try { await toggleEventCheckin(ev, !!mine, coords); } catch (x) { toast('Nepovedlo se uložit.'); }
         };
       };

@@ -4,6 +4,7 @@ import { toast, confirmDanger, spinner } from './ui.js';
 import { myName, isAdmin } from './auth.js';
 import { watchEvents, findEvent, events, saveEvent, deleteEvent } from './store.js';
 import { TEST_MODE, LIVE } from './config.js';
+import { parseGpx, nameStops, PLACE_NAMES } from './route.js';
 
 const dStr = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const tStr = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -39,6 +40,12 @@ export function render(root, { id }) {
         <div class="field"><label for="f-place">Místo</label><input id="f-place" class="input" name="place" maxlength="200" value="${esc(ev?.place || '')}" placeholder="Adresa nebo název místa"></div>
         <div class="field"><label for="f-desc">Popis</label><textarea id="f-desc" class="input" name="description" rows="4" maxlength="4000" placeholder="Co, jak, kdo co bere…">${esc(ev?.description || '')}</textarea></div>
         <div class="field"><label for="f-album">Odkaz na album fotek</label><input id="f-album" class="input" name="photoAlbum" type="url" inputmode="url" value="${esc(ev?.photoAlbum || '')}" placeholder="https://photos.app.goo.gl/…"></div>
+        ${isAdmin() ? `<details class="kzadm"${ev && (ev.program || ev.route || ev.gps) ? ' open' : ''}><summary>Kronika a trasa <small>jen správce</small></summary>
+          <div class="field"><label for="f-gps">Náhradní GPS místa</label><input id="f-gps" class="input" name="gps" inputmode="decimal" value="${ev?.gps ? `${ev.gps.lat}, ${ev.gps.lng}` : ''}" placeholder="49.43269, 16.62258"><small class="sub">Když se místo nedá najít podle názvu. Použije se pro mapu, počasí, check-iny a kroniku.</small></div>
+          <div class="field"><label for="f-prog">Program</label><textarea id="f-prog" class="input" name="program" rows="6" maxlength="3000" placeholder="8:30 sraz na zastávce\n8:37 vlak do Skalice\n12:30 oběd">${esc(ev?.program || '')}</textarea><small class="sub">Každý bod na nový řádek, čas na začátek.</small></div>
+          <div class="field"><label>Trasa pochodu (GPX)</label><div class="gpxrow"><div data-gpxinfo class="sub"></div><input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" data-gpxfile hidden><button type="button" class="btn" data-gpx>Nahrát GPX</button><button type="button" class="btn" data-gpxdel hidden>Odebrat</button></div></div>
+          <div class="field"><label for="f-rto">Po trase ještě dojít do</label><select id="f-rto" class="input" name="routeTo"><option value="">— nikam —</option>${Object.entries(PLACE_NAMES).map(([k, n]) => `<option value="${k}"${ev?.routeTo === k ? ' selected' : ''}>${n}</option>`).join('')}</select><small class="sub">Na mapě v kronice se dokreslí čárkovaně.</small></div>
+        </details>` : ''}
         <div class="err" role="alert"></div>
         <button type="submit" class="btn primary big block">Uložit</button>
         ${ev && !(ev.source === 'gcal' && !LIVE) ? `<button type="button" class="btn danger block" data-del>${icon('trash', 18)}Smazat akci</button>` : ''}
@@ -58,6 +65,27 @@ export function render(root, { id }) {
     syncTimes();
     form.sd.addEventListener('change', () => { if (form.ed.value < form.sd.value) form.ed.value = form.sd.value; });
 
+    // GPX: undefined = beze změny, null = smazat, objekt = nová trasa.
+    let route, naming = null;
+    const gInfo = root.querySelector('[data-gpxinfo]');
+    const showGpx = () => {
+      if (!gInfo) return;
+      const r = route === undefined ? ev?.route : route;
+      gInfo.innerHTML = r ? `<b>${String(r.km).replace('.', ',')} km</b>${r.up ? ` · ↑${r.up} m` : ''}${r.stops?.length ? ` · ${r.stops.length} zastáv.` : ''}${r.name ? `<br>${esc(r.name)}` : ''}` : 'Zatím bez trasy.';
+      root.querySelector('[data-gpxdel]').hidden = !r;
+      root.querySelector('[data-gpx]').textContent = r ? 'Nahradit GPX' : 'Nahrát GPX';
+    };
+    if (gInfo) {
+      showGpx();
+      const fi = root.querySelector('[data-gpxfile]');
+      root.querySelector('[data-gpx]').onclick = () => fi.click();
+      fi.onchange = async () => {
+        const f = fi.files[0]; fi.value = ''; if (!f) return;
+        try { const r = parseGpx(await f.text()); route = r; showGpx(); toast('Trasa načtena – nezapomeň uložit'); naming = nameStops(r).then(() => { if (route === r) showGpx(); }); }
+        catch (x) { toast(x.message || 'GPX se nepodařilo přečíst.'); }
+      };
+      root.querySelector('[data-gpxdel]').onclick = () => { route = null; showGpx(); };
+    }
     const save = async () => {
       err.textContent = '';
       const title = form.title.value.trim();
@@ -71,11 +99,19 @@ export function render(root, { id }) {
       if (end < start) { err.textContent = 'Konec je dřív než začátek.'; return; }
       const album = form.photoAlbum.value.trim();
       if (album && !/^https?:\/\//.test(album)) { err.textContent = 'Odkaz na album musí začínat https://'; return; }
+      let gps = null;
+      if (form.gps && form.gps.value.trim()) {
+        const m = form.gps.value.trim().match(/^(-?\d{1,2}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)$/);
+        if (!m) { err.textContent = 'GPS zadej jako „49.43269, 16.62258“.'; form.gps.focus(); return; }
+        gps = { lat: +m[1].replace(',', '.'), lng: +m[2].replace(',', '.') };
+      }
+      const adm = isAdmin() && form.program ? { admin: true, program: form.program.value, gps, routeTo: form.routeTo.value, route } : {};
       root.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      if (naming) await naming.catch(() => {});
       try {
         const newId = await saveEvent({ title, place: form.place.value, description: form.description.value, start, end, allDay: ad, photoAlbum: album, isTest: !isAdmin() || !!(form.isTest && form.isTest.checked),
           // akce z Google Kalendáře upravená v aplikaci: import ji už nepřepíše
-          keepLocal: !!(ev && ev.source === 'gcal') }, ev?.id || null);
+          keepLocal: !!(ev && ev.source === 'gcal'), ...adm }, ev?.id || null);
         toast('Uloženo');
         location.replace('#/akce/' + encodeURIComponent(newId));
       } catch (x) {

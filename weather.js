@@ -28,8 +28,8 @@ const DAY = 86400000;
 
 const mem = new Map();
 const done = new Map(); // klíč → hotový výsledek (pro okamžité vykreslení)
-const keyOf = (ev) => ev.id + '|' + (+ev.start) + '|' + (+ev.end) + '|' + ev.place;
-export const cachedWeather = (ev) => (ev && ev.place ? done.get(keyOf(ev)) : null);
+const keyOf = (ev) => ev.id + '|' + (+ev.start) + '|' + (+ev.end) + '|' + ev.place + (ev.gps ? '|' + ev.gps.lat + ',' + ev.gps.lng : '');
+export const cachedWeather = (ev) => (ev && (ev.place || ev.gps) ? done.get(keyOf(ev)) : null);
 const LS = 'kokrsnek2Wx';
 function lsGet(k) {
   try { const c = JSON.parse(localStorage.getItem(LS) || '{}')[k]; return c && c.exp > Date.now() ? c.v : undefined; } catch (e) { return undefined; }
@@ -57,7 +57,7 @@ function windowOf(ev) {
 
 // Počasí k akci, nebo null (bez místa, příliš daleko dopředu, chyba).
 export function eventWeather(ev) {
-  if (!ev || !ev.place) return Promise.resolve(null);
+  if (!ev || !(ev.place || ev.gps)) return Promise.resolve(null);
   const now = Date.now();
   if (+ev.start - now > 15 * DAY) return Promise.resolve(null);
   const key = keyOf(ev);
@@ -77,7 +77,7 @@ export function eventWeather(ev) {
 }
 
 async function load(ev) {
-  const c = placeCoords(ev.place) || await geocode(ev.place);
+  const c = ev.gps || placeCoords(ev.place) || await geocode(ev.place);
   if (!c) return null;
   const [a, b] = windowOf(ev);
   const now = Date.now();

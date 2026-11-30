@@ -4,6 +4,7 @@
 // (tisková stránka + window.print → „Uložit jako PDF“). Všechno se spočítá z dat, která už máme, nic se neukládá.
 import { db, collection, query, where, getDocs } from './firebase.js';
 import { esc, mono, icon, placeCoords } from './util.js';
+import { routeSentence, routeHtml, programHtml, programLines, drawRouteMap, drawRouteCanvas } from './route.js';
 import { faces, avatar } from './ui.js';
 import { events, cachedAttendance, loadAttendance, cachedAlbum, loadAlbum, watchComments, watchItems } from './store.js';
 import { pastEditions, ordinalOf } from './history.js';
@@ -37,7 +38,7 @@ function chatDuring(ev) {
 // Check-iny z „Kde jsi?“ během akce: ty, které si někdo k akci přiřadil, nebo do 500 m od místa akce.
 function checkinsDuring(ev) {
   const [from, to] = window_(ev);
-  const co = placeCoords(ev.place || '');
+  const co = ev.gps || placeCoords(ev.place || '');
   return getDocs(query(collection(db, 'placeCheckins'), where('at', '>=', from), where('at', '<=', to)))
     .then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() })))
     .then((l) => l.filter((c) => c.user && (c.eventId === ev.id || (co && typeof c.lat === 'number' && distM(co, c) <= NEAR_M))))
@@ -69,14 +70,14 @@ export function kronikaData(ev) {
     return {
       going, msgs, best, album: album || '', pics: msgs.filter((m) => m.image).length,
       arrivals, ciCount: cis.length, ciPhotos, brought, missing, coms, topComs,
-      ord: ordinalOf(ev, pastEditions(ev))
+      ord: ordinalOf(ev, pastEditions(ev)), ev
     };
   });
   cache.set(ev.id, p);
   return p;
 }
 
-const isEmpty = (k) => !k.going.length && !k.msgs.length && !k.album && !k.ciCount && !k.brought.length && !k.coms.length;
+const isEmpty = (k) => !k.ev?.program && !k.ev?.route && !k.going.length && !k.msgs.length && !k.album && !k.ciCount && !k.brought.length && !k.coms.length;
 
 // HTML kroniky jedné akce. print = verze pro PDF (bez odkazů a interakce).
 export function kronikaHtml(ev, k, { print = false, title = false } = {}) {
@@ -109,7 +110,7 @@ export async function fillKronika(box, ev) {
 // Malá karta kroniky (detail akce, roční kronika). withTitle = název akce místo „Kronika“.
 function cardHtml(ev, k, withTitle = false) {
   const d = ev.start;
-  const bits = [k.going.length && lidi(k.going.length), k.ciCount && pl(k.ciCount, 'check-in', 'check-iny', 'check-inů'), k.coms.length && pl(k.coms.length, 'komentář', 'komentáře', 'komentářů')].filter(Boolean).join(' · ');
+  const bits = [k.going.length && lidi(k.going.length), ev.route && `${String(ev.route.km).replace('.', ',')} km`, k.ciCount && pl(k.ciCount, 'check-in', 'check-iny', 'check-inů'), k.coms.length && pl(k.coms.length, 'komentář', 'komentáře', 'komentářů')].filter(Boolean).join(' · ');
   const q = k.best[0] || null;
   return `<a class="kron kcard" href="#/kronika/akce/${encodeURIComponent(ev.id)}">
     <div class="kron-h"><span>${mono('book', 26)} ${withTitle ? esc(ev.title) : 'Kronika'}</span><small>${dmy(d)}${k.ord && !withTitle ? ` · ${k.ord}. ročník` : ''}</small></div>
@@ -138,6 +139,8 @@ export function kronikaStory(ev, k) {
     const a = k.arrivals.slice(0, 6).map((c) => `<b>${esc(c.user)}</b> ${vAt(new Date(c.at))}${c.note ? ` („${esc(c.note.slice(0, 50))}“)` : ''}`);
     P.push(`Na místě se postupně hlásili ${andList(a)}${k.arrivals.length > 6 ? ' a další' : ''}.`);
   }
+  const rs = routeSentence(ev);
+  if (rs) P.push(rs);
   if (k.brought.length) {
     let p = `Na stůl přišlo: ${andList(k.brought.map((i) => `<b>${esc(lc(i.name))}</b> (${esc(i.takenBy)})`))}.`;
     if (k.missing.length) p += ` Nikdo si nezapsal: ${esc(andList(k.missing.map((i) => lc(i.name))))}.`;
@@ -155,7 +158,7 @@ export function kronikaStory(ev, k) {
 
 const PLACE_IMG = { bouda: '/img/mista/bouda.jpg', hastrman: '/img/mista/hastrman.jpg', funibrouk: '/img/mista/funibrouk.jpg' };
 function heroOf(ev, k) {
-  const co = placeCoords(ev.place || '');
+  const co = ev.gps || placeCoords(ev.place || '');
   if (co) for (const [key, img] of Object.entries(PLACE_IMG)) { const kc = placeCoords(key); if (kc && distM(co, kc) <= NEAR_M) return img; }
   return k.ciPhotos[0] || '';
 }
@@ -166,6 +169,7 @@ function viewA(ev, k) {
   return `<div class="kzA">${hero ? `<div class="kz-ph" style="background-image:url('${esc(hero)}')"></div>` : ''}
     <div class="kz-paper"><div class="kz-orn">❦ Zápis do kroniky ❦</div><h1>${esc(ev.title)}</h1><div class="kz-dt">${longDate(ev.start)}${k.ord ? ` · ${k.ord}. ročník` : ''}</div>
     ${kronikaStory(ev, k).map((p) => `<p>${p}</p>`).join('')}
+    ${programHtml(ev)}${routeHtml(ev)}
     ${pics.length ? `<div class="kz-pics">${pics.map((p) => `<img src="${esc(p)}" alt="" data-zoom>`).join('')}</div>` : ''}
     ${k.album ? `<a class="kz-al" href="${esc(k.album)}" target="_blank" rel="noopener">${mono('photo', 18)} Album fotek ›</a>` : ''}
     <div class="kz-sig">zapsal KoKrŠNeK · tak život chode</div></div></div>`;
@@ -173,11 +177,12 @@ function viewA(ev, k) {
 function viewB(ev, k) {
   const hero = heroOf(ev, k), pics = allPics(k), story = kronikaStory(ev, k);
   const q = k.best[0];
-  const facts = [[k.going.length, 'lidí'], [k.ciCount, 'check-inů'], [k.brought.length, 'věcí'], [k.coms.length, 'komentářů']].filter((f) => f[0]);
+  const facts = [[ev.route && String(ev.route.km).replace('.', ','), 'km'], [k.going.length, 'lidí'], [k.ciCount, 'check-inů'], [k.brought.length, 'věcí'], [k.coms.length, 'komentářů']].filter((f) => f[0]).slice(0, 4).filter((f) => f[0]);
   return `<div class="kzB"><div class="kz-hero"${hero ? ` style="background-image:url('${esc(hero)}')"` : ''}><div><b>${esc(ev.title)}</b><small>${longDate(ev.start)}${k.ord ? ` · ${k.ord}. ročník` : ''}${k.going.length ? ' · ' + lidi(k.going.length) : ''}</small></div></div>
     <div class="kz-art">${story.slice(0, 3).map((p) => `<p>${p}</p>`).join('')}
     ${q ? `<blockquote>„${esc(q.text)}“<cite>– ${esc(q.from || '')}${reactN(q) ? ` · ${reactN(q)}× reakce` : ''}</cite></blockquote>` : ''}
     ${story.slice(3).map((p) => `<p>${p}</p>`).join('')}
+    ${routeHtml(ev)}${programHtml(ev)}
     ${pics.length ? `<div class="kz-pics">${pics.map((p) => `<img src="${esc(p)}" alt="" data-zoom>`).join('')}</div>` : ''}
     ${facts.length ? `<div class="kz-facts">${facts.map(([n, l]) => `<span><b>${n}</b>${l}</span>`).join('')}</div>` : ''}
     ${k.album ? `<a class="kz-al" href="${esc(k.album)}" target="_blank" rel="noopener">${mono('photo', 18)} Album fotek ›</a>` : ''}</div></div>`;
@@ -196,7 +201,7 @@ export function renderEvent(root, { id }) {
   const draw = () => {
     root.querySelectorAll('[data-kt]').forEach((b) => b.classList.toggle('on', b.dataset.kt === tab));
     root.querySelector('.kzscr').classList.toggle('paper', tab === 'A');
-    if (k) root.querySelector('[data-kbody]').innerHTML = isEmpty(k) ? '<div class="empty">K téhle akci zatím nic nemáme.</div>' : tab === 'A' ? viewA(ev, k) : viewB(ev, k);
+    if (k) { root.querySelector('[data-kbody]').innerHTML = isEmpty(k) ? '<div class="empty">K téhle akci zatím nic nemáme.</div>' : tab === 'A' ? viewA(ev, k) : viewB(ev, k); drawRouteMap(root.querySelector('[data-rmap]'), ev); }
   };
   root.querySelectorAll('[data-kt]').forEach((b) => { b.onclick = () => { tab = b.dataset.kt; try { localStorage.setItem(TAB_KEY, tab); } catch (e) { /* nic */ } draw(); }; });
   draw();
@@ -312,6 +317,21 @@ async function renderPages(title, evs, tab) {
     text(ev.title, 52, { bold: true, align: A ? 'center' : 'left', lh: 1.35 });
     text(`${longDate(ev.start)}${k.ord ? ` · ${k.ord}. ročník` : ''}${ev.place ? ` · ${ev.place}` : ''}`, 28, { italic: A, color: C.mute, align: A ? 'center' : 'left', lh: 2 });
     kronikaStory(ev, k).forEach((p) => para(p));
+    const prog = programLines(ev);
+    if (prog.length) {
+      y += 10; need(60 + prog.length * 44); text('Program', 34, { bold: true, color: C.acc, lh: 1.6 });
+      prog.forEach((l) => { const m = l.match(/^(\d{1,2}[:.]\d{2})\s*[-–—]?\s*(.*)$/); para(m ? `<b>${esc(m[1].replace('.', ':'))}</b>  ${esc(m[2])}` : esc(l), 26); y -= 8; });
+      y += 14;
+    }
+    if (ev.route) {
+      need(490); text('Trasa', 34, { bold: true, color: C.acc, lh: 1.6 });
+      cx.fillStyle = A ? '#f3ead4' : '#eef5f7'; cx.beginPath(); cx.roundRect(M, y, PW - 2 * M, 330, 22); cx.fill();
+      drawRouteCanvas(cx, ev, M, y, PW - 2 * M, 330, C.ink, A ? '#b45309' : '#e2572b'); y += 350;
+      const r = ev.route, t0 = r.t0 && new Date(r.t0), t1 = r.t1 && new Date(r.t1);
+      text([`${String(r.km).replace('.', ',')} km`, r.up && `↑ ${r.up} m`, t0 && t1 && `${hm(t0)}–${hm(t1)}`, r.max && `max ${r.max} m n. m.`].filter(Boolean).join('   ·   '), 28, { bold: true, align: 'center', lh: 1.8 });
+      (r.stops || []).forEach((st, j) => para(`<b>${j + 1}</b>  ${esc(st.name || 'zastávka')} – ${hm(new Date(st.at))}, ${st.min} min`, 24));
+      y += 10;
+    }
     await grid(allPics(k));
     if (k.album) text(`Album fotek: ${k.album}`, 22, { color: C.mute });
     if (A) text('zapsal KoKrŠNeK · tak život chode', 24, { italic: true, color: C.mute, align: 'center' });

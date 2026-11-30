@@ -10,7 +10,7 @@
 // takže se stará aplikace ani notifikace ničeho nedotknou.
 import {
   db, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc,
-  query, orderBy, onSnapshot, writeBatch, serverTimestamp, Timestamp
+  query, orderBy, onSnapshot, writeBatch, serverTimestamp, Timestamp, deleteField
 } from './firebase.js';
 import { TEST_MODE, GOOGLE_API_KEY, GOOGLE_CALENDAR_ID } from './config.js';
 import { toDate } from './util.js';
@@ -32,7 +32,9 @@ function fromDoc(d) {
     isTest: !!x.isTest, source: x.source || 'app', createdBy: x.createdBy || '',
     createdAt: toDate(x.createdAt), albumBy: x.albumBy || '', albumAt: toDate(x.albumAt),
     photoGroup: x.photoGroup || '', keepLocal: !!x.keepLocal,
-    updatedAt: toDate(x.updatedAt), updatedBy: x.updatedBy || ''
+    updatedAt: toDate(x.updatedAt), updatedBy: x.updatedBy || '',
+    program: x.program || '', route: x.route || null, routeTo: x.routeTo || '',
+    gps: x.gps && isFinite(x.gps.lat) && isFinite(x.gps.lng) ? { lat: +x.gps.lat, lng: +x.gps.lng } : null
   };
 }
 
@@ -383,6 +385,13 @@ export async function saveEvent(data, id = null) {
     start: Timestamp.fromDate(data.start), end: Timestamp.fromDate(data.end), allDay: !!data.allDay,
     photoAlbum: (data.photoAlbum || '').trim(), updatedAt: serverTimestamp(), updatedBy: myName()
   };
+  // Jen správce: program, náhradní GPS a trasa (route: undefined = beze změny, null = smazat).
+  if (data.admin) {
+    payload.program = (data.program || '').trim();
+    payload.gps = data.gps || null;
+    payload.routeTo = data.routeTo || '';
+    if (data.route !== undefined) payload.route = data.route || (id ? deleteField() : null);
+  }
   if (id) {
     await updateDoc(doc(db, 'v2_akce', id), data.keepLocal ? { ...payload, keepLocal: true } : payload);
     return id;

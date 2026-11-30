@@ -972,10 +972,10 @@ async function knownGuess(coords) {
 // Dnešní (nebo právě probíhající) akce do 500 m od tebe — nabídne se „Jsi na akci?“.
 async function eventHere(coords) {
   const now = new Date();
-  const today = events.list.filter((e) => !e.isTest && e.place && (sameDay(e.start, now) || (e.start <= now && now < e.end)));
+  const today = events.list.filter((e) => !e.isTest && (e.place || e.gps) && (sameDay(e.start, now) || (e.start <= now && now < e.end)));
   let best = null;
   for (const ev of today) {
-    const co = placeCoords(ev.place) || await geocode(ev.place).catch(() => null);
+    const co = ev.gps || placeCoords(ev.place) || await geocode(ev.place).catch(() => null);
     if (!co) continue;
     const d = distM(coords, co);
     if (d <= NEAR_M && (!best || d < best.d)) best = { ev, co, d };
@@ -1392,10 +1392,10 @@ export async function autoAttend(pos) {
   const me = myName();
   if (!LIVE || !me || !pos) return;
   const now = new Date();
-  for (const ev of events.list.filter((e) => !e.isTest && e.place && isLive(e, now))) {
+  for (const ev of events.list.filter((e) => !e.isTest && (e.place || e.gps) && isLive(e, now))) {
     const key = 'autoAtt:' + ev.id;
     if (localStorage.getItem(key)) continue;
-    const co = placeCoords(ev.place) || await geocode(ev.place).catch(() => null);
+    const co = ev.gps || placeCoords(ev.place) || await geocode(ev.place).catch(() => null);
     if (!co || distM(pos, co) > NEAR_M) continue;
     let att = cachedAttendance(ev.id);
     if (!att) att = await loadAttendance(ev).catch(() => null);
