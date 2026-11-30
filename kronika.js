@@ -2,7 +2,7 @@
 // kolik se během akce napsalo v chatu party a nejlepší hlášky (nejvíc reakcí),
 // odkaz na fotky. Spočítá se z dat, která už máme, nic se neukládá.
 import { db, collection, query, where, getDocs } from './firebase.js';
-import { esc } from './util.js';
+import { esc, mono } from './util.js';
 import { faces } from './ui.js';
 import { cachedAttendance, loadAttendance, cachedAlbum, loadAlbum } from './store.js';
 import { pastEditions, ordinalOf } from './history.js';
@@ -37,10 +37,10 @@ export async function fillKronika(box, ev) {
   if (!going.length && !msgs.length && !album) { box.innerHTML = ''; return; }
   const d = ev.start;
   box.innerHTML = `<div class="kron">
-    <div class="kron-h"><span>📖 Kronika</span><small>${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}${ord ? ` · ${ord}. ročník` : ''}</small></div>
+    <div class="kron-h"><span>${mono('book', 26)} Kronika</span><small>${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}${ord ? ` · ${ord}. ročník` : ''}</small></div>
     ${going.length ? `<div class="kron-r">${faces(going, 6)}<span>${going.length <= 3 ? esc(going.join(', ')) : `${esc(going.slice(0, 3).join(', '))} a ${going.length - 3} dalších`} · ${lidi(going.length)}</span></div>` : ''}
-    ${msgs.length ? `<div class="kron-r"><span>💬 ${msgs.length} ${msgs.length === 1 ? 'zpráva' : msgs.length <= 4 ? 'zprávy' : 'zpráv'} v chatu party${pics ? ` · 📷 ${pics} ${pics === 1 ? 'fotka' : pics <= 4 ? 'fotky' : 'fotek'}` : ''}</span></div>` : ''}
+    ${msgs.length ? `<div class="kron-r"><span>${mono('chat', 20)} ${msgs.length} ${msgs.length === 1 ? 'zpráva' : msgs.length <= 4 ? 'zprávy' : 'zpráv'} v chatu party${pics ? ` · ${mono('photo', 20)} ${pics} ${pics === 1 ? 'fotka' : pics <= 4 ? 'fotky' : 'fotek'}` : ''}</span></div>` : ''}
     ${best.map((m) => `<div class="kron-q">„${esc(m.text)}“<cite>– ${esc(m.from || '')}${reactN(m) ? ` · ${reactN(m)}× reakce` : ''}</cite></div>`).join('')}
-    ${album ? `<a class="kron-al" href="${esc(album)}" target="_blank" rel="noopener">📷 Fotky z akce ›</a>` : ''}
+    ${album ? `<a class="kron-al" href="${esc(album)}" target="_blank" rel="noopener">${mono('photo', 22)} Fotky z akce ›</a>` : ''}
   </div>`;
 }

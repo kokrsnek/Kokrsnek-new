@@ -205,3 +205,12 @@ export function placeCoords(place) {
 export function cake(size = 18) {
   return `<svg class="cake" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="56" rx="24" ry="5" fill="var(--accent)" opacity=".22"/><circle cx="32" cy="35" r="20" fill="var(--cake, #e8574a)"/><path d="M32 35 m0-14 a14 14 0 1 1-14 14 a10 10 0 0 1 10-10 a7 7 0 0 1 7 7 a4 4 0 0 1-4 4" stroke="#fff4dc" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="30" y="6" width="4" height="10" rx="2" fill="#ffc400"/><path d="M32 0 q4 4 0 7 q-4-3 0-7Z" fill="#ff8a1f"/></svg>`;
 }
+
+// Černobílé ikony ve stejném stylu jako ikony her (plné tvary v barvě textu).
+const MONO = {
+  purse: '<path d="M17 10h14l-3 6H20z" fill="currentColor"/><path d="M18 16h12c8 6 12 13 12 19 0 6-5 9-18 9S6 41 6 35c0-6 4-13 12-19z" fill="currentColor"/><path d="M20 16q4 3 8 0" stroke="var(--mono-bg, #fff)" stroke-width="2.5" fill="none" stroke-linecap="round"/><text x="24" y="38" font-size="14" font-weight="900" text-anchor="middle" fill="var(--mono-bg, #fff)" font-family="inherit">Kč</text>',
+  book: '<path d="M4 10c7-2 14-1 19 3v28c-5-4-12-5-19-3z" fill="currentColor"/><path d="M44 10c-7-2-14-1-19 3v28c5-4 12-5 19-3z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M30 19c3-1 7-1 10 0M30 25c3-1 7-1 10 0M30 31c3-1 7-1 10 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  chat: '<path d="M8 8h32a5 5 0 0 1 5 5v18a5 5 0 0 1-5 5H22l-9 8v-8H8a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z" fill="currentColor"/><circle cx="15" cy="22" r="3" fill="var(--mono-bg, #fff)"/><circle cx="24" cy="22" r="3" fill="var(--mono-bg, #fff)"/><circle cx="33" cy="22" r="3" fill="var(--mono-bg, #fff)"/>',
+  photo: '<path d="M17 9h14l3 5h7a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4h7z" fill="currentColor"/><circle cx="24" cy="27" r="9" fill="var(--mono-bg, #fff)"/><circle cx="24" cy="27" r="5" fill="currentColor"/><rect x="36" y="17" width="5" height="3" rx="1.5" fill="var(--mono-bg, #fff)"/>'
+};
+export const mono = (k, size = 20) => `<svg class="mono" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${MONO[k] || ''}</svg>`;

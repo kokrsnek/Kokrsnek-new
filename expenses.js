@@ -3,7 +3,7 @@
 // contributions[{name,amount}], updatedAt }. Zadává a upravuje správce,
 // účtenku a roční přehled vidí všichni.
 import { db, doc, getDoc, getDocs, setDoc, collection } from './firebase.js';
-import { esc, DAYS_FULL } from './util.js';
+import { esc, DAYS_FULL, mono } from './util.js';
 import { toast } from './ui.js';
 import { isAdmin } from './auth.js';
 
@@ -26,7 +26,7 @@ export async function loadExpenses(ev) {
 // Příspěvek na akci: QR kód + číslo účtu a zpráva ke zkopírování.
 export function showPayment(ev) {
   const msg = 'příspěvek Kokršnekům za ' + (ev.title || 'akci');
-  const bd = sheet(`<h3 style="text-align:center">💰 Příspěvek na akci</h3>
+  const bd = sheet(`<h3 style="text-align:center">${mono('purse', 28)} Příspěvek na akci</h3>
     <p style="text-align:center;margin-top:-4px">${esc(ev.title || '')}</p>
     <div style="display:flex;justify-content:center"><img src="qr-platba.png" alt="QR platba" style="width:220px;height:220px;border-radius:14px;background:#fff;padding:6px;-webkit-touch-callout:default"></div>
     <div class="sub" style="text-align:center;margin-top:6px">Podrž prst na QR kódu pro uložení</div>
