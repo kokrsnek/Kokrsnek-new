@@ -42,7 +42,7 @@ export function render(root, { id }) {
         <div class="field"><label for="f-album">Odkaz na album fotek</label><input id="f-album" class="input" name="photoAlbum" type="url" inputmode="url" value="${esc(ev?.photoAlbum || '')}" placeholder="https://photos.app.goo.gl/…"></div>
         ${isAdmin() ? `<details class="kzadm"${ev && (ev.program || ev.route || ev.gps) ? ' open' : ''}><summary>Kronika a trasa <small>jen správce</small></summary>
           <div class="field"><label for="f-gps">Náhradní GPS místa</label><input id="f-gps" class="input" name="gps" inputmode="decimal" value="${ev?.gps ? `${ev.gps.lat}, ${ev.gps.lng}` : ''}" placeholder="49.43269, 16.62258"><small class="sub">Když se místo nedá najít podle názvu. Použije se pro mapu, počasí, check-iny a kroniku.</small></div>
-          <div class="field"><label for="f-prog">Program</label><textarea id="f-prog" class="input" name="program" rows="6" maxlength="3000" placeholder="8:30 sraz na zastávce\n8:37 vlak do Skalice\n12:30 oběd">${esc(ev?.program || '')}</textarea><small class="sub">Každý bod na nový řádek, čas na začátek.</small></div>
+          <div class="field"><label>Program</label><textarea name="program" hidden>${esc(ev?.program || '')}</textarea><div class="prgl" data-prog></div><button type="button" class="btn prgadd" data-progadd>＋ Přidat bod programu</button><small class="sub">Čas můžeš nechat prázdný (–), bod se pak napíše bez času.</small></div>
           <div class="field"><label>Trasa pochodu (GPX)</label><div class="gpxrow"><div data-gpxinfo class="sub"></div><input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" data-gpxfile hidden><button type="button" class="btn" data-gpx>Nahrát GPX</button><button type="button" class="btn" data-gpxdel hidden>Odebrat</button></div></div>
           <div class="field"><label for="f-rto">Po trase ještě dojít do</label><select id="f-rto" class="input" name="routeTo"><option value="">— nikam —</option>${Object.entries(PLACE_NAMES).map(([k, n]) => `<option value="${k}"${ev?.routeTo === k ? ' selected' : ''}>${n}</option>`).join('')}</select><small class="sub">Na mapě v kronice se dokreslí čárkovaně.</small></div>
         </details>` : ''}
@@ -65,6 +65,33 @@ export function render(root, { id }) {
     syncTimes();
     form.sd.addEventListener('change', () => { if (form.ed.value < form.sd.value) form.ed.value = form.sd.value; });
 
+    // Program: řádky s výběrem času po půlhodinách. Ukládá se jako text „8:30 sraz…“ po řádcích.
+    const progBox = root.querySelector('[data-prog]');
+    if (progBox) {
+      const SLOTS = []; for (let m = 0; m < 24 * 60; m += 30) SLOTS.push(`${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
+      const toMin = (t) => { const [h, m] = t.split(':'); return +h * 60 + +m; };
+      const opts = (cur) => {
+        const l = cur && !SLOTS.includes(cur) ? [...SLOTS, cur].sort((a, b) => toMin(a) - toMin(b)) : SLOTS;   // nepůlhodinový čas (8:37) se neztratí
+        return `<option value="">–</option>${l.map((t) => `<option${t === cur ? ' selected' : ''}>${t}</option>`).join('')}`;
+      };
+      const rowHtml = (t, txt) => `<div class="prgr"><select class="input" data-pt>${opts(t)}</select><input class="input" data-px maxlength="160" value="${esc(txt)}" placeholder="Co se děje…"><button type="button" class="prgdel" data-pd aria-label="Smazat bod">✕</button></div>`;
+      const sync = () => {
+        form.program.value = [...progBox.querySelectorAll('.prgr')].map((r) => { const t = r.querySelector('[data-pt]').value, x = r.querySelector('[data-px]').value.trim(); return x || t ? `${t ? t + ' ' : ''}${x}`.trim() : ''; }).filter(Boolean).join('\n');
+      };
+      const lines = form.program.value.split('\n').map((l) => l.trim()).filter(Boolean);
+      progBox.innerHTML = lines.map((l) => { const m = l.match(/^(\d{1,2})[:.](\d{2})\s*[-–—]?\s*(.*)$/); return m ? rowHtml(`${+m[1]}:${m[2]}`, m[3]) : rowHtml('', l); }).join('');
+      const add = () => {
+        const rows = [...progBox.querySelectorAll('[data-pt]')].map((x) => x.value).filter(Boolean);
+        const last = rows.length ? toMin(rows[rows.length - 1]) : 8 * 60 - 30;
+        const next = Math.min(23 * 60 + 30, Math.floor(last / 30) * 30 + 30);
+        progBox.insertAdjacentHTML('beforeend', rowHtml(`${Math.floor(next / 60)}:${String(next % 60).padStart(2, '0')}`, ''));
+        progBox.lastElementChild.querySelector('[data-px]').focus();
+        sync();
+      };
+      root.querySelector('[data-progadd]').onclick = add;
+      progBox.addEventListener('input', sync); progBox.addEventListener('change', sync);
+      progBox.addEventListener('click', (e) => { const d = e.target.closest('[data-pd]'); if (d) { d.closest('.prgr').remove(); sync(); } });
+    }
     // GPX: undefined = beze změny, null = smazat, objekt = nová trasa.
     let route, naming = null;
     const gInfo = root.querySelector('[data-gpxinfo]');

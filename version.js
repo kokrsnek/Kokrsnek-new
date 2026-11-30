@@ -3,6 +3,14 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.70',
+    date: '30. 11. 2026',
+    items: [
+      'Program akce se skládá po bodech: čas se vybírá v políčku po půlhodinách, text se jen dopíše. „＋ Přidat bod“ nabídne další půlhodinu.',
+      'Tlačítko „Odebrat“ u trasy GPX se ukáže, jen když je trasa nahraná.'
+    ]
+  },
+  {
     version: '2.69',
     date: '30. 11. 2026',
     items: [

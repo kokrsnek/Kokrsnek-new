@@ -1528,3 +1528,10 @@ body:has(.kprint .kp-wait) .kprint{display:block}
 .kz-bgr .pt circle{fill:#8b4513;r:14px}
 .kz-bgr .pt text{font:700 52px 'KK Caveat',cursive;fill:#8b4513;text-anchor:middle}
 .kz-nb>.kz-stamp{position:absolute;z-index:2}
+.prgl{display:flex;flex-direction:column;gap:8px}
+.prgr{display:flex;gap:6px;align-items:center}
+.prgr select{flex:0 0 86px;padding-left:10px;padding-right:4px;font-variant-numeric:tabular-nums}
+.prgr input{flex:1;min-width:0}
+.prgdel{flex:0 0 34px;height:34px;border:none;background:transparent;color:var(--muted);font-size:16px;border-radius:50%}
+.prgadd{margin-top:8px;width:100%}
+.gpxrow [hidden]{display:none!important}
