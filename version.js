@@ -6,9 +6,10 @@ export const CHANGELOG = [
     version: '3.00',
     date: '1. 12. 2026',
     items: [
-      'Nový KoKrŠNeK je tady! Od 1. prosince je to jediná aplikace party – na adrese kokrsnek.cz i pod původní ikonou na ploše.',
-      'Akce se zakládají jen tady (už ne v Google Kalendáři). Docházka, komentáře, věci, chat, check-iny i fotky zůstávají.',
-      'Nezapomeň si zapnout notifikace (Parta → Notifikace v tomhle telefonu), ať ti nic neuteče.'
+      'Nový KoKrŠNeK je tady! Od 1. prosince je to jediná aplikace party na kokrsnek.cz.',
+      'Nainstaluj si aplikaci na plochu: v Safari klepni na Sdílet ⬆︎ → Přidat na plochu (v Chrome na Androidu ⋮ → Přidat na plochu).',
+      'Zapni si upozornění: Parta → Notifikace v tomhle telefonu – ať ti neuteče nová akce, zpráva ani check-in.',
+      'Povol polohu: při prvním check-inu v „Kde jsi?“ potvrď přístup k poloze – aplikace pak pozná, kde jsi, a ukáže počasí na akci.'
     ]
   },
   {
