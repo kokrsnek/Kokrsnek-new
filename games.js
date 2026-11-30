@@ -292,13 +292,23 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
   }
 
   // ----- piškvorky -----
+  // Tah se nejdřív jen vybere (políčka jsou malá, snadno se ukliknout) a potvrdí se tlačítkem.
+  let pkPick = -1;
   function drawPk() {
     const mark = (p) => (norm(p) === norm(g.players[0]) ? '✕' : '○');
     const win = new Set(g.winLine || []);
+    if (pkPick >= 0 && (g.finished || !myTurn() || g.board[pkPick] !== '.')) pkPick = -1;
+    const mine = norm(me) === norm(g.players[0]) ? '✕' : '○';
+    const pr = pkPick >= 0 ? Math.floor(pkPick / N_PK) : -1, pc = pkPick >= 0 ? pkPick % N_PK : -1;
     let cells = '';
-    for (let i = 0; i < N_PK * N_PK; i++) { const v = g.board[i]; cells += `<button class="${v === 'o' ? 'o' : ''}${i === g.last ? ' last' : ''}${win.has(i) ? ' win' : ''}" data-c="${i}" ${v !== '.' || !myTurn() ? 'tabindex="-1"' : ''}>${v === 'x' ? '✕' : v === 'o' ? '○' : ''}</button>`; }
-    body.innerHTML = `${players((p) => ' ' + mark(p))}<div class="pkb" style="grid-template-columns:repeat(${N_PK},1fr)">${cells}</div>
-      <div class="gcap">${g.finished ? '' : myTurn() ? 'Jsi na tahu · pět v řadě vyhrává' : isAi ? 'Počítač přemýšlí…' : `Na tahu je ${esc(g.turn)} — přijde ti upozornění`}</div>${endBox()}`;
+    for (let i = 0; i < N_PK * N_PK; i++) {
+      const v = g.board[i], pick = i === pkPick, cross = pkPick >= 0 && !pick && (Math.floor(i / N_PK) === pr || i % N_PK === pc);
+      cells += `<button class="${v === 'o' || (pick && mine === '○') ? 'o' : ''}${i === g.last ? ' last' : ''}${win.has(i) ? ' win' : ''}${pick ? ' pkpick' : ''}${cross ? ' cross' : ''}" data-c="${i}" ${v !== '.' || !myTurn() ? 'tabindex="-1"' : ''}>${v === 'x' ? '✕' : v === 'o' ? '○' : pick ? mine : ''}</button>`;
+    }
+    const cap = g.finished ? '' : !myTurn() ? `<div class="gcap">${isAi ? 'Počítač přemýšlí…' : `Na tahu je ${esc(g.turn)} — přijde ti upozornění`}</div>`
+      : pkPick >= 0 ? `<div class="pkok"><button class="btn" data-pkno>Zrušit</button><button class="btn primary" data-pkok>Potvrdit tah ${mine}</button></div>`
+      : '<div class="gcap">Jsi na tahu · klepni na políčko a potvrď · pět v řadě vyhrává</div>';
+    body.innerHTML = `${players((p) => ' ' + mark(p))}<div class="pkb" style="grid-template-columns:repeat(${N_PK},1fr)">${cells}</div>${cap}${endBox()}`;
   }
   async function pkMove(i) {
     if (!myTurn() || g.board[i] !== '.' || busy) return;
@@ -450,7 +460,10 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
 
   body.addEventListener('click', async (e) => {
     if (!g) return;
-    const c = e.target.closest('[data-c]'); if (c && g.type === 'pk') return pkMove(+c.dataset.c);
+    const c = e.target.closest('[data-c]');
+    if (c && g.type === 'pk') { const i = +c.dataset.c; if (myTurn() && !busy && g.board[i] === '.') { pkPick = i; draw(); } return; }
+    if (e.target.closest('[data-pkok]') && pkPick >= 0) { const i = pkPick; pkPick = -1; return pkMove(i); }
+    if (e.target.closest('[data-pkno]')) { pkPick = -1; draw(); return; }
     const s = e.target.closest('[data-s]'); if (s && g.type === 'ld') return ldShoot(+s.dataset.s);
     const p = e.target.closest('[data-p]'); if (p && g.type === 'px') { if (isAi) pxMemory.set(+p.dataset.p, g.deck[+p.dataset.p]); return pxFlip(+p.dataset.p); }
     if (e.target.closest('[data-shuffle]')) { sel = randomFleet(); draw(); return; }

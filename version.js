@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.75',
+    date: '30. 11. 2026',
+    items: ['Piškvorky: tah se potvrzuje. Klepnutím políčko jen vybereš (zvýrazní se i řádek a sloupec), zapíše se až tlačítkem „Potvrdit tah“. Jiným klepnutím výběr přesuneš.']
+  },
+  {
     version: '2.74',
     date: '30. 11. 2026',
     items: ['Po gestu zpět od levého okraje už znovu nepřejede zavíraná obrazovka – návrat je jeden plynulý pohyb.']

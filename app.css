@@ -1555,3 +1555,10 @@ body:has(.kprint .kp-wait) .kprint{display:block}
 .kz-stop .dot svg.tic{stroke:#2e6e2a;margin:0;vertical-align:0}
 svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-7px;margin:0 1px}
 .kz-nb .kz-route{margin-top:32px}
+/* Piškvorky: vybraný tah před potvrzením */
+.pkb button.cross{background:#EEF6FA}
+.pkb button.pkpick{background:#FFE08A;box-shadow:inset 0 0 0 2px #E0A800;color:#1C1B20;opacity:.85}
+.pkb button.pkpick.o{color:#E2664F}
+.pkok{display:flex;gap:10px;margin-top:12px}
+.pkok .btn{flex:1;height:52px;font-size:16px}
+.pkok .btn.primary{flex:2}
