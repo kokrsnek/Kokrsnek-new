@@ -1419,3 +1419,36 @@ body:has(.kprint .kp-wait) .kprint{display:block}
   .kp-av{width:6mm;height:6mm;border-radius:50%;background:#0b5c73;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:8pt;font-weight:800}
   .kprint .kron-q{border-left:2px solid #0b5c73;padding-left:3mm;margin-top:2mm}
 }
+
+/* Kronika – karta v detailu a obrazovka se záložkami Zápis / Článek */
+.kcard{display:block;text-decoration:none;color:inherit}
+.kgo{margin-top:10px;font-weight:800;color:var(--accent-text,var(--accent));text-align:right}
+.kz-tabs{margin:0 20px 12px}
+.kzscr{padding-bottom:30px}
+.kzscr.paper{background:#efe6d2}
+.kzA,.kzB{margin:0 16px}
+.kz-ph{height:170px;border-radius:16px;background:center/cover;filter:sepia(.35)}
+.kz-paper{margin-top:12px;background:#fbf6ea;border-radius:16px;padding:18px 18px 14px;font-family:Georgia,'Times New Roman',serif;color:#3b2a16;box-shadow:inset 0 0 0 1px #e2d3b2}
+.kz-orn{text-align:center;color:#a07a3c;font-size:13px;letter-spacing:.1em}
+.kz-paper h1{font-family:inherit;font-size:24px;text-align:center;margin:6px 0 2px;color:#3b2a16}
+.kz-dt{text-align:center;font-style:italic;color:#7a5f3a;font-size:13.5px;margin-bottom:8px}
+.kz-paper p{font-size:15.5px;line-height:1.6;margin:8px 0;text-indent:1.2em}
+.kz-sig{text-align:right;font-style:italic;color:#7a5f3a;font-size:13px;margin-top:10px}
+.kz-pics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.kz-pics img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+.kz-al{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:inherit;margin-top:4px}
+.kz-hero{height:200px;border-radius:20px;background:var(--accent) center/cover;position:relative;overflow:hidden}
+.kz-hero::after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(0,0,0,.72))}
+.kz-hero div{position:absolute;left:14px;right:14px;bottom:12px;z-index:1;color:#fff;display:flex;flex-direction:column}
+.kz-hero b{font-size:21px;line-height:1.2} .kz-hero small{font-size:12.5px;opacity:.9}
+.kz-art{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px}
+.kz-art p{font-size:15px;line-height:1.6;margin:6px 0}
+.kz-art blockquote{margin:10px 0;padding:8px 12px;border-left:4px solid var(--accent);background:var(--accent-soft,rgba(0,0,0,.04));border-radius:0 12px 12px 0;font-style:italic}
+.kz-art blockquote cite{display:block;font-size:12px;color:var(--muted);font-style:normal}
+.kz-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.kz-facts span{background:var(--accent-soft,rgba(0,0,0,.04));border-radius:12px;padding:8px 4px;text-align:center;font-size:11px;color:var(--muted);display:flex;flex-direction:column}
+.kz-facts b{font-size:18px;color:var(--ink)}
+.kz-btns{display:flex;gap:8px;margin:16px 16px 0}
+.kz-btns .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.kyev,.screen>[data-klist]>.kron{margin:0 16px 12px}
+[data-klist] .kcard{margin:0 16px 12px}

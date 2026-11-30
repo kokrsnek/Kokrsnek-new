@@ -3,6 +3,15 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.68',
+    date: '30. 11. 2026',
+    items: [
+      'Kronika akce se otevírá na vlastní obrazovce. V detailu akce zůstává jen malá karta s odkazem „Otevřít kroniku ›“.',
+      'Kronika je souvislý text složený z dat akce (kdy, kde, kdo byl, kdo kdy dorazil, co kdo přinesl, hlášky a komentáře) a má dvě záložky: Zápis (papírová kronika) a Článek.',
+      'PDF se teď vytvoří přímo v telefonu (i s fotkami) a jde uložit do Souborů nebo poslat – v Zápisu jako papírová kronika, v Článku v barvách aplikace. Funguje i pro celou roční kroniku.'
+    ]
+  },
+  {
     version: '2.67',
     date: '30. 11. 2026',
     items: [

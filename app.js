@@ -86,6 +86,7 @@ const ROUTES = [
   [/^\/akce\/probehle$/, () => { location.replace('#/akce'); }],
   [/^\/kalendar(?:\/(\d{4})-(\d{1,2}))?$/, (m) => kalendar.render(root, { year: m[1] ? +m[1] : null, month: m[2] ? +m[2] - 1 : null })],
   [/^\/kronika\/(\d{4})$/, (m) => kronika.renderYear(root, { year: m[1] })],
+  [/^\/kronika\/akce\/([^/]+)$/, (m) => kronika.renderEvent(root, { id: decodeURIComponent(m[1]) })],
   [/^\/akce\/([^/]+)$/, (m) => detail.render(root, { id: decodeURIComponent(m[1]) })],
   [/^\/nova$/, () => editor.render(root, { id: null })],
   [/^\/upravit\/([^/]+)$/, (m) => editor.render(root, { id: decodeURIComponent(m[1]) })],
