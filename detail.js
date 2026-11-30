@@ -92,7 +92,7 @@ function mountDetail(host, ev, live) {
         <div data-mapbox></div>
 
         <div data-oncheck></div>
-        ${past ? '<div data-kron></div>' : ''}
+        ${past && isAdmin() ? '<div data-kron></div>' : ''}
         <div data-attsec>
           <div class="h2"><span>${past ? 'Zúčastnili se' : 'Kdo jde'}</span><span style="display:flex;align-items:center;gap:10px"><span class="sub" data-attcount></span>${past && isAdmin() ? '<button class="link" data-attedit>Upravit</button>' : ''}</span></div>
           <div data-att>${spinner()}</div>
@@ -117,7 +117,7 @@ function mountDetail(host, ev, live) {
     const ca = cachedAlbum(ev);
     if (ca !== undefined) { album = ca; drawAlbum(); }
     fillHistory(host.querySelector('[data-hist]'), ev, live);   // minulé ročníky
-    if (past && live) fillKronika(host.querySelector('[data-kron]'), ev);   // kronika proběhlé akce
+    if (past && live && isAdmin()) fillKronika(host.querySelector('[data-kron]'), ev);   // kronika proběhlé akce
     const cc = cachedCover(ev.id);
     if (cc) drawCover(cc);
     if (live) loadCover(ev.id).then((img) => drawCover(img));
