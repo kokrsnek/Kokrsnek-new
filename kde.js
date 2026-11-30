@@ -11,7 +11,7 @@ import { db, collection, collectionGroup, doc, query, where, orderBy, limit, onS
 import { shrinkPhoto, events, watchEvents, toggleEventCheckin, setAttendance, cachedAttendance, loadAttendance, isLive } from './store.js';
 import { loadLeaflet, geocode } from './map.js';
 import { placeCoords, KNOWN_PLACES } from './util.js';
-import { mayorOf, mayorBlock, MAYOR_TITLES } from './starosta.js';
+import { mayorOf, mayorBlock, mayorTrophy, MAYOR_TITLES } from './starosta.js';
 import { pullSearch } from './pullsearch.js';
 import { PARTY_NAMES, gx } from './config.js';
 
@@ -646,7 +646,8 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
           <span class="plc-b"><b>${esc(g.name)}</b><small>${meta}</small><span class="plc-p">${ppl}</span></span>
         </button>
         ${op && g.lat != null ? `<a class="plc-go" href="${esc(gplace(g))}" target="_blank" rel="noopener" aria-label="Otevřít v mapách">${icon('pin', 26)}</a>` : ''}
-        ${op ? `<div class="pl-d">${kk ? mayorBlock(kk, esc, true) : ''}
+        ${op && kk ? mayorTrophy(kk, esc) : ''}
+        ${op ? `<div class="pl-d">
           ${(() => { const its = g.items.slice(0, 20), anyPh = its.some((d) => d.photo); return its.map((d) => `<div class="pl-r"><span class="pl-av" data-profile="${esc(d.user || '')}">${avatar(d.user || '?', 26)}</span><span class="pl-nm"><b data-profile="${esc(d.user || '')}">${esc(d.user || '?')}</b>${d.note ? `<small>„${esc(d.note)}“</small>` : ''}</span>${anyPh ? (d.photo ? `<img class="pl-ph" src="${esc(d.photo)}" alt="" loading="lazy">` : '<span class="pl-ph"></span>') : ''}<small class="pl-dt">${esc(when(d.at))}</small></div>`).join(''); })()}
           ${g.items.length > 20 ? `<div class="sub">…a ${g.items.length - 20} starších</div>` : ''}</div>` : ''}
       </div>`;

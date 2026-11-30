@@ -41,3 +41,25 @@ export function mayorBlock(key, esc, full = false) {
     ${rank.length > 1 ? `<div class="my-r">${rank.map((r, i) => `<span>${i + 1}. ${esc(r.name)} <small>${r.n}</small></span>`).join('')}</div>` : ''}
     ${hist.length ? `<div class="my-hist">${hist.map((h) => `<div>${esc(h.name)} · ${dw(reignDays(h.from, h.to))}${h.by ? ` <small>(převrat: ${esc(h.by)})</small>` : ''}</div>`).join('')}</div>` : ''}</div>`;
 }
+
+// Trofej náčelníka pro otevřenou kartu v Místech: dřevěný plátek s letokruhy přes spodní okraj fotky.
+export function mayorTrophy(key, esc) {
+  const m = data[key];
+  const title = (m && m.title) || MAYOR_TITLES[key] || '';
+  const name = m && m.mayor ? m.mayor : 'volno';
+  const id = 'tr' + key;
+  const arc = (i, r, sweep) => `<path id="${i}" d="M${70 - r} 70 a${r} ${r} 0 1 ${sweep} ${2 * r} 0" fill="none"/>`;
+  const tp = (i, t, size, ls) => `<text font-weight="800" font-size="${size}" fill="#4a2c12" letter-spacing="${ls}"><textPath href="#${i}" startOffset="50%" text-anchor="middle">${esc(t)}</textPath></text>`;
+  const rings = [20, 30, 40, 50].map((r) => `<circle cx="70" cy="70" r="${r}" fill="none" stroke="#b07a42" stroke-width="1" opacity=".55"/>`).join('');
+  const fs = name.length > 9 ? 12 : 15;
+  const svg = `<svg class="trsvg" viewBox="0 0 140 140" width="150" height="150" role="img" aria-label="${esc(title)}: ${esc(name)}"><circle cx="70" cy="70" r="64" fill="#6b4320"/><circle cx="70" cy="70" r="57" fill="#e2b77c"/>${rings}
+    <defs>${arc(id + 'a', 46, 1)}${arc(id + 'b', 47, 0)}</defs>${tp(id + 'a', title.toUpperCase(), title.length > 14 ? 9 : 11, title.length > 14 ? 1 : 2)}${tp(id + 'b', 'tak život chode', 8, 1)}
+    <rect x="32" y="58" width="76" height="26" rx="6" fill="#4a2c12" opacity=".9"/><text x="70" y="76.5" font-weight="900" font-size="${fs}" text-anchor="middle" fill="#ffe9c7">🪶 ${esc(name)}</text></svg>`;
+  if (!m || !m.mayor) return `<div class="trophy">${svg}<div class="trdesc"><b>${esc(title)}</b><span>Titul je volný – stačí sem pár dní zajít.</span></div></div>`;
+  const rank = (m.ranking || []).slice(0, 5);
+  const hist = (m.history || []).slice().reverse().slice(0, 4);
+  return `<div class="trophy">${svg}<div class="trdesc"><b>${esc(title)}: ${esc(m.mayor)}</b>
+    <span>vládne ${dw(reignDays(m.since))} · ${dw((m.counts || {})[m.mayor] || 0)} za posledních 60</span>
+    ${rank.length > 1 ? `<em>${rank.map((r, i) => `${i + 1}. ${esc(r.name)} <small>${r.n}</small>`).join(' · ')}</em>` : ''}
+    ${hist.length ? `<i>${hist.map((h) => `${esc(h.name)} ${dw(reignDays(h.from, h.to))}${h.by ? ` (převrat: ${esc(h.by)})` : ''}`).join(' · ')}</i>` : ''}</div></div>`;
+}
