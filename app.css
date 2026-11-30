@@ -1358,3 +1358,9 @@ a.osobr{color:var(--accent-text)}
 .row .av .gico{--gico-bg:var(--surface);color:var(--accent)}
 .ibtn .gico{--gico-bg:var(--card)}
 .sdday-t{display:flex;align-items:center;gap:4px}.sdday-t .gico{flex:0 0 auto}
+
+/* Místa: kulaté tlačítko mapy v pravém dolním rohu fotky otevřené karty */
+.plgrid .pl.open{position:relative}
+.plc-go{position:absolute;right:12px;top:118px;z-index:2;width:50px;height:50px;border-radius:50%;background:var(--card,#fff);color:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.3);animation:swWave 2.4s ease-in-out infinite}
+.plc-go:active{scale:.9}
+@media (prefers-reduced-motion:reduce){.plc-go{animation:none}}

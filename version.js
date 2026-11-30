@@ -3,6 +3,13 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.63',
+    date: '30. 11. 2026',
+    items: [
+      'Místa: místo odkazu „Otevřít v Google Mapách“ je v pravém dolním rohu fotky otevřené karty pulzující kolečko se špendlíkem – klepnutím otevřeš místo v mapách.'
+    ]
+  },
+  {
     version: '2.62',
     date: '29. 11. 2026',
     items: [
