@@ -1569,3 +1569,18 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .pkbub small{position:absolute;bottom:7px;left:0;right:0;text-align:center;font-size:11px;font-weight:800;line-height:1}
 @keyframes pkcd{to{stroke-dashoffset:144.5}}
 @keyframes pkpulse{0%{box-shadow:0 6px 16px rgba(20,90,50,.4),0 0 0 0 rgba(46,139,87,.55)}100%{box-shadow:0 6px 16px rgba(20,90,50,.4),0 0 0 16px rgba(46,139,87,0)}}
+/* Členové: verze aplikace a historie přístupů (jen správce) */
+.memver{font-size:12px;margin-top:2px}
+.memver b,.memvis b,.memhist b{font-weight:800}
+.memver b.ok,.memvis b.ok,.memhist b.ok{color:#2e8b57}
+.memver b.old,.memvis b.old,.memhist b.old{color:var(--coral-text,#c2410c)}
+.memvis{font-size:13px;color:var(--muted);margin:10px 0 0}
+.memhist{margin:10px 0 0;border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--card)}
+.memhist summary{font-weight:700;cursor:pointer}
+.memhist [data-histlist]{max-height:260px;overflow-y:auto;margin-top:6px}
+.memhist .hrow{display:grid;grid-template-columns:auto auto 1fr;gap:8px;align-items:baseline;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}
+.memhist .hrow small{color:var(--muted);text-align:right}
+.memname{display:flex;align-items:center;gap:12px;margin:6px 0 4px}
+.memname .chip{pointer-events:none}
+.namegrid[hidden]{display:none}
+.memname .chip{display:inline-flex;flex-direction:row;align-items:center;gap:8px}

@@ -3,7 +3,7 @@ import { esc, icon, fmtStamp, cake } from './util.js';
 import { tabbar, avatar, toast, choose, confirmDanger, spinner, avatarImage } from './ui.js';
 import { session, isAdmin, logout, watchMembers, approveMember, setRole, removeMember, changeMyName } from './auth.js';
 import { importCalendar, events, watchEvents, setMyAvatar } from './store.js';
-import { TEST_MODE, PARTY_NAMES, LIVE, nameLabel } from './config.js';
+import { TEST_MODE, PARTY_NAMES, LIVE, nameLabel, gx } from './config.js';
 import { db, doc, updateDoc, callFunction } from './firebase.js';
 import { demoBadges } from './badges.js';
 import { weatherDiag, recheckWeather, demoWeather } from './weather.js';
@@ -11,6 +11,7 @@ import { CHANGELOG, VERSION } from './version.js';
 import { showIntro } from './intro.js';
 import { personOf, savePersonFor, renamePerson, others, saveOther, deleteOther } from './lide.js';
 import { maybeOfferCheckin } from './kde.js';
+import { watchVisits, visitLog, visitText, lastSeenText } from './presence.js';
 import { testLabHtml, bindTestLab } from './testlab.js';
 import { isPushOn, pushToggle } from './pushui.js';
 import { THEMES, currentTheme, applyTheme, preloadAllFonts, currentMode, setMode, MODES } from './theme.js';
@@ -209,7 +210,8 @@ export function render(root) {
     const line = (m, btns, edit) => `<div class="row${edit ? ' memedit' : ''}"${edit ? ` data-edit="${esc(m.id)}" role="button" tabindex="0"` : ' style="cursor:default"'}>
         <span${edit ? '' : ` data-profile="${esc(m.name)}"`}>${avatar(m.name)}</span>
         <div style="min-width:0;flex:1"><div class="t"><span${edit ? '' : ` data-profile="${esc(m.name)}"`}>${esc(m.name)}</span>${m.role === 'admin' ? ' <span class="pill go" style="height:20px;font-size:11px">správce</span>' : ''}</div>
-          <div class="s" style="overflow:hidden;text-overflow:ellipsis">${esc(m.email || '')}${m.createdAt ? ' · ' + esc(fmtStamp(m.createdAt)) : ''}</div></div>
+          <div class="s" style="overflow:hidden;text-overflow:ellipsis">${esc(m.email || '')}${m.createdAt ? ' · ' + esc(fmtStamp(m.createdAt)) : ''}</div>
+          ${admin && m.status === 'approved' ? `<div class="s memver">${visits[m.id] ? `<b class="${visits[m.id].ver === VERSION ? 'ok' : 'old'}">v${esc(visits[m.id].ver)}</b> · ${esc(visitText(visits[m.id]))}` : `<b class="old">verze ?</b> · zatím ${gx(m.name, 'neotevřel', 'neotevřela')} aktuální verzi`}</div>` : ''}</div>
         ${btns}
       </div>`;
     let html = '';
@@ -267,11 +269,13 @@ export function render(root) {
       b.onclick = async () => { if (await confirmDanger('Zamítnout žádost?', 'Člověk se může přihlásit znovu a požádat znovu.', 'Zamítnout')) removeMember(b.dataset.rm).catch(() => toast('Nepovedlo se.')); };
     });
     memEl.querySelectorAll('[data-edit]').forEach((r) => {
-      r.onclick = () => memberSheet(members.find((x) => x.id === r.dataset.edit), approved);
+      r.onclick = () => memberSheet(members.find((x) => x.id === r.dataset.edit), approved, visits[r.dataset.edit]);
       r.onkeydown = (e) => { if (e.key === 'Enter') r.click(); };
     });
   }
   unsubs.push(watchMembers((list) => { members = list; drawMembers(); }));
+  let visits = {};
+  if (admin) unsubs.push(watchVisits((v) => { visits = v; if (members) drawMembers(); }));
 
   // Lidé bez aplikace (jen správce)
   const othEl = root.querySelector('[data-others]');
@@ -299,7 +303,7 @@ export function render(root) {
 }
 
 // Úprava člena (jen správce): jméno, role, profil, odebrání.
-function memberSheet(m, approved) {
+function memberSheet(m, approved, visit) {
   if (!m) return;
   const self = m.id === session.user.uid;
   const lc = (n) => String(n || '').trim().toLocaleLowerCase('cs');
@@ -314,8 +318,11 @@ function memberSheet(m, approved) {
   bd.innerHTML = `<div class="sheet memsheet" role="dialog" aria-modal="true" aria-label="Upravit člena"><div class="grab"></div>
     <div class="memhead">${avatar(m.name, 56)}<div style="min-width:0"><h3 data-nm>${esc(m.name)}</h3>
       <div class="sub" style="overflow-wrap:anywhere">${esc(m.email || '')}${m.createdAt ? ' · v partě od ' + esc(fmtStamp(m.createdAt)) : ''}</div></div></div>
+    ${visit ? `<div class="memvis"><b class="${visit.ver === VERSION ? 'ok' : 'old'}">v${esc(visit.ver)}</b> · ${esc(visitText(visit))} · ${esc(lastSeenText(visit.at).replace('naposledy aktivní', gx(m.name, 'naposledy otevřel', 'naposledy otevřela')))}</div>` : ''}
+    <details class="memhist" data-hist><summary>Historie přístupů</summary><div data-histlist><div class="sub">Načítám…</div></div></details>
     <div class="memlbl">Jméno v partě</div>
-    <div class="namegrid">${names.map((n) => `<button class="chip${n === name ? ' on' : ''}" data-n="${esc(n)}">${avatar(n, 24)}${esc(nameLabel(n))}</button>`).join('')}</div>
+    ${m.status === 'approved' ? `<div class="memname"><span class="chip on">${avatar(name, 24)}<span data-curname>${esc(nameLabel(name))}</span></span><button class="link" data-showg>Změnit jméno</button></div>` : ''}
+    <div class="namegrid" data-ngrid${m.status === 'approved' ? ' hidden' : ''}>${names.map((n) => `<button class="chip${n === name ? ' on' : ''}" data-n="${esc(n)}">${avatar(n, 24)}${esc(nameLabel(n))}</button>`).join('')}</div>
     <div class="memnote" data-warn hidden>⚠ Docházka, chaty a odznaky se vedou pod jménem. Po změně uvidí historii jména <b data-to></b>.</div>
     <div class="memlbl">Narozeniny a svátek</div>
     <div class="membd">
@@ -344,7 +351,8 @@ function memberSheet(m, approved) {
   bd.addEventListener('change', sync);
   bd.addEventListener('click', async (e) => {
     const n = e.target.closest('[data-n]'), r = e.target.closest('[data-r]');
-    if (n) { name = n.dataset.n; bd.querySelectorAll('[data-n]').forEach((c) => c.classList.toggle('on', c === n)); sync(); return; }
+    if (e.target.closest('[data-showg]')) { const gr = bd.querySelector('[data-ngrid]'); gr.hidden = !gr.hidden; e.target.closest('[data-showg]').textContent = gr.hidden ? 'Změnit jméno' : 'Skrýt jména'; return; }
+    if (n) { name = n.dataset.n; bd.querySelectorAll('[data-n]').forEach((c) => c.classList.toggle('on', c === n)); const cn = bd.querySelector('[data-curname]'); if (cn) cn.textContent = nameLabel(name); sync(); return; }
     if (r && !self) { role = r.dataset.r; bd.querySelectorAll('[data-r]').forEach((c) => c.classList.toggle('on', c === r)); sync(); return; }
     if (e.target.closest('[data-save]')) {
       const upd = {};
@@ -368,6 +376,21 @@ function memberSheet(m, approved) {
       return;
     }
     if (e.target === bd || e.target.closest('[data-x]')) close();
+  });
+  // Historie přístupů: načte se až po rozbalení.
+  const hist = bd.querySelector('[data-hist]');
+  let histLoaded = false;
+  hist.addEventListener('toggle', async () => {
+    if (!hist.open || histLoaded) return;
+    histLoaded = true;
+    const box = bd.querySelector('[data-histlist]');
+    try {
+      const list = await visitLog(m.id);
+      const D = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
+      const f = (iso) => { const d = new Date(iso); return `${D[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}. ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+      box.innerHTML = list.length ? list.map((v) => `<div class="hrow"><span>${f(v.at)}</span><b class="${v.ver === VERSION ? 'ok' : 'old'}">v${esc(v.ver)}</b><small>${esc(visitText(v))}</small></div>`).join('')
+        : '<div class="sub">Zatím žádný záznam. Zapisuje se při každém otevření aplikace (od 30. 11. večer).</div>';
+    } catch (err) { box.innerHTML = '<div class="sub">Historii se nepodařilo načíst.</div>'; }
   });
   document.body.appendChild(bd);
 }
