@@ -10,6 +10,7 @@ import { db, collection, doc, onSnapshot, updateDoc, setDoc } from './firebase.j
 import { esc, icon } from './util.js';
 import { avatar, toast, spinner } from './ui.js';
 import { myName } from './auth.js';
+import { gx } from './config.js';
 
 export const LEVELS = { l: { name: 'Lehké', clues: 40 }, m: { name: 'Střední', clues: 32 }, h: { name: 'Těžké', clues: 26 } };
 const PENALTY = 30000;
@@ -226,7 +227,7 @@ export function renderSudoku(root, { mode, id = null }) {
       const o = opp(), os = (game.st || {})[o] || {};
       let head;
       if (!game.finished) head = `Hotovo! Čeká se, až ${esc(o)} dořeší.`;
-      else head = !game.winner ? 'Remíza 🤝' : norm(game.winner) === norm(me) ? 'Vyhrál(a) jsi! 🏆' : `Vyhrál(a) ${esc(game.winner)}`;
+      else head = !game.winner ? 'Remíza 🤝' : norm(game.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi! 🏆` : `${gx(game.winner, 'Vyhrál', 'Vyhrála')} ${esc(game.winner)}`;
       if (game.finished) res += `<div class="sdres"><span>${esc(o)}</span><b>${fmtMs(os.total)}</b><small>${fmtMs(os.ms)}${os.wrong ? ` · ${chybyText(os.wrong)}` : ' · bez chyby'}</small></div>`;
       return `<div class="gend"><b>${head}</b><div class="sdress">${res}</div>${game.finished ? '<button class="btn primary block" data-again>Odveta</button>' : ''}</div>`;
     }
@@ -305,7 +306,7 @@ export function renderSudoku(root, { mode, id = null }) {
         pushUndo(); if (S.cells[sel] !== '0') setCell(sel, '0'); else notes[sel] = 0; persist(); draw(); return;
       }
       if (k === 'hint') {
-        if (S.hint) return toast('Nápovědu už jsi v téhle hře použil(a).');
+        if (S.hint) return toast(`Nápovědu už jsi v téhle hře ${gx(me, 'použil', 'použila')}.`);
         let i = editable(sel) && S.cells[sel] !== P.solution[sel] ? sel : -1;
         if (i < 0) { const free = []; for (let j = 0; j < 81; j++) if (S.cells[j] === '0') free.push(j); if (!free.length) return; i = free[Math.floor(Math.random() * free.length)]; }
         pushUndo(); S.hint = true; sel = i; setCell(i, P.solution[i]); afterMove(); return;

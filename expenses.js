@@ -6,6 +6,7 @@ import { db, doc, getDoc, getDocs, setDoc, collection } from './firebase.js';
 import { esc, DAYS_FULL, mono } from './util.js';
 import { toast } from './ui.js';
 import { isAdmin } from './auth.js';
+import { gx } from './config.js';
 
 const ACCOUNT = '1518140045/3030';
 const kc = (n) => (Math.round(Number(n) || 0)).toLocaleString('cs-CZ') + ' Kč';
@@ -80,7 +81,7 @@ export function editExpenses(ev, data, onChange) {
   const list = bd.querySelector('[data-list]');
   const draw = () => {
     list.innerHTML = [...items.map((it, i) => `<div><span>${esc(it.name)}</span><small>${esc(it.qty || '')}</small><b>${kc(it.price)}</b><button data-di="${i}" aria-label="Smazat">✕</button></div>`),
-      ...contribs.map((c, i) => `<div class="c"><span>přispěl(a) ${esc(c.name)}</span><small></small><b>${kc(c.amount)}</b><button data-dc="${i}" aria-label="Smazat">✕</button></div>`)].join('') || '<div class="sub">Zatím nic.</div>';
+      ...contribs.map((c, i) => `<div class="c"><span>${gx(c.name, 'přispěl', 'přispěla')} ${esc(c.name)}</span><small></small><b>${kc(c.amount)}</b><button data-dc="${i}" aria-label="Smazat">✕</button></div>`)].join('') || '<div class="sub">Zatím nic.</div>';
   };
   draw();
   list.addEventListener('click', (e) => {

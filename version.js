@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.76',
+    date: '30. 11. 2026',
+    items: ['Konec „(a)“ ve hrách: „Vyhrál jsi“ / „Vyhrála jsi“, „Vyhrál počítač“, „Vyhrála Dáša“ – podle toho, kdo vyhrál. Stejně v upozorněních, v sudoku a u příspěvků (přispěl / přispěla).']
+  },
+  {
     version: '2.75',
     date: '30. 11. 2026',
     items: ['Piškvorky: tah se potvrzuje. Klepnutím políčko jen vybereš (zvýrazní se i řádek a sloupec) a vedle něj naskočí zelená pulzující bublina s odpočtem. Klepnutím na ni tah potvrdíš hned, jinak se po 9 sekundách zapíše sám. Jiným klepnutím výběr přesuneš.']

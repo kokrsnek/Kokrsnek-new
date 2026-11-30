@@ -6,7 +6,7 @@ import { db, collection, doc, query, where, onSnapshot, addDoc, updateDoc, getDo
 import { esc, icon } from './util.js';
 import { avatar, toast, spinner, confirmDanger } from './ui.js';
 import { myName } from './auth.js';
-import { PARTY_NAMES, nameLabel } from './config.js';
+import { PARTY_NAMES, nameLabel, gx } from './config.js';
 import { CUSTOM } from './emoji-data.js';
 import { LEVELS, newRaceState, newSolo, sdLoad, sdSave, fmtMs, filledCount, todayKey } from './sudoku.js';
 
@@ -278,7 +278,7 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
   }
   function endBox() {
     if (!g.finished) return '';
-    const t = !g.winner ? 'Remíza 🤝' : norm(g.winner) === norm(me) ? 'Vyhrál(a) jsi! 🏆' : `Vyhrál(a) ${esc(g.winner)}`;
+    const t = !g.winner ? 'Remíza 🤝' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi! 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(g.winner)}`;
     return `<div class="gend"><b>${t}</b><button class="btn primary block" data-again>${isAi ? 'Hrát znovu' : 'Odveta'}</button></div>`;
   }
   function players(extra = '') {
@@ -539,7 +539,7 @@ export function gameCardHtml(game, g, me) {
   let line = 'Hra se načítá…', title = `${GAME_ICONS[type] || '🎮'} ${name}`, btn = 'Otevřít hru';
   if (g) {
     const o = other(g, me);
-    if (g.finished) { title += ' – konec'; line = !g.winner ? 'Remíza' : norm(g.winner) === norm(me) ? 'Vyhrál(a) jsi 🏆' : `Vyhrál(a) ${esc(g.winner)}`; }
+    if (g.finished) { title += ' – konec'; line = !g.winner ? 'Remíza' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(g.winner)}`; }
     else if (type === 'ld' && g.phase === 'place') { title += ' – výzva'; line = (g.fleets || {})[me] ? `Čeká se, až ${esc(o)} rozmístí lodě` : 'Rozmísti flotilu a hra začne'; if (!(g.fleets || {})[me]) btn = 'Přijmout výzvu'; }
     else {
       if (g.moves) title += type === 'px' ? ` · ${(g.scores || {})[g.players[0]] || 0} : ${(g.scores || {})[g.players[1]] || 0}` : ` · tah ${g.moves}`;
@@ -551,7 +551,7 @@ export function gameCardHtml(game, g, me) {
     title = `🔢 Sudoku${g && g.level && LEVELS[g.level] ? ' · ' + LEVELS[g.level].name.toLowerCase() : ''}`; btn = 'Hrát';
     if (g) {
       const o = other(g, me), ms = (g.st || {})[me] || {};
-      if (g.finished) { title += ' – konec'; line = !g.winner ? 'Remíza' : norm(g.winner) === norm(me) ? 'Vyhrál(a) jsi 🏆' : `Vyhrál(a) ${esc(g.winner)}`; btn = 'Výsledky'; }
+      if (g.finished) { title += ' – konec'; line = !g.winner ? 'Remíza' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(g.winner)}`; btn = 'Výsledky'; }
       else if (ms.done) { line = `Tvůj čas ${fmtMs(ms.total)} · čeká se na ${esc(o)}`; btn = 'Otevřít'; }
       else { title += ' – závod'; line = 'Stejné zadání, vyhraje rychlejší'; }
     }
