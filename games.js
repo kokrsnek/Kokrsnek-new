@@ -324,9 +324,23 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
     let bub = '';
     if (pkPick >= 0) {
       const cell = 100 / N_PK, el = Date.now() - pkAt, left = Math.max(0, Math.ceil((PK_WAIT - el) / 1000));
-      const right = pc < N_PK - 3, up = pr > 1;
-      const x = right ? `calc(${(pc + 1) * cell}% + 4px)` : `calc(${pc * cell}% - 56px)`;
-      const y = up ? `calc(${pr * cell}% - 40px)` : `calc(${(pr + 1) * cell}% + 4px)`;
+      // Kam bublinu: z 8 míst kolem políčka to, kde překryje nejmíň zahraných značek (a nevyleze z plochy).
+      const bw = (body.querySelector('.pkb') || {}).offsetWidth || Math.min(innerWidth - 40, 560);
+      const sz = 52 / (bw / N_PK), gap = 3 / (bw / N_PK);   // velikost bubliny a mezera v políčkách
+      const xs = [pc + 1 + gap, pc - sz - gap, pc + 0.5 - sz / 2], ys = [pr - sz - gap, pr + 1 + gap, pr + 0.5 - sz / 2];
+      let best = null;
+      ys.forEach((y0, yi) => xs.forEach((x0, xi) => {
+        if (xi === 2 && yi === 2) return;
+        let cost = (xi === 2 || yi === 2 ? 0.2 : 0) + (yi === 1 ? 0.1 : 0) + (xi === 1 ? 0.05 : 0);   // přednost: šikmo vpravo nahoru
+        if (x0 < -0.2 || y0 < -0.2 || x0 + sz > N_PK + 0.2 || y0 + sz > N_PK + 0.2) cost += 100;
+        for (let r = Math.floor(y0); r < Math.ceil(y0 + sz); r++) for (let c = Math.floor(x0); c < Math.ceil(x0 + sz); c++) {
+          if (r < 0 || c < 0 || r >= N_PK || c >= N_PK) continue;
+          const ov = Math.min(r + 1, y0 + sz) - Math.max(r, y0), oh = Math.min(c + 1, x0 + sz) - Math.max(c, x0);
+          if (ov > 0.25 && oh > 0.25 && g.board[r * N_PK + c] !== '.') cost += 10;
+        }
+        if (!best || cost < best.cost) best = { cost, x0, y0 };
+      }));
+      const x = `${best.x0 * cell}%`, y = `${best.y0 * cell}%`;
       bub = `<button class="pkbub" data-pkok style="left:${x};top:${y}" aria-label="Potvrdit tah"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" class="tr"/><circle cx="26" cy="26" r="23" class="cd" style="animation-duration:${PK_WAIT}ms;animation-delay:-${el}ms"/></svg><b>✓</b><small data-pkn>${left}</small></button>`;
     }
     body.innerHTML = `${players((p) => ' ' + mark(p))}<div class="pkw"><div class="pkb" style="grid-template-columns:repeat(${N_PK},1fr)">${cells}</div>${bub}</div>${cap}${endBox()}`;

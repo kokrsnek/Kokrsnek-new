@@ -5,7 +5,8 @@ export const CHANGELOG = [
   {
     version: '2.76',
     date: '30. 11. 2026',
-    items: ['Konec „(a)“ ve hrách: „Vyhrál jsi“ / „Vyhrála jsi“, „Vyhrál počítač“, „Vyhrála Dáša“ – podle toho, kdo vyhrál. Stejně v upozorněních, v sudoku a u příspěvků (přispěl / přispěla).']
+    items: ['Konec „(a)“ ve hrách: „Vyhrál jsi“ / „Vyhrála jsi“, „Vyhrál počítač“, „Vyhrála Dáša“ – podle toho, kdo vyhrál. Stejně v upozorněních, v sudoku a u příspěvků (přispěl / přispěla).',
+      'Piškvorky: potvrzovací bublina si sedne vedle vybraného políčka tam, kde nezakryje zahrané značky.']
   },
   {
     version: '2.75',
