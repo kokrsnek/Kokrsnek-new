@@ -5,7 +5,7 @@
 const TABS = ['/akce', '/kde', '/chat', '/fotky'];
 const tabOf = (p) => (p === '/akce' ? 0 : /^\/kde(\/mapa|\/mista)?$/.test(p) ? 1 : p === '/chat' ? 2 : p === '/fotky' ? 3 : -1);
 const isCal = (p) => /^\/kalendar/.test(p || '');
-let navStack = [], lastPath = null, lastMountAt = 0;
+let navStack = [], lastPath = null, lastMountAt = 0, edgeTouchAt = 0;
 const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function navKind(path) {
@@ -43,6 +43,8 @@ function paintBg(el) {
 export function navOut(root, path) {
   const kind = path ? navKind(path) : null;
   if (!kind || !root.firstChild || reduceMotion()) return null;
+  // Zpět gestem od okraje: obrazovku už odsunul prst (iOS), naše animace by ji přehrála podruhé.
+  if (kind.k === 'pop' && Date.now() - edgeTouchAt < 1500) return null;
   const r = root.getBoundingClientRect();
   const old = document.createElement('div');
   old.className = 'navold';
@@ -126,10 +128,10 @@ function animateNav(root, kind, old, oldCal) {
 export const EDGE = 32;   // šířka pásu u levého okraje pro gesto zpět (px)
 (() => {
   let x0 = 0, y0 = 0, on = false, h0 = '';
-  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; on = t.clientX < EDGE && navStack.length > 1 && e.touches.length === 1; x0 = t.clientX; y0 = t.clientY; h0 = location.hash; }, { passive: true });
-  document.addEventListener('touchcancel', () => { on = false; }, { passive: true });
+  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; if (t.clientX < EDGE) edgeTouchAt = Date.now(); on = t.clientX < EDGE && navStack.length > 1 && e.touches.length === 1; x0 = t.clientX; y0 = t.clientY; h0 = location.hash; }, { passive: true });
+  document.addEventListener('touchcancel', () => { if (on) edgeTouchAt = Date.now(); on = false; }, { passive: true });
   document.addEventListener('touchend', (e) => {
-    if (!on) return; on = false;
+    if (!on) return; on = false; edgeTouchAt = Date.now();
     const t = e.changedTouches[0];
     if (!(t.clientX - x0 > 70 && Math.abs(t.clientY - y0) < 60)) return;
     if (location.hash !== h0) return;
