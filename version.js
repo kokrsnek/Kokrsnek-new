@@ -3,6 +3,15 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.00',
+    date: '1. 12. 2026',
+    items: [
+      'Nový KoKrŠNeK je tady! Od 1. prosince je to jediná aplikace party – na adrese kokrsnek.cz i pod původní ikonou na ploše.',
+      'Akce se zakládají jen tady (už ne v Google Kalendáři). Docházka, komentáře, věci, chat, check-iny i fotky zůstávají.',
+      'Nezapomeň si zapnout notifikace (Parta → Notifikace v tomhle telefonu), ať ti nic neuteče.'
+    ]
+  },
+  {
     version: '2.76',
     date: '30. 11. 2026',
     items: ['Konec „(a)“ ve hrách: „Vyhrál jsi“ / „Vyhrála jsi“, „Vyhrál počítač“, „Vyhrála Dáša“ – podle toho, kdo vyhrál. Stejně v upozorněních, v sudoku a u příspěvků (přispěl / přispěla).',
