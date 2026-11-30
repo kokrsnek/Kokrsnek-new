@@ -10,6 +10,7 @@ import { applyTheme, currentTheme } from './theme.js';
 // Uložený vzhled hned po startu (pojistka k úvodnímu skriptu v index.html).
 applyTheme(currentTheme().id, false);
 import * as akce from './akce.js';
+import * as kronika from './kronika.js';
 import * as kalendar from './kalendar.js';
 import * as detail from './detail.js';
 import * as editor from './editor.js';
@@ -84,6 +85,7 @@ const ROUTES = [
   [/^\/akce\/?$/, () => akce.render(root, { tab: 'nadchazejici' })],
   [/^\/akce\/probehle$/, () => { location.replace('#/akce'); }],
   [/^\/kalendar(?:\/(\d{4})-(\d{1,2}))?$/, (m) => kalendar.render(root, { year: m[1] ? +m[1] : null, month: m[2] ? +m[2] - 1 : null })],
+  [/^\/kronika\/(\d{4})$/, (m) => kronika.renderYear(root, { year: m[1] })],
   [/^\/akce\/([^/]+)$/, (m) => detail.render(root, { id: decodeURIComponent(m[1]) })],
   [/^\/nova$/, () => editor.render(root, { id: null })],
   [/^\/upravit\/([^/]+)$/, (m) => editor.render(root, { id: decodeURIComponent(m[1]) })],

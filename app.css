@@ -1188,7 +1188,7 @@ html[data-bkde] .tabbar a[href="#/kde"]::after,html[data-bakce] .tabbar a[href="
 
 /* 2.33 — kronika akce */
 .kron{margin:14px 0 4px;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
-.kron-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-family:var(--display);font-weight:800;font-size:17px}
+.kron-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--display);font-weight:800;font-size:17px}
 .kron-h small{font-family:inherit;font-weight:600;font-size:12.5px;color:var(--muted)}
 .kron-r{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13.5px;color:var(--ink2,var(--ink))}
 .kron-r .faces .face{width:24px;height:24px;font-size:10px}
@@ -1379,3 +1379,43 @@ a.osobr{color:var(--accent-text)}
 .kron-r .mono{color:var(--muted)}
 .sheet .mono{--mono-bg:var(--bg)}
 .kron-h span{display:flex;align-items:center;gap:6px}
+
+/* Kronika 2: check-iny, přinesli, komentáře, akce, roční kronika */
+.kron-s{display:flex;align-items:center;gap:6px;margin-top:12px;font-weight:800;font-size:14px}
+.kron-s small{color:var(--muted);font-weight:600}
+.kron-s svg{color:var(--accent)}
+.kron-ci{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.kron-ci>span{display:flex;align-items:center;gap:8px;font-size:13.5px;min-width:0}
+.kron-ci small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kron-ph{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.kron-ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+.kron-br{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:13.5px}
+.kron-br span{color:var(--muted)} .kron-br b{color:var(--ink);font-weight:700}
+.kron-pl{font-size:13px;color:var(--muted);margin-top:2px}
+.kron-acts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.kron-acts .pill{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font:inherit;font-weight:700;font-size:13px;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--accent-text,var(--accent));cursor:pointer}
+.kyears{display:flex;gap:8px;padding:0 20px 6px}
+.kyears .pill{text-decoration:none;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-weight:700}
+.kyears .pill.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.kyev{display:block;text-decoration:none;color:inherit}
+/* Tisk / PDF kroniky */
+.kprint{display:none}
+.kp-wait{position:fixed;inset:auto 0 40% 0;text-align:center;font-weight:800}
+body:has(.kprint .kp-wait) .kprint{display:block}
+@media print{
+  @page{size:A4;margin:14mm}
+  body.printing>*:not(.kprint){display:none!important}
+  body.printing{background:#fff!important}
+  body.printing .kprint{display:block!important;color:#111;font-family:inherit}
+  .kp-head{text-align:center;margin-bottom:8mm;border-bottom:2px solid #0b5c73;padding-bottom:4mm}
+  .kp-logo{font-weight:900;color:#0b5c73;letter-spacing:.06em}
+  .kp-head h1{font-size:24pt;margin:2mm 0}
+  .kp-sub{font-size:10pt;color:#555}
+  .kprint .kron{break-inside:avoid;border:1px solid #ccd;border-radius:4mm;padding:4mm;margin:0 0 5mm;background:#fff;box-shadow:none}
+  .kprint .kron-h{font-size:14pt}
+  .kprint .mono,.kprint svg{color:#0b5c73}
+  .kprint .kron-ph{grid-template-columns:repeat(6,1fr)}
+  .kprint .kron-ci{display:grid;grid-template-columns:1fr 1fr}
+  .kp-av{width:6mm;height:6mm;border-radius:50%;background:#0b5c73;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:8pt;font-weight:800}
+  .kprint .kron-q{border-left:2px solid #0b5c73;padding-left:3mm;margin-top:2mm}
+}

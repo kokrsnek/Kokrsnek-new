@@ -3,6 +3,15 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '2.67',
+    date: '30. 11. 2026',
+    items: [
+      'Kronika akce: nově i check-iny (kdo kdy dorazil, fotky), co kdo přinesl a nejlepší komentáře.',
+      'Kronika roku: všechny proběhlé akce roku za sebou (odkaz „Kronika roku ›“ pod kronikou akce), přepínání let.',
+      'Kroniku akce i celého roku jde uložit jako PDF – tlačítko „Uložit jako PDF“ otevře tisk, kde zvolíš uložení do souborů.'
+    ]
+  },
+  {
     version: '2.66',
     date: '30. 11. 2026',
     items: [
