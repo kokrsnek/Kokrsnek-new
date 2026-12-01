@@ -12,6 +12,8 @@ import { setFotky } from './badges.js';
 import { pullSearch, nq } from './pullsearch.js';
 
 const SEEN = 'kokrsnek2AlbumsSeen';
+const BADGE = 'kokrsnek2AlbumsBadge';   // alba, která už jsi viděl v seznamu (pro odznak na záložce)
+const BASE = 'kokrsnek2AlbumsBase';     // jednorázové srovnání při přechodu na 3.x
 const PRIORITY = ['Rolf', 'Velkopáteční pochod', 'Pálení čarodějnic', 'Výroční oheň', 'Zakončení léta', 'Mikuláš u Hastrmana', 'Vánoční pochod', 'Silvestrovský výšlap'];
 
 export const groupTitle = (t) => { const s = String(t || '').replace(/^\d+\.\s*/, '').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -49,15 +51,29 @@ function seenSet() {
 function saveSeen(set) { try { localStorage.setItem(SEEN, JSON.stringify([...set])); } catch (e) { /* nic */ } }
 function newIds(list) {
   let seen = seenSet();
-  if (!seen) { seen = new Set(list.map((a) => a.ev.id)); saveSeen(seen); } // první spuštění: nic není nové
+  // první spuštění, nebo první spuštění verze 3: všechna dosavadní alba beru jako viděná
+  let base = null; try { base = localStorage.getItem(BASE); } catch (e) { /* nic */ }
+  if (!seen || base !== '3') {
+    seen = new Set([...(seen || []), ...list.map((a) => a.ev.id)]); saveSeen(seen);
+    try { localStorage.setItem(BASE, '3'); localStorage.setItem(BADGE, JSON.stringify([...seen])); } catch (e) { /* nic */ }
+  }
   return new Set(list.filter((a) => !seen.has(a.ev.id)).map((a) => a.ev.id));
+}
+// Odznak na záložce: nová alba, která jsi ještě nezahlédl v seznamu Fotek.
+function badgeIds(list) {
+  let b = null; try { b = new Set(JSON.parse(localStorage.getItem(BADGE) || '[]')); } catch (e) { b = new Set(); }
+  return [...newIds(list)].filter((id) => !b.has(id));
+}
+function clearBadge(list) {
+  try { localStorage.setItem(BADGE, JSON.stringify(list.map((a) => a.ev.id))); } catch (e) { /* nic */ }
+  refreshBadge();
 }
 function markSeen(id) { const s = seenSet() || new Set(); s.add(id); saveSeen(s); refreshBadge(); }
 
 // Počet nových alb na záložce Fotky (odznak).
 function refreshBadge() {
   if (!events.loaded || !oldAlbums) return;
-  const n = newIds(albumList()).size;
+  const n = badgeIds(albumList()).length;
   const el = document.documentElement;
   if (n) { el.dataset.newalbums = '1'; el.style.setProperty('--newalbums-n', `"${n}"`); }
   else { delete el.dataset.newalbums; el.style.removeProperty('--newalbums-n'); }
@@ -105,6 +121,7 @@ export function render(root, { group = null } = {}) {
     if (q) list = list.filter((a) => nq(`${a.ev.title} ${a.ev.place || ''} ${groupOf(a.ev)} ${a.ev.start.getFullYear()}`).includes(nq(q)));
     if (!events.loaded || !oldAlbums) { body.innerHTML = spinner(); return; }
     const nw = newIds(albumList());
+    clearBadge(albumList());   // otevřením Fotek odznak zmizí, štítky NOVÉ zůstanou do otevření alba
     refreshBadge();
     if (!list.length) { sub.textContent = ''; body.innerHTML = `<div class="empty">${q ? 'Žádné album neodpovídá hledání.' : 'Zatím žádná fotoalba.'}</div>`; return; }
     const n = list.length;
