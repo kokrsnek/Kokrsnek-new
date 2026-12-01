@@ -1586,3 +1586,12 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .memname .chip{display:inline-flex;flex-direction:row;align-items:center;gap:8px}
 .vbell{display:inline-flex;vertical-align:-3px;color:var(--ink);--mono-bg:var(--card)}
 .memvis .vbell,.memhist .vbell{--mono-bg:var(--bg)}
+/* QR kód ke sdílení (vždy černobílý, aby šel načíst v každém vzhledu) */
+.qrsheet{text-align:center}
+.qrsheet h3{margin:4px 0 12px}
+.qrbox{width:240px;max-width:72vw;margin:0 auto;padding:12px;background:#fff;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.qrbox svg{display:block;width:100%;height:auto}
+.qrurl{margin-top:12px;font-family:var(--display);font-weight:800;font-size:20px;color:var(--ink)}
+.qrsheet .sub{margin:6px 12px 14px;font-size:13px}
+.qrbtns{display:flex;gap:10px}
+.qrbtns .btn{flex:1}

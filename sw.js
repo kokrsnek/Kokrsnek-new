@@ -7,7 +7,7 @@ const SHELL = [
   'app.js', 'config.js', 'firebase.js', 'util.js', 'ui.js', 'namedays.js',
   'auth.js', 'store.js', 'attend.js', 'theme.js', 'version.js', 'plus.js', 'map.js', 'coverart.js',
   'login.js', 'akce.js', 'kalendar.js', 'detail.js',
-  'editor.js', 'parta.js', 'chat.js', 'fotky.js', 'kde.js', 'presence.js', 'weather.js', 'emoji.js', 'emoji-data.js', 'intro.js', 'push.js', 'pushui.js', 'voice.js', 'polls.js', 'expenses.js', 'games.js', 'sudoku.js', 'profil.js', 'nav.js', 'badges.js', 'pullsearch.js', 'history.js', 'testlab.js', 'birthdays.js', 'offline.js', 'odznaky.js', 'kronika.js', 'rok.js', 'osobni.js', 'lide.js', 'novinky.js', 'starosta.js', 'route.js', 'ikony.js', 'kronika-demo.js', 'fonts/caveat.woff', 'fonts/amatic.woff', 'people.js', 'celebrate.js', 'qr-platba.png',
+  'editor.js', 'parta.js', 'chat.js', 'fotky.js', 'kde.js', 'presence.js', 'weather.js', 'emoji.js', 'emoji-data.js', 'intro.js', 'push.js', 'pushui.js', 'voice.js', 'polls.js', 'expenses.js', 'games.js', 'sudoku.js', 'profil.js', 'nav.js', 'badges.js', 'pullsearch.js', 'history.js', 'testlab.js', 'birthdays.js', 'offline.js', 'odznaky.js', 'kronika.js', 'rok.js', 'osobni.js', 'lide.js', 'novinky.js', 'starosta.js', 'route.js', 'ikony.js', 'kronika-demo.js', 'qrshare.js', 'fonts/caveat.woff', 'fonts/amatic.woff', 'people.js', 'celebrate.js', 'qr-platba.png',
   'logo-badge.png', 'icon-192.png', 'icon-512.png', 'badge-96.png'
 ];
 

@@ -9,6 +9,7 @@ import { demoBadges } from './badges.js';
 import { weatherDiag, recheckWeather, demoWeather } from './weather.js';
 import { CHANGELOG, VERSION } from './version.js';
 import { showIntro } from './intro.js';
+import { shareSheet, qrIcon } from './qrshare.js';
 import { personOf, savePersonFor, renamePerson, others, saveOther, deleteOther } from './lide.js';
 import { maybeOfferCheckin } from './kde.js';
 import { watchVisits, visitLog, visitText, visitBell, lastSeenText } from './presence.js';
@@ -22,7 +23,7 @@ export function render(root) {
   let members = null;
 
   root.innerHTML = `<div class="screen">
-    <div class="top"><a class="ibtn" href="#/akce" aria-label="Zpět">${icon('back')}</a><div style="flex:1;min-width:0"><div class="h1">Parta</div><div class="sub">${admin ? 'Jsi správce' : 'Člen party'}</div></div></div>
+    <div class="top"><a class="ibtn" href="#/akce" aria-label="Zpět">${icon('back')}</a><div style="flex:1;min-width:0"><div class="h1">Parta</div><div class="sub">${admin ? 'Jsi správce' : 'Člen party'}</div></div><button class="ibtn" data-qr aria-label="QR kód aplikace">${qrIcon}</button></div>
     <div class="scroll">
       <div class="card" style="display:flex;align-items:center;gap:14px">
         <button class="avbtn" data-avatar aria-label="Profilová fotka">${avatar(me.name, 52)}<span class="avcam">${icon('photo', 13, 2.4)}</span></button><input type="file" accept="image/*" data-avfile hidden>
@@ -152,6 +153,7 @@ export function render(root) {
   };
 
   root.querySelector('[data-intro]').onclick = () => showIntro(true);
+  root.querySelector('[data-qr]').onclick = shareSheet;
   const wd = root.querySelector('[data-wxdiag]');
   if (wd) {
     const showDiag = () => {
