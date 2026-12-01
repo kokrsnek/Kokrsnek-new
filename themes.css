@@ -807,3 +807,53 @@ html[data-pending][data-theme="komiks"] .tabbar:not(:has(.plus.open))::after{con
 [data-theme="komiks"] .tabbar .plus:not(.open){animation:plusBreath 2.4s ease-in-out infinite}
 @keyframes plusBreath{0%,100%{scale:1}50%{scale:1.1}}
 @media (prefers-reduced-motion:reduce){[data-theme="komiks"] .tabbar .plus{animation:none}}
+
+/* ---------- Karta narozenin a svátků podle vzhledu ---------- */
+[data-theme] .bdcard .bdt b,[data-theme] .bdslim b{font-family:var(--display)}
+/* Chata: dřevěná cedulka, cihlová linka vlevo */
+[data-theme="chata"] .bdcard{border-radius:6px;border:1px solid var(--line);border-left:5px solid var(--coral);background:var(--card);box-shadow:0 1px 0 var(--line)}
+/* Festival: žlutá páska / vstupenka */
+[data-theme="festival"] .bdcard{--ink:#0D0D10;--muted:#4A4530;--line:rgba(13,13,16,.25);background:#F5D90A;color:#0D0D10;border:none;border-radius:14px;transform:rotate(-1deg);box-shadow:4px 4px 0 #FF5C8A}
+[data-theme="festival"] .bdcard .bdt b,[data-theme="festival"] .bdslim b{text-transform:uppercase;letter-spacing:-.01em}
+[data-theme="festival"] .bdcard .btn.primary{background:#0D0D10;color:#F5D90A;border-color:#0D0D10}
+/* Hlídka: bílá s tmavě modrým rámem a oranžovým štítkem */
+[data-theme="hlidka"] .bdcard{background:#fff;border:2px solid var(--accent);border-radius:12px;box-shadow:0 0 0 4px rgba(29,43,79,.10)}
+[data-theme="hlidka"] .bdcard .bdt b,[data-theme="hlidka"] .bdslim b{text-transform:uppercase;letter-spacing:.03em;color:var(--accent)}
+[data-theme="hlidka"] .bdslim span{color:var(--coral)}
+/* Táborák: žhavý přechod jako hlavní karta */
+[data-theme="taborak"] .bdcard{--ink:#fff;--muted:#FFE0CC;--line:rgba(255,255,255,.3);color:#fff;border:none;background:linear-gradient(160deg,#FF8A3D,#C2361B 80%);box-shadow:0 10px 26px rgba(255,106,42,.25)}
+[data-theme="taborak"] .bdcard.slim{background:linear-gradient(160deg,rgba(255,138,61,.35),rgba(194,54,27,.35));border:1px solid rgba(255,138,61,.45)}
+[data-theme="taborak"] .bdcard .btn.primary{background:#fff;color:#C2361B;border-color:#fff}
+/* Zápisník: modrý lísteček přilepený páskou */
+[data-theme="zapisnik"] .bdcard{position:relative;background:#CFE6FA;border:none;border-radius:2px;transform:rotate(-1.2deg);box-shadow:0 4px 10px rgba(0,0,0,.10);margin-top:10px}
+[data-theme="zapisnik"] .bdcard::before{content:'';position:absolute;top:-10px;left:50%;width:70px;height:20px;margin-left:-35px;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.06);transform:rotate(-3deg)}
+[data-theme="zapisnik"] .bdcard .bdt b,[data-theme="zapisnik"] .bdslim b,[data-theme="zapisnik"] .bdslim{font-family:var(--display);color:#2E4A8C}
+[data-theme="zapisnik"] .bdslim span{color:#B5562E}
+/* Značení: bílá tabulka s černým rámem a červeným pruhem KČT */
+[data-theme="znaceni"] .bdcard{background:#fff;border:2.5px solid #141414;border-radius:0;box-shadow:none;position:relative;padding-left:26px}
+[data-theme="znaceni"] .bdcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:14px;background:linear-gradient(90deg,#fff 0 4px,#D2232A 4px 10px,#fff 10px)}
+[data-theme="znaceni"] .bdcard .bdt b,[data-theme="znaceni"] .bdslim b{text-transform:uppercase;letter-spacing:.04em}
+/* Neon: sklo se září */
+[data-theme="neon"] .bdcard{--muted:#D3CCFF;background:linear-gradient(160deg,rgba(124,92,255,.35),rgba(14,18,64,.6));border:1px solid rgba(34,211,238,.55);box-shadow:0 0 18px rgba(34,211,238,.28),inset 0 0 12px rgba(124,92,255,.25)}
+[data-theme="neon"] .bdcard .bdt b,[data-theme="neon"] .bdslim b{color:#A5F0FC;text-shadow:0 0 8px rgba(34,211,238,.6)}
+/* Komiks: bublina s tlustým rámem a stínem */
+[data-theme="komiks"] .bdcard{background:#fff;border:3px solid #111;border-radius:16px;box-shadow:5px 5px 0 #111;transform:rotate(-.6deg)}
+[data-theme="komiks"] .bdcard.today:not(.slim){background:#FFD400}
+[data-theme="komiks"] .bdcard .bdt b,[data-theme="komiks"] .bdslim b{text-transform:uppercase}
+/* Vodáci: tmavě tyrkysová vlna jako hlavní karta */
+[data-theme="vodaci"] .bdcard{--ink:#fff;--muted:#B8E2EC;--line:rgba(255,255,255,.25);color:#fff;border:none;border-radius:22px;background:linear-gradient(170deg,#1A8FB0,#0B5C73 75%)}
+[data-theme="vodaci"] .bdcard .bdt b,[data-theme="vodaci"] .bdslim span{color:#FFD35A}
+[data-theme="vodaci"] .bdslim b{color:#fff}
+[data-theme="vodaci"] .bdcard .btn.primary{background:#FFD35A;color:#0B5C73;border-color:#FFD35A}
+/* Hardware: černá deska s měděným rámečkem a zelenou LED */
+[data-theme="hardware"] .bdcard{--ink:#EDEBDC;--muted:#A9A796;position:relative;background:linear-gradient(160deg,#25282b,#17191B);color:#EDEBDC;border:1px solid rgba(201,138,58,.6);border-radius:6px;box-shadow:0 4px 0 #062c1c;padding-right:26px}
+[data-theme="hardware"] .bdcard::after{content:'';position:absolute;right:10px;top:12px;width:8px;height:8px;border-radius:50%;background:#39FF6A;box-shadow:0 0 8px #39FF6A}
+[data-theme="hardware"] .bdcard .bdt b,[data-theme="hardware"] .bdslim b{color:#39FF6A;font-family:ui-monospace,monospace}
+/* Western: pergamen s dvojitým rámem */
+[data-theme="western"] .bdcard{background:#F6E7C4;border:3px solid #5A2E12;outline:2px solid #5A2E12;outline-offset:3px;border-radius:2px;margin:6px 4px 16px;box-shadow:0 6px 14px rgba(90,46,18,.25)}
+[data-theme="western"] .bdcard .bdt b,[data-theme="western"] .bdslim b{font-family:'Rye','Archivo Black',serif;font-weight:400;color:#9C2A12}
+[data-theme="taborak"] .bdcard .bdw{color:#fff;text-decoration:underline}
+[data-theme="vodaci"] .bdcard .bdw{color:#FFD35A}
+[data-theme="festival"] .bdcard .bdw{color:#0D0D10;text-decoration:underline}
+[data-theme="hardware"] .bdcard .bdw{color:#39FF6A}
+[data-theme="western"] .bdcard .bdw{color:#9C2A12}
