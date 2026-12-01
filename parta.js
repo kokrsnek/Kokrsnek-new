@@ -23,7 +23,7 @@ export function render(root) {
   let members = null;
 
   root.innerHTML = `<div class="screen">
-    <div class="top"><a class="ibtn" href="#/akce" aria-label="Zpět">${icon('back')}</a><div style="flex:1;min-width:0"><div class="h1">Parta</div><div class="sub">${admin ? 'Jsi správce' : 'Člen party'}</div></div><button class="ibtn" data-qr aria-label="QR kód aplikace">${qrIcon}</button></div>
+    <div class="top"><a class="ibtn" href="#/akce" aria-label="Zpět">${icon('back')}</a><div style="flex:1;min-width:0"><div class="h1">Parta</div><div class="sub">${admin ? 'Jsi správce' : 'Člen party'}</div></div><a class="ibtn" style="color:inherit" href="/prirucka.pdf" target="_blank" rel="noopener" aria-label="Příručka k aplikaci (PDF)" title="Příručka">${mono('book', 24)}</a><button class="ibtn" data-qr aria-label="QR kód aplikace">${qrIcon}</button></div>
     <div class="scroll">
       <div class="card" style="display:flex;align-items:center;gap:14px">
         <button class="avbtn" data-avatar aria-label="Profilová fotka">${avatar(me.name, 52)}<span class="avcam">${icon('photo', 13, 2.4)}</span></button><input type="file" accept="image/*" data-avfile hidden>
