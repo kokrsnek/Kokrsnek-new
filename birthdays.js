@@ -3,7 +3,8 @@
 // (Ranní notifikaci a dialog s konfetami řeší server a celebrate.js.)
 import { people } from './lide.js';
 import { myName } from './auth.js';
-import { esc, cake } from './util.js';
+import { esc, cake, flower } from './util.js';
+import { namedayFor } from './namedays.js';
 import { avatar } from './ui.js';
 import { dmThreadId } from './chat.js';
 import { db, collection, doc, query, where, getDocs, setDoc, deleteDoc } from './firebase.js';
@@ -15,6 +16,12 @@ const isMe = (p) => !!(p.app && loose(p.app) === loose(myName()));
 
 export function bdaysOn(d) {
   return people().filter((p) => p.day === d.getDate() && p.month === d.getMonth() + 1);
+}
+// Svátek dnes: křestní jméno člověka odpovídá jménu v kalendáři (jen v den svátku, bez mě).
+export function namedaysToday(d = new Date()) {
+  const nd = namedayFor(d).split(/,|\/| a /).map(loose).filter(Boolean);
+  if (!nd.length) return [];
+  return people().filter((p) => p.name && nd.includes(loose(p.name)) && !isMe(p));
 }
 // Dnes (0) a v příštích `days` dnech, bez mě.
 export function upcomingBdays(days = 7, from = new Date()) {
@@ -69,12 +76,15 @@ function wishSheet(p, date, onDone) {
 
 export function bdayCardHtml() {
   const list = upcomingBdays(3);   // narozeniny dnes a 3 dny dopředu
-  if (!list.length) return '';
+  const nds = namedaysToday().filter((p) => !list.some((x) => x.inDays === 0 && x.p === p));   // svátek jen dnes
+  if (!list.length && !nds.length) return '';
   const today = list.filter((x) => x.inDays === 0), soon = list.filter((x) => x.inDays > 0);
   const za = (n) => (n === 1 ? 'zítra' : `za ${n} ${n < 5 ? 'dny' : 'dní'}`);
   const dkey = 'bdDismiss:' + ymd(new Date());
   try { if (localStorage.getItem(dkey)) return ''; } catch (e) { /* nic */ }
-  return `<div class="bdcard${today.length ? ' today' : ''}" data-bdcard>
+  return `<div class="bdcard${today.length || nds.length ? ' today' : ''}" data-bdcard>
+    ${nds.map((p) => `<div class="bdrow" data-bdtoday="${esc(p.app || '')}" data-kind="nd">${avatar(shown(p), 40)}<span class="bdt"><b>${flower(18)} Dnes má svátek ${esc(shown(p))}</b><small>${shown(p) !== p.name ? esc(p.name) + ' · ' : ''}popřej ${esc(p.nick || shown(p))}</small></span>
+      ${p.app ? `<button class="btn small primary" data-bdwish="${esc(p.app)}" data-kind="nd">Popřát ›</button>` : ''}</div>`).join('')}
     ${today.map((x) => `<div class="bdrow" data-bdtoday="${esc(x.p.app || '')}">${avatar(shown(x.p), 40)}<span class="bdt"><b>${cake(18)} Dnes má narozeniny ${esc(shown(x.p))}</b><small>popřej ${esc(x.p.nick || shown(x.p))}</small></span>
       ${x.p.app ? `<button class="btn small primary" data-bdwish="${esc(x.p.app)}">Popřát ›</button>` : ''}</div>`).join('')}
     ${soon.length ? `<div class="bdsoon">${soon.map((x) => x.p.app
@@ -132,8 +142,8 @@ export function bindBdayCard(box) {
       if (!to) return;
       wishedToday(to).then((ok) => {
         if (!ok || !row.isConnected) return;
-        const p = people().find((x) => x.app === to);
-        row.outerHTML = `<div class="bdslim">${cake(16)} Dnes má narozeniny <b>${esc(shown(p || { app: to }))}</b><span>✓ popřáno</span></div>`;
+        const p = people().find((x) => x.app === to), nd = row.dataset.kind === 'nd';
+        row.outerHTML = `<div class="bdslim">${nd ? flower(16) : cake(16)} Dnes má ${nd ? 'svátek' : 'narozeniny'} <b>${esc(shown(p || { app: to }))}</b><span>✓ popřáno</span></div>`;
         if (!card.querySelector('.bdrow')) card.classList.add('slim');
       });
     });
@@ -152,7 +162,8 @@ export function bindBdayCard(box) {
     b.onclick = (e) => {
       e.preventDefault(); e.stopPropagation();
       const id = dmThreadId(myName(), b.dataset.bdwish);
-      try { sessionStorage.setItem('chatPrefill', JSON.stringify({ id, text: 'Všechno nejlepší k narozeninám! 🎂🥳' })); } catch (x) { /* nic */ }
+      const text = b.dataset.kind === 'nd' ? 'Všechno nejlepší k svátku! 💐🥳' : 'Všechno nejlepší k narozeninám! 🎂🥳';
+      try { sessionStorage.setItem('chatPrefill', JSON.stringify({ id, text })); } catch (x) { /* nic */ }
       location.hash = '#/chat/' + encodeURIComponent(id);
     };
   });
