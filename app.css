@@ -1595,3 +1595,6 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .qrsheet .sub{margin:6px 12px 14px;font-size:13px}
 .qrbtns{display:flex;gap:10px}
 .qrbtns .btn{flex:1}
+/* Příručka v aplikaci (stránky PDF jako obrázky) */
+.prpages{display:flex;flex-direction:column;gap:12px}
+.prpage{display:block;width:100%;height:auto;background:#fff;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18)}

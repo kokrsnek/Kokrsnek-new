@@ -11,6 +11,7 @@ import { applyTheme, currentTheme } from './theme.js';
 applyTheme(currentTheme().id, false);
 import * as akce from './akce.js';
 import * as kronika from './kronika.js';
+import * as prirucka from './prirucka.js';
 import * as kalendar from './kalendar.js';
 import * as detail from './detail.js';
 import * as editor from './editor.js';
@@ -91,6 +92,7 @@ const ROUTES = [
   [/^\/nova$/, () => editor.render(root, { id: null })],
   [/^\/upravit\/([^/]+)$/, (m) => editor.render(root, { id: decodeURIComponent(m[1]) })],
   [/^\/parta$/, () => parta.render(root, {})],
+  [/^\/prirucka$/, () => prirucka.render(root)],
   [/^\/kde$/, () => kde.render(root, { tab: 'feed' })],
   [/^\/kde\/mapa$/, () => kde.render(root, { tab: 'mapa' })],
   [/^\/kde\/mista$/, () => kde.render(root, { tab: 'mista' })],
