@@ -74,6 +74,12 @@ function wishSheet(p, date, onDone) {
   setTimeout(() => bd.querySelector('[data-wtext]').focus(), 60);
 }
 
+// Kdo už je dnes popřán – pamatuje se v telefonu, aby karta po překreslení neproblikla.
+const wkey = (to) => `bdWished:${ymd(new Date())}:${to}`;
+const wishedCached = (to) => { try { return !!localStorage.getItem(wkey(to)); } catch (e) { return false; } };
+const setWished = (to) => { try { localStorage.setItem(wkey(to), '1'); } catch (e) { /* nic */ } };
+const slimRow = (p, nd) => `<div class="bdslim">${nd ? flower(16) : cake(16)} Dnes má ${nd ? 'svátek' : 'narozeniny'} <b>${esc(shown(p))}</b><span>✓ popřáno</span></div>`;
+
 export function bdayCardHtml() {
   const list = upcomingBdays(3);   // narozeniny dnes a 3 dny dopředu
   const nds = namedaysToday().filter((p) => !list.some((x) => x.inDays === 0 && x.p === p));   // svátek jen dnes
@@ -82,10 +88,13 @@ export function bdayCardHtml() {
   const za = (n) => (n === 1 ? 'zítra' : `za ${n} ${n < 5 ? 'dny' : 'dní'}`);
   const dkey = 'bdDismiss:' + ymd(new Date());
   try { if (localStorage.getItem(dkey)) return ''; } catch (e) { /* nic */ }
-  return `<div class="bdcard${today.length || nds.length ? ' today' : ''}" data-bdcard>
-    ${nds.map((p) => `<div class="bdrow" data-bdtoday="${esc(p.app || '')}" data-kind="nd">${avatar(shown(p), 40)}<span class="bdt"><b>${flower(18)} Dnes má svátek ${esc(shown(p))}</b><small>${shown(p) !== p.name ? esc(p.name) + ' · ' : ''}popřej ${esc(p.nick || shown(p))}</small></span>
+  const done = (p) => p.app && wishedCached(p.app);
+  const todays = [...nds, ...today.map((x) => x.p)];
+  const allDone = todays.length > 0 && todays.every(done);
+  return `<div class="bdcard${today.length || nds.length ? ' today' : ''}${allDone ? ' slim' : ''}" data-bdcard>
+    ${nds.map((p) => done(p) ? slimRow(p, true) : `<div class="bdrow" data-bdtoday="${esc(p.app || '')}" data-kind="nd">${avatar(shown(p), 40)}<span class="bdt"><b>${flower(18)} Dnes má svátek ${esc(shown(p))}</b><small>${shown(p) !== p.name ? esc(p.name) + ' · ' : ''}popřej ${esc(p.nick || shown(p))}</small></span>
       ${p.app ? `<button class="btn small primary" data-bdwish="${esc(p.app)}" data-kind="nd">Popřát ›</button>` : ''}</div>`).join('')}
-    ${today.map((x) => `<div class="bdrow" data-bdtoday="${esc(x.p.app || '')}">${avatar(shown(x.p), 40)}<span class="bdt"><b>${cake(18)} Dnes má narozeniny ${esc(shown(x.p))}</b><small>popřej ${esc(x.p.nick || shown(x.p))}</small></span>
+    ${today.map((x) => done(x.p) ? slimRow(x.p, false) : `<div class="bdrow" data-bdtoday="${esc(x.p.app || '')}">${avatar(shown(x.p), 40)}<span class="bdt"><b>${cake(18)} Dnes má narozeniny ${esc(shown(x.p))}</b><small>popřej ${esc(x.p.nick || shown(x.p))}</small></span>
       ${x.p.app ? `<button class="btn small primary" data-bdwish="${esc(x.p.app)}">Popřát ›</button>` : ''}</div>`).join('')}
     ${soon.length ? `<div class="bdsoon">${soon.map((x) => x.p.app
       ? `<button class="bdplan" data-bdplan="${esc(x.p.app)}" data-bddate="${x.date.getTime()}">${esc(shown(x.p))} ${cake(15)} ${za(x.inDays)}<span class="bdw" data-bdw="${esc(wishId(myName(), x.p.app, x.date))}">· napsat přání ›</span></button>`
@@ -142,8 +151,9 @@ export function bindBdayCard(box) {
       if (!to) return;
       wishedToday(to).then((ok) => {
         if (!ok || !row.isConnected) return;
+        setWished(to);
         const p = people().find((x) => x.app === to), nd = row.dataset.kind === 'nd';
-        row.outerHTML = `<div class="bdslim">${nd ? flower(16) : cake(16)} Dnes má ${nd ? 'svátek' : 'narozeniny'} <b>${esc(shown(p || { app: to }))}</b><span>✓ popřáno</span></div>`;
+        row.outerHTML = slimRow(p || { app: to }, nd);
         if (!card.querySelector('.bdrow')) card.classList.add('slim');
       });
     });
