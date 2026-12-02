@@ -38,7 +38,7 @@ import { checkWhatsNew } from './novinky.js';
 import { myName, isAdmin } from './auth.js';
 import { db, collection, query, where, onSnapshot } from './firebase.js';
 import { dmThreadId, PARTY_THREAD } from './chat.js';
-import { NAME_LABELS } from './config.js';
+import { NAME_LABELS, PARTY_NAMES } from './config.js';
 import { navOut, navIn, fixIosViewport } from './nav.js';
 let pushChecked = false;
 
@@ -153,6 +153,7 @@ function route(force = false) {
     checkCelebrations();
     refreshPush();
     watchPendingMembers();
+    watchMemberNames();
     fotky.watchNewAlbums();
     startBadges();
     askPushOnInstall();
@@ -204,6 +205,25 @@ if ('serviceWorker' in navigator) {
   // Klepnutí na notifikaci, když je aplikace otevřená.
   navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.nav) location.hash = e.data.nav; });
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+// Noví schválení členové (kteří nebyli ve staré aplikaci) se přidají do seznamu party:
+// chat, výzvy ve hrách, Kde jsi… Seznam se drží i v mezipaměti pro rychlý start.
+const lname = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function addPartyNames(names) {
+  let added = false;
+  for (const n of names) {
+    if (!n || PARTY_NAMES.some((p) => lname(p) === lname(n))) continue;
+    PARTY_NAMES.push(n); added = true;
+  }
+  return added;
+}
+function watchMemberNames() {
+  onSnapshot(query(collection(db, 'v2_members'), where('status', '==', 'approved')), (s) => {
+    const names = s.docs.map((d) => String(d.data().name || '').trim()).filter(Boolean);
+    try { localStorage.setItem('kk2MemberNames', JSON.stringify(names)); } catch (e) { /* nic */ }
+    if (addPartyNames(names) && /^#\/chat\/?$/.test(location.hash)) route(true);
+  }, () => {});
 }
 
 // Správce: odznak s počtem čekajících žádostí na tlačítku + a u položky Můj profil a nastavení.

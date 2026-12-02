@@ -33,6 +33,11 @@ export const PARTY_NAMES = [
   'Šuraj', 'Dáša', 'Míra', 'Pecak', 'Peca', 'Pif', 'Guči', 'Gudas', 'Iva',
   'Majkl', 'Alex', 'Bazi', 'Čento', 'Pavel', 'Dejv'
 ];
+// Noví schválení členové (doplňuje app.js ze v2_members); z mezipaměti hned při startu.
+try {
+  const ln = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  for (const n of JSON.parse(localStorage.getItem('kk2MemberNames') || '[]')) if (n && !PARTY_NAMES.some((p) => ln(p) === ln(n))) PARTY_NAMES.push(n);
+} catch (e) { /* nic */ }
 // Jak se jméno ukazuje v nabídkách. Uložené jméno zůstává stejné jako ve staré
 // aplikaci (pod ním jsou zprávy, docházka i notifikace), mění se jen popisek.
 export const NAME_LABELS = { Pecak: 'Pecák' };
