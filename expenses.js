@@ -6,7 +6,7 @@ import { db, doc, getDoc, getDocs, setDoc, collection } from './firebase.js';
 import { esc, DAYS_FULL, mono } from './util.js';
 import { toast } from './ui.js';
 import { isAdmin } from './auth.js';
-import { gx } from './config.js';
+import { gx, nameLabel } from './config.js';
 
 const ACCOUNT = '1518140045/3030';
 const kc = (n) => (Math.round(Number(n) || 0)).toLocaleString('cs-CZ') + ' Kč';
@@ -51,7 +51,7 @@ export function showReceipt(ev, data, onChange) {
       <div class="rc-d">${d ? `${DAYS_FULL[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}` : ''}</div>
       <div class="rc-rows">${items.map((it) => `<div><span>${esc(it.name)}</span><small>${esc(it.qty || '—')}</small><b>${kc(it.price)}</b></div>`).join('') || '<div class="sub">Bez položek.</div>'}</div>
       <div class="rc-sum"><span>Celkem náklady</span><b>${kc(total)}</b></div>
-      ${contribs.length ? `<div class="rc-sub">Přispěli</div><div class="rc-rows">${contribs.map((c) => `<div><span>${esc(c.name)}</span><small></small><b style="color:var(--accent-text)">${kc(c.amount)}</b></div>`).join('')}</div>
+      ${contribs.length ? `<div class="rc-sub">Přispěli</div><div class="rc-rows">${contribs.map((c) => `<div><span>${esc(nameLabel(c.name))}</span><small></small><b style="color:var(--accent-text)">${kc(c.amount)}</b></div>`).join('')}</div>
       <div class="rc-sum"><span>Celkem příspěvky</span><b>${kc(tc)}</b></div>` : ''}
       <div class="rc-bal ${bal >= 0 ? 'plus' : 'minus'}"><span>${bal >= 0 ? 'V plusu' : 'V mínusu'}</span><b>${bal >= 0 ? '+' : '−'}${kc(Math.abs(bal))}</b></div>
     </div>
@@ -81,7 +81,7 @@ export function editExpenses(ev, data, onChange) {
   const list = bd.querySelector('[data-list]');
   const draw = () => {
     list.innerHTML = [...items.map((it, i) => `<div><span>${esc(it.name)}</span><small>${esc(it.qty || '')}</small><b>${kc(it.price)}</b><button data-di="${i}" aria-label="Smazat">✕</button></div>`),
-      ...contribs.map((c, i) => `<div class="c"><span>${gx(c.name, 'přispěl', 'přispěla')} ${esc(c.name)}</span><small></small><b>${kc(c.amount)}</b><button data-dc="${i}" aria-label="Smazat">✕</button></div>`)].join('') || '<div class="sub">Zatím nic.</div>';
+      ...contribs.map((c, i) => `<div class="c"><span>${gx(c.name, 'přispěl', 'přispěla')} ${esc(nameLabel(c.name))}</span><small></small><b>${kc(c.amount)}</b><button data-dc="${i}" aria-label="Smazat">✕</button></div>`)].join('') || '<div class="sub">Zatím nic.</div>';
   };
   draw();
   list.addEventListener('click', (e) => {

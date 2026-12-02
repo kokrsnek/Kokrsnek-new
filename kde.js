@@ -6,7 +6,7 @@ import { esc, icon, fmtTime, toDate, dayDiff, sameDay, DAYS_FULL } from './util.
 import { tabbar, avatar, toast, spinner, confirmDanger, faces, setFocus, topButton } from './ui.js';
 import { myName, session } from './auth.js';
 import { isOffline, addPending } from './offline.js';
-import { TEST_MODE, MAPY_API_KEY, CHAT_LIVE } from './config.js';
+import { TEST_MODE, MAPY_API_KEY, CHAT_LIVE, nameLabel } from './config.js';
 import { db, collection, collectionGroup, doc, query, where, orderBy, limit, onSnapshot, addDoc, updateDoc, deleteDoc, getDocs, getDoc, setDoc, writeBatch, callFunction, arrayUnion } from './firebase.js';
 import { shrinkPhoto, events, watchEvents, toggleEventCheckin, setAttendance, cachedAttendance, loadAttendance, isLive } from './store.js';
 import { loadLeaflet, geocode } from './map.js';
@@ -39,13 +39,13 @@ const seenNames = (c) => (c.seenBy || []).filter((n) => n && n !== c.user);
 const seenRow = (c) => {
   const s = seenNames(c);
   if (!s.length) return '';
-  return `<div class="ciseen" title="${esc(s.join(', '))}">${icon('eye', 14)}${faces(s, 6)}<span>${s.length === 1 ? gx(s[0], 'Viděl ', 'Viděla ') + esc(s[0]) : 'Viděli ' + s.length}</span></div>`;
+  return `<div class="ciseen" title="${esc(s.map(nameLabel).join(', '))}">${icon('eye', 14)}${faces(s, 6)}<span>${s.length === 1 ? gx(s[0], 'Viděl ', 'Viděla ') + esc(nameLabel(s[0])) : 'Viděli ' + s.length}</span></div>`;
 };
 const visTag = (c, me) => {
   if (c._col !== LIMC) return '';
   const o = (c.visibleTo || []).filter((n) => n !== c.user);
-  if (!o.length) return ` · <span class="civis">${icon('lock', 12)} jen ${c.user === me ? 'já' : esc(c.user)}</span>`;
-  return ` · <span class="civis" title="${esc(o.join(', '))}">${icon('users', 12)} vidí ${o.length + 1}</span>`;
+  if (!o.length) return ` · <span class="civis">${icon('lock', 12)} jen ${c.user === me ? 'já' : esc(nameLabel(c.user))}</span>`;
+  return ` · <span class="civis" title="${esc(o.map(nameLabel).join(', '))}">${icon('users', 12)} vidí ${o.length + 1}</span>`;
 };
 
 function when(at) {
@@ -281,7 +281,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
     const bd = document.createElement('div');
     bd.className = 'backdrop';
     const names = [...new Set([...PARTY_NAMES, ...all().map((c) => c.user).filter(Boolean)])];
-    const drawS = () => { bd.querySelector('[data-pp]').innerHTML = names.map((n) => `<button class="${who.has(n) ? 'on' : ''}" data-p="${esc(n)}">${avatar(n, 40)}<span>${esc(n)}</span></button>`).join(''); };
+    const drawS = () => { bd.querySelector('[data-pp]').innerHTML = names.map((n) => `<button class="${who.has(n) ? 'on' : ''}" data-p="${esc(n)}">${avatar(n, 40)}<span>${esc(nameLabel(n))}</span></button>`).join(''); };
     bd.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Kdo"><div class="grab"></div><h3>Kdo</h3><p>Vyber jednoho nebo víc lidí.</p>
       <div class="cipp" data-pp></div>
       <div style="display:flex;gap:10px;margin-top:12px"><button class="btn block" data-none>Všichni</button><button class="btn primary block" data-ok>Hotovo</button></div></div>`;
@@ -309,7 +309,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
     const cs = comments[c.id];
     return `<div class="ci" data-ci="${esc(c.id)}">
       <div class="cihead"><span data-profile="${esc(c.user || '')}">${avTr(c, 36)}</span>
-        <div style="min-width:0;flex:1"><div class="t"><span data-profile="${esc(c.user || '')}">${esc(c.user || '?')}</span>${isTestDoc(c) ? ' <span class="pill test" style="height:18px;font-size:10px">test</span>' : ''}${active ? ' <span class="cinow">právě tady</span>' : ''}</div><div class="s">${esc(when(c.at))}${c.transport && TR_PATH[c.transport] ? ` · <span class="trtxt">${trIcon(c.transport, 14)}${esc(trText(c.transport))}</span>` : ''}${ended && ended - toDate(c.at) < MAX_ACTIVE ? ` · ${gx(c.user, 'odešel', 'odešla')} ${esc(fmtTime(ended))}` : ''}${c.editedAt ? ' · upraveno' : ''}${visTag(c, me)}</div></div>
+        <div style="min-width:0;flex:1"><div class="t"><span data-profile="${esc(c.user || '')}">${esc(nameLabel(c.user || '?'))}</span>${isTestDoc(c) ? ' <span class="pill test" style="height:18px;font-size:10px">test</span>' : ''}${active ? ' <span class="cinow">právě tady</span>' : ''}</div><div class="s">${esc(when(c.at))}${c.transport && TR_PATH[c.transport] ? ` · <span class="trtxt">${trIcon(c.transport, 14)}${esc(trText(c.transport))}</span>` : ''}${ended && ended - toDate(c.at) < MAX_ACTIVE ? ` · ${gx(c.user, 'odešel', 'odešla')} ${esc(fmtTime(ended))}` : ''}${c.editedAt ? ' · upraveno' : ''}${visTag(c, me)}</div></div>
         ${c.lat != null && c.lng != null
           ? `<a class="cimaplink" href="${esc(gplace(c))}" target="_blank" rel="noopener" aria-label="Otevřít v Google Mapách">${miniMap(+c.lat, +c.lng)}</a>`
           : `<a class="ibtn ghost" href="${esc(gmaps(c))}" target="_blank" rel="noopener" aria-label="Najít v Google Mapách">${icon('pin', 18)}</a>`}
@@ -319,8 +319,8 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
       ${c.note ? `<div class="cinote">${esc(c.note)}</div>` : ''}
       ${photoStrip(c)}
       ${(c.coming || []).length || (c.near || []).length ? `<div class="cippl">
-        ${(c.coming || []).length ? `<span>🚶 Přijde: ${esc(c.coming.join(', '))}</span>` : ''}
-        ${(c.near || []).length ? `<span>📍 Poblíž: ${esc(c.near.join(', '))}</span>` : ''}</div>` : ''}
+        ${(c.coming || []).length ? `<span>🚶 Přijde: ${esc(c.coming.map(nameLabel).join(', '))}</span>` : ''}
+        ${(c.near || []).length ? `<span>📍 Poblíž: ${esc(c.near.map(nameLabel).join(', '))}</span>` : ''}</div>` : ''}
       <div class="ciact">
         ${!mine && active ? `<button class="pill ${(c.coming || []).includes(me) ? 'go' : ''}" data-act="coming" ${w ? '' : 'disabled'}>Přijdu taky</button>
           <button class="pill ${(c.near || []).includes(me) ? 'go' : ''}" data-act="near" ${w ? '' : 'disabled'}>Jsem poblíž</button>` : ''}
@@ -330,7 +330,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
         ${mine && w ? `<button class="pill" data-act="edit" aria-label="Upravit">${icon('edit', 14)}</button><button class="pill" data-act="del" aria-label="Smazat">${icon('trash', 14)}</button>` : ''}
       </div>
       ${seenRow(c)}
-      ${open.has(c.id) ? `<div class="cicoms">${cs ? (cs.length ? cs.map((m) => `<div class="com"><span data-profile="${esc(m.user || '')}">${avatar(m.user || '?', 26)}</span><div class="bub"><b style="font-size:12px" data-profile="${esc(m.user || '')}">${esc(m.user || '?')}</b><div>${esc(m.text || '')}</div><div class="ts">${esc(when(m.at))}</div></div></div>`).join('') : '<div class="sub">Zatím bez komentářů.</div>') : spinner()}
+      ${open.has(c.id) ? `<div class="cicoms">${cs ? (cs.length ? cs.map((m) => `<div class="com"><span data-profile="${esc(m.user || '')}">${avatar(m.user || '?', 26)}</span><div class="bub"><b style="font-size:12px" data-profile="${esc(m.user || '')}">${esc(nameLabel(m.user || '?'))}</b><div>${esc(m.text || '')}</div><div class="ts">${esc(when(m.at))}</div></div></div>`).join('') : '<div class="sub">Zatím bez komentářů.</div>') : spinner()}
         ${w ? `<form class="inrow" data-cform style="margin-top:8px"><input class="input" name="t" placeholder="Komentář" maxlength="300" autocomplete="off"><button class="ibtn" aria-label="Odeslat">${icon('next', 20, 2.4)}</button></form>` : ''}</div>` : ''}
     </div>`;
   }
@@ -341,7 +341,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
     const co = c.lat != null ? c : placeCoords(c.place);
     return `<div class="ci" data-ci="${esc(c.id)}">
       <div class="cihead"><span data-profile="${esc(c.user || '')}">${avatar(c.user || '?', 36)}</span>
-        <div style="min-width:0;flex:1"><div class="t"><span data-profile="${esc(c.user || '')}">${esc(c.user || '?')}</span>${active ? ' <span class="cinow">právě tady</span>' : ''}</div><div class="s">${esc(when(c.at))}</div></div>
+        <div style="min-width:0;flex:1"><div class="t"><span data-profile="${esc(c.user || '')}">${esc(nameLabel(c.user || '?'))}</span>${active ? ' <span class="cinow">právě tady</span>' : ''}</div><div class="s">${esc(when(c.at))}</div></div>
         ${co ? `<a class="cimaplink" href="${esc(gplace(co))}" target="_blank" rel="noopener" aria-label="Otevřít v Google Mapách">${miniMap(+co.lat, +co.lng)}</a>` : ''}
       </div>
       <a class="cievb" href="#/akce/${encodeURIComponent(c.eventId)}">🎉 ${esc(c.eventTitle || 'akce')} ›</a>
@@ -357,7 +357,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
     if (!act.length) return '';
     return `<div class="section-h">Teď</div><div class="cistrip">${act.map((c) => {
       const onEv = c._kind === 'ev' || c.eventId;
-      return `<button data-jump="${esc(c.id)}"><span class="cring${onEv ? ' ev' : ''}">${avTr(c, 38)}</span><b>${esc(c.user)}</b><small>${onEv ? '🎉 ' + esc(c.eventTitle || '') : esc((c.place || '').split(',')[0])}</small></button>`;
+      return `<button data-jump="${esc(c.id)}"><span class="cring${onEv ? ' ev' : ''}">${avTr(c, 38)}</span><b>${esc(nameLabel(c.user))}</b><small>${onEv ? '🎉 ' + esc(c.eventTitle || '') : esc((c.place || '').split(',')[0])}</small></button>`;
     }).join('')}</div>`;
   }
 
@@ -508,7 +508,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
       seen.add(key);
       const m = L.marker([c.lat, c.lng], { icon: L.divIcon({ className: 'cipin', html: `${avatar(c.user || '?', 36)}`, iconSize: [36, 36], iconAnchor: [18, 18] }) });
       const open = c._kind === 'ev' ? '' : `<br><a href="#/kde/c/${encodeURIComponent(c.id)}" data-fsgo>Otevřít check-in ›</a>`;
-      m.bindPopup(`<b>${esc(c.user)}</b><br>${c._kind === 'ev' || c.eventId ? '🎉 ' + esc(c.eventTitle || '') + '<br>' : ''}${esc((c.place || '').split(',')[0])}<br><small>${esc(when(c.at))}</small>${open}`);
+      m.bindPopup(`<b>${esc(nameLabel(c.user))}</b><br>${c._kind === 'ev' || c.eventId ? '🎉 ' + esc(c.eventTitle || '') + '<br>' : ''}${esc((c.place || '').split(',')[0])}<br><small>${esc(when(c.at))}</small>${open}`);
       m.addTo(big);
     });
     // Známá místa: kdo je tam teď, kdo naposledy, letošní statistika.
@@ -518,7 +518,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
         const m = L.marker([k.lat, k.lng], { zIndexOffset: -100, icon: L.divIcon({ className: 'kpin', html: `<span>🐌 ${esc(k.label)}${mayorOf(k.key) && mayorOf(k.key).mayor ? ` · 🪶 ${esc(mayorOf(k.key).mayor)}` : ''}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }) });
         m.bindPopup(`<div class="kpop"><b>${esc(k.label)}</b>
           ${k.now.length ? `<div class="kprow">${faces(k.now, 4)}<span>teď ${esc(joinNames(k.now))}</span></div>` : ''}
-          ${k.last ? `<div class="kprow"><span>naposledy ${esc(k.last.user)} · ${esc(when(k.last.at))}</span></div>` : '<div class="kprow"><span>letos tu zatím nikdo nebyl</span></div>'}
+          ${k.last ? `<div class="kprow"><span>naposledy ${esc(nameLabel(k.last.user))} · ${esc(when(k.last.at))}</span></div>` : '<div class="kprow"><span>letos tu zatím nikdo nebyl</span></div>'}
           ${k.count ? `<div class="kprow"><span>letos ${k.count}× check-in${k.top ? ` · nejčastěji ${esc(k.top)}` : ''}</span></div>` : ''}
           ${mayorBlock(k.key, esc)}
           <button class="kpgo" data-kpgo="${k.lat},${k.lng},${k.key}">Zobrazit v Místech ›</button></div>`);
@@ -648,7 +648,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
         ${op && g.lat != null ? `<a class="plc-go" href="${esc(gplace(g))}" target="_blank" rel="noopener" aria-label="Otevřít v mapách">${icon('pin', 26)}</a>` : ''}
         ${op && kk ? mayorTrophy(kk, esc) : ''}
         ${op ? `<div class="pl-d">
-          ${(() => { const its = g.items.slice(0, 20), anyPh = its.some((d) => d.photo); return its.map((d) => `<div class="pl-r"><span class="pl-av" data-profile="${esc(d.user || '')}">${avatar(d.user || '?', 26)}</span><span class="pl-nm"><b data-profile="${esc(d.user || '')}">${esc(d.user || '?')}</b>${d.note ? `<small>„${esc(d.note)}“</small>` : ''}</span>${anyPh ? (d.photo ? `<img class="pl-ph" src="${esc(d.photo)}" alt="" loading="lazy">` : '<span class="pl-ph"></span>') : ''}<small class="pl-dt">${esc(when(d.at))}</small></div>`).join(''); })()}
+          ${(() => { const its = g.items.slice(0, 20), anyPh = its.some((d) => d.photo); return its.map((d) => `<div class="pl-r"><span class="pl-av" data-profile="${esc(d.user || '')}">${avatar(d.user || '?', 26)}</span><span class="pl-nm"><b data-profile="${esc(d.user || '')}">${esc(nameLabel(d.user || '?'))}</b>${d.note ? `<small>„${esc(d.note)}“</small>` : ''}</span>${anyPh ? (d.photo ? `<img class="pl-ph" src="${esc(d.photo)}" alt="" loading="lazy">` : '<span class="pl-ph"></span>') : ''}<small class="pl-dt">${esc(when(d.at))}</small></div>`).join(''); })()}
           ${g.items.length > 20 ? `<div class="sub">…a ${g.items.length - 20} starších</div>` : ''}</div>` : ''}
       </div>`;
     }).join('')}</div>`;
@@ -780,7 +780,7 @@ async function ciAction(c, act, me) {
 
 // ---------- Detail jednoho check-inu (#/kde/c/:id) ----------
 const NAV_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 3.4a1 1 0 0 0-1.1-.2L3.6 10.1a1 1 0 0 0 .1 1.9l6.8 1.5 1.5 6.8a1 1 0 0 0 1.9.1l6.9-15.9a1 1 0 0 0-.2-1.1z"/></svg>';
-const joinNames = (a) => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' a ' + a[a.length - 1];
+const joinNames = (a0) => { const a = a0.map(nameLabel); return a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' a ' + a[a.length - 1]; };
 export function renderDetail(root, { id }) {
   const me = myName();
   let c = null, coms = null, later = false, alive = true, sending = false;
@@ -810,7 +810,7 @@ export function renderDetail(root, { id }) {
     own.innerHTML = mine && w ? `<button class="ibtn" data-act="edit" aria-label="Upravit">${icon('edit', 20)}</button><button class="ibtn" data-act="del" aria-label="Smazat">${icon('trash', 20)}</button>` : '';
     body.innerHTML = `<div class="ci cidcard">
       <div class="cihead" style="align-items:center"><span data-profile="${esc(c.user || '')}">${avTr(c, 48)}</span>
-        <div style="min-width:0;flex:1"><div class="t" style="font-size:18px"><span data-profile="${esc(c.user || '')}">${esc(c.user || '?')}</span></div>
+        <div style="min-width:0;flex:1"><div class="t" style="font-size:18px"><span data-profile="${esc(c.user || '')}">${esc(nameLabel(c.user || '?'))}</span></div>
           <div class="s" style="font-size:13px">${esc(when(c.at))}${c.transport && TR_PATH[c.transport] ? ` · <span class="trtxt">${trIcon(c.transport, 14)}${esc(trText(c.transport))}</span>` : ''}${ended && ended - toDate(c.at) < MAX_ACTIVE ? ` · ${gx(c.user, 'odešel', 'odešla')} ${esc(fmtTime(ended))}` : ''}${c.editedAt ? ' · upraveno' : ''}${visTag(c, me)}</div></div>
         ${active ? '<span class="cinow">právě tady</span>' : ''}</div>
       ${c._col === LIMC ? `<div class="civisrow">${icon((c.visibleTo || []).length > 1 ? 'users' : 'lock', 14)} ${(c.visibleTo || []).length > 1 ? 'Vidí jen: ' + esc(joinNames(c.visibleTo)) : 'Vidíš jen ty'}</div>` : ''}
@@ -834,7 +834,7 @@ export function renderDetail(root, { id }) {
       ${seenNames(c).length ? `<div class="cidppl cidseen">${icon('eye', 16)}${faces(seenNames(c), 8)}<span>${seenNames(c).length === 1 ? gx(seenNames(c)[0], 'Viděl ', 'Viděla ') : 'Viděli '}${esc(joinNames(seenNames(c)))}</span></div>` : ''}
     </div>
     <div class="section-h">Komentáře${coms && coms.length ? ' · ' + coms.length : ''}</div>
-    <div class="cidcoms">${coms ? (coms.length ? coms.map((m) => `<div class="com"><span data-profile="${esc(m.user || '')}">${avatar(m.user || '?', 32)}</span><div class="bub"><b style="font-size:12px" data-profile="${esc(m.user || '')}">${esc(m.user || '?')}</b><div>${esc(m.text || '')}</div><div class="ts">${esc(when(m.at))}</div></div></div>`).join('') : '<div class="sub" style="padding:4px 2px 14px">Zatím bez komentářů.</div>') : spinner()}</div>`;
+    <div class="cidcoms">${coms ? (coms.length ? coms.map((m) => `<div class="com"><span data-profile="${esc(m.user || '')}">${avatar(m.user || '?', 32)}</span><div class="bub"><b style="font-size:12px" data-profile="${esc(m.user || '')}">${esc(nameLabel(m.user || '?'))}</b><div>${esc(m.text || '')}</div><div class="ts">${esc(when(m.at))}</div></div></div>`).join('') : '<div class="sub" style="padding:4px 2px 14px">Zatím bez komentářů.</div>') : spinner()}</div>`;
     form.hidden = !w;
   }
 
@@ -1205,7 +1205,7 @@ function visSheet(cur, me) {
         ${k === 'sel' ? `<div class="vissel">
           ${groups.length ? `<div class="cilbl">Skupiny</div><div class="chips visgr">${groups.map((x) => `<button type="button" class="chip ${x.name === group && sameSet(x.names, sel) ? 'on' : ''}" data-g="${esc(x.name)}">${esc(x.name)} <small>${x.names.length}</small></button>`).join('')}</div>` : ''}
           <div class="cilbl">Lidé</div>
-          <div class="cipp">${people.map((n) => `<button type="button" class="${sel.has(n) ? 'on' : ''}" data-p="${esc(n)}">${avatar(n, 40)}<span>${esc(n)}</span></button>`).join('')}</div>
+          <div class="cipp">${people.map((n) => `<button type="button" class="${sel.has(n) ? 'on' : ''}" data-p="${esc(n)}">${avatar(n, 40)}<span>${esc(nameLabel(n))}</span></button>`).join('')}</div>
           <div class="visgact">${g ? `<button type="button" class="btn small" data-gdel>Smazat skupinu „${esc(g.name)}“</button>` : sel.size >= 2 ? '<button type="button" class="btn small" data-gsave>Uložit jako skupinu</button>' : ''}</div>
           <div class="viserr" data-err></div>
         </div>` : ''}`;
@@ -1241,7 +1241,7 @@ function visSheet(cur, me) {
         if (k === 'sel' && !sel.size) { const er = bd.querySelector('[data-err]'); if (er) er.textContent = 'Vyber aspoň jednoho člověka.'; return; }
         const names = [...sel];
         const g2 = groups.find((x) => x.name === group && sameSet(x.names, sel));
-        const label = k === 'all' ? 'Celá parta' : k === 'me' ? 'Jen já' : g2 ? g2.name : names.length <= 2 ? names.join(', ') : `${names.slice(0, 2).join(', ')} +${names.length - 2}`;
+        const label = k === 'all' ? 'Celá parta' : k === 'me' ? 'Jen já' : g2 ? g2.name : names.length <= 2 ? names.map(nameLabel).join(', ') : `${names.slice(0, 2).map(nameLabel).join(', ')} +${names.length - 2}`;
         done({ k, names: k === 'sel' ? names : [], label, group: k === 'sel' && g2 ? g2.name : '' });
       }
     });
@@ -1456,7 +1456,7 @@ function freshCard(list, me, demo = false) {
       <div class="ciofr-b"><button class="btn" data-x>Zavřít</button><button class="btn" data-open="${esc(c0.id)}">Otevřít</button>${comeBtn(c0)}</div>`
     : `<div class="ciofr-r"><span class="ciofr-i cifr-n">${list.length}</span>
         <span class="ciofr-t"><b>Právě venku</b><small>${demo ? 'ukázka – smyšlené check-iny' : 'nové check-iny za poslední 2 hodiny'}</small></span></div>
-      <div class="cifr-list">${list.map((c) => `<div class="cifr-li" data-open="${esc(c.id)}">${avatar(c.user, 32)}<span class="x"><b>${esc(c.user)}</b> · ${esc(shortPlace(c.place))}<small>${esc(agoTxt(c.at))}</small></span>${comeBtn(c, true)}</div>`).join('')}</div>
+      <div class="cifr-list">${list.map((c) => `<div class="cifr-li" data-open="${esc(c.id)}">${avatar(c.user, 32)}<span class="x"><b>${esc(nameLabel(c.user))}</b> · ${esc(shortPlace(c.place))}<small>${esc(agoTxt(c.at))}</small></span>${comeBtn(c, true)}</div>`).join('')}</div>
       <div class="ciofr-b"><button class="btn" data-x>Zavřít</button><button class="btn primary" data-map>Ukázat na mapě</button></div>`;
   const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 220); };
   el.addEventListener('click', async (e) => {

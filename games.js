@@ -172,7 +172,7 @@ export function renderHub(root, { with: withName = '', tab = null, dmThreadId, t
       ${!list.length && !(aiG && !aiG.finished) ? '<div class="sub" style="padding:0 2px 8px">Žádná rozehraná hra.</div>' : ''}
       <div class="section-h">Nová hra</div>
       <div style="display:flex;flex-direction:column;gap:10px">
-        <button class="btn primary big block" data-ch>${gameIcon(tab, 22)} ${withName ? 'Vyzvat: ' + esc(withName) : 'Vyzvat kamaráda'}</button>
+        <button class="btn primary big block" data-ch>${gameIcon(tab, 22)} ${withName ? 'Vyzvat: ' + esc(nameLabel(withName)) : 'Vyzvat kamaráda'}</button>
         <button class="btn big block" data-ai>${gameIcon('pc', 22)} Hrát proti počítači</button></div>
       <div class="section-h">Tvoje statistiky · ${GAME_NAMES[tab]}</div>
       <div class="gstats"><div><b>${w}</b><small>výher</small></div><div><b>${l}</b><small>proher</small></div><div><b>${d}</b><small>remíz</small></div></div>`;
@@ -201,7 +201,7 @@ export function renderHub(root, { with: withName = '', tab = null, dmThreadId, t
       <div class="section-h">Nová hra</div>
       <div class="sdlv">${Object.entries(LEVELS).map(([k, v]) => `<button class="${k === sdLevel ? 'on' : ''}" data-lv="${k}">${v.name}</button>`).join('')}</div>
       <div style="display:flex;flex-direction:column;gap:10px">
-        <button class="btn primary big block" data-ch>${gameIcon('sd', 22)} ${withName ? 'Závod s: ' + esc(withName) : 'Závod s kamarádem'}</button>
+        <button class="btn primary big block" data-ch>${gameIcon('sd', 22)} ${withName ? 'Závod s: ' + esc(nameLabel(withName)) : 'Závod s kamarádem'}</button>
         <button class="btn big block" data-solo>${gameIcon('solo', 22)} Hrát sám</button>
         <a class="btn big block sdday" href="#/sudoku/den"><span class="sdday-t">${gameIcon('day', 22)} Sudoku dne pro celou partu</span><small>${daily && daily.done ? 'vyřešeno · ' + fmtMs(daily.total) : daily ? 'rozehráno · ' + filledCount(daily.cells) + '/81' : 'každý den nové, stejné pro všechny'}</small></a></div>
       <div class="section-h">Tvoje statistiky · Sudoku</div>
@@ -278,7 +278,7 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
   }
   function endBox() {
     if (!g.finished) return '';
-    const t = !g.winner ? 'Remíza 🤝' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi! 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(g.winner)}`;
+    const t = !g.winner ? 'Remíza 🤝' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi! 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(nameLabel(g.winner))}`;
     return `<div class="gend"><b>${t}</b><button class="btn primary block" data-again>${isAi ? 'Hrát znovu' : 'Odveta'}</button></div>`;
   }
   function players(extra = '') {
@@ -317,7 +317,7 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
       const v = g.board[i], pick = i === pkPick, cross = pkPick >= 0 && !pick && (Math.floor(i / N_PK) === pr || i % N_PK === pc);
       cells += `<button class="${v === 'o' || (pick && mine === '○') ? 'o' : ''}${i === g.last ? ' last' : ''}${win.has(i) ? ' win' : ''}${pick ? ' pkpick' : ''}${cross ? ' cross' : ''}" data-c="${i}" ${v !== '.' || !myTurn() ? 'tabindex="-1"' : ''}>${v === 'x' ? '✕' : v === 'o' ? '○' : pick ? mine : ''}</button>`;
     }
-    const cap = g.finished ? '' : !myTurn() ? `<div class="gcap">${isAi ? 'Počítač přemýšlí…' : `Na tahu je ${esc(g.turn)} — přijde ti upozornění`}</div>`
+    const cap = g.finished ? '' : !myTurn() ? `<div class="gcap">${isAi ? 'Počítač přemýšlí…' : `Na tahu je ${esc(nameLabel(g.turn))} — přijde ti upozornění`}</div>`
       : pkPick >= 0 ? '<div class="gcap">Potvrď zelenou bublinou, nebo se tah za chvíli zapíše sám · jiným klepnutím výběr přesuneš</div>'
       : '<div class="gcap">Jsi na tahu · klepni na políčko · pět v řadě vyhrává</div>';
     // Bublina vedle vybraného políčka (u kraje plochy na druhou stranu / pod něj), odpočet jako ubývající kruh.
@@ -440,7 +440,7 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
     const sc = g.scores || {};
     body.innerHTML = `<div class="pxscore">${g.players.map((p) => `<div class="${!g.finished && norm(g.turn) === norm(p) ? 'on' : ''}">${p === AI ? '<span class="av" style="width:28px;height:28px;background:var(--surface)">' + gameIcon('pc', 18) + '</span>' : avatar(p, 28)}${norm(p) === norm(me) ? 'Ty' : esc(p)}<b>${sc[p] || 0}</b></div>`).join('')}</div>
       <div class="pxgrid">${cards}</div>
-      <div class="gcap">${g.finished ? '' : g.lastMatch && norm(g.turn) === norm(me) ? '🎉 Dvojice! Hraješ znovu.' : myTurn() ? 'Jsi na tahu · otoč dvě karty' : isAi ? 'Počítač hraje…' : `Hraje ${esc(g.turn)}`}</div>${endBox()}`;
+      <div class="gcap">${g.finished ? '' : g.lastMatch && norm(g.turn) === norm(me) ? '🎉 Dvojice! Hraješ znovu.' : myTurn() ? 'Jsi na tahu · otoč dvě karty' : isAi ? 'Počítač hraje…' : `Hraje ${esc(nameLabel(g.turn))}`}</div>${endBox()}`;
   }
   async function pxFlip(i) {
     if (!myTurn() || busy) return;
@@ -553,19 +553,19 @@ export function gameCardHtml(game, g, me) {
   let line = 'Hra se načítá…', title = `${GAME_ICONS[type] || '🎮'} ${name}`, btn = 'Otevřít hru';
   if (g) {
     const o = other(g, me);
-    if (g.finished) { title += ' – konec'; line = !g.winner ? 'Remíza' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(g.winner)}`; }
+    if (g.finished) { title += ' – konec'; line = !g.winner ? 'Remíza' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(nameLabel(g.winner))}`; }
     else if (type === 'ld' && g.phase === 'place') { title += ' – výzva'; line = (g.fleets || {})[me] ? `Čeká se, až ${esc(o)} rozmístí lodě` : 'Rozmísti flotilu a hra začne'; if (!(g.fleets || {})[me]) btn = 'Přijmout výzvu'; }
     else {
       if (g.moves) title += type === 'px' ? ` · ${(g.scores || {})[g.players[0]] || 0} : ${(g.scores || {})[g.players[1]] || 0}` : ` · tah ${g.moves}`;
       else title += ' – výzva';
-      line = norm(g.turn) === norm(me) ? 'Jsi na tahu' : `Na tahu je ${esc(g.turn)}`;
+      line = norm(g.turn) === norm(me) ? 'Jsi na tahu' : `Na tahu je ${esc(nameLabel(g.turn))}`;
     }
   }
   if (type === 'sd') {
     title = `🔢 Sudoku${g && g.level && LEVELS[g.level] ? ' · ' + LEVELS[g.level].name.toLowerCase() : ''}`; btn = 'Hrát';
     if (g) {
       const o = other(g, me), ms = (g.st || {})[me] || {};
-      if (g.finished) { title += ' – konec'; line = !g.winner ? 'Remíza' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(g.winner)}`; btn = 'Výsledky'; }
+      if (g.finished) { title += ' – konec'; line = !g.winner ? 'Remíza' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(nameLabel(g.winner))}`; btn = 'Výsledky'; }
       else if (ms.done) { line = `Tvůj čas ${fmtMs(ms.total)} · čeká se na ${esc(o)}`; btn = 'Otevřít'; }
       else { title += ' – závod'; line = 'Stejné zadání, vyhraje rychlejší'; }
     }

@@ -6,7 +6,7 @@ import { gameIcon } from './games.js';
 import { esc, icon, fmtTime, sameDay, dayDiff, toDate, DAYS_FULL, looseName } from './util.js';
 import { tabbar, avatar, toast, spinner, confirmDanger, goFocus, popMessage, topButton } from './ui.js';
 import { myName } from './auth.js';
-import { TEST_MODE, PARTY_NAMES, CHAT_LIVE, gx } from './config.js';
+import { TEST_MODE, PARTY_NAMES, CHAT_LIVE, gx, nameLabel } from './config.js';
 import { db, collection, doc, query, orderBy, limit, getDocs, onSnapshot, addDoc, updateDoc, deleteDoc } from './firebase.js';
 import { shrinkPhoto } from './store.js';
 import { isOnline, lastSeenText, watchPresence, watchOne } from './presence.js';
@@ -34,7 +34,7 @@ function threadTitle(id) {
   if (id === PARTY_THREAD) return 'Celá parta';
   if (id === TEST_THREAD) return 'Testovací vlákno';
   const me = norm(myName());
-  return id.split('__').find((n) => n !== me) || id;
+  return nameLabel(id.split('__').find((n) => n !== me) || id);
 }
 
 function stamp(at) {
@@ -189,7 +189,7 @@ export function renderPhotos(root) {
     cur = Math.max(0, Math.min(list.length - 1, i));
     const m = list[cur], d = toDate(m.at);
     viewer.querySelector('[data-img]').src = m.image;
-    viewer.querySelector('[data-info]').innerHTML = `<b>${esc(m.from || '?')}</b><small>${esc(threadTitle(m.thread))} · ${d ? esc(`${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()} ${fmtTime(d)}`) : ''}</small>`;
+    viewer.querySelector('[data-info]').innerHTML = `<b>${esc(nameLabel(m.from || '?'))}</b><small>${esc(threadTitle(m.thread))} · ${d ? esc(`${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()} ${fmtTime(d)}`) : ''}</small>`;
     viewer.hidden = false;
   };
   body.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) show(+b.dataset.i); });
@@ -257,7 +257,7 @@ export function renderList(root) {
       const t = m.text, i = nq(t).indexOf(nqq);
       const a = Math.max(0, i - 40), b = Math.min(t.length, i + nqq.length + 60);
       const snip = (a ? '…' : '') + esc(t.slice(a, i)) + '<mark>' + esc(t.slice(i, i + nqq.length)) + '</mark>' + esc(t.slice(i + nqq.length, b)) + (b < t.length ? '…' : '');
-      return `<button class="chsrow" data-hit="${esc(m.thread)}|${esc(m.id)}">${avatar(m.from || '?', 34)}<div style="min-width:0;flex:1"><div class="t"><b>${esc(m.from || '?')}</b><span>${m.thread === PARTY_THREAD ? ' · Celá parta' : ''}</span><small>${esc(stamp(m.at))}</small></div><div class="s">${snip}</div></div></button>`;
+      return `<button class="chsrow" data-hit="${esc(m.thread)}|${esc(m.id)}">${avatar(m.from || '?', 34)}<div style="min-width:0;flex:1"><div class="t"><b>${esc(nameLabel(m.from || '?'))}</b><span>${m.thread === PARTY_THREAD ? ' · Celá parta' : ''}</span><small>${esc(stamp(m.at))}</small></div><div class="s">${snip}</div></div></button>`;
     }).join('')}</div>`;
   };
   box.addEventListener('click', (e) => {
@@ -299,10 +299,10 @@ export function renderList(root) {
         <a class="row swfront" href="#/chat/${encodeURIComponent(id)}">
         ${av}
         <div style="min-width:0;flex:1"><div class="t">${esc(title)}${id === TEST_THREAD ? ' <span class="pill test" style="height:20px;font-size:11px">test</span>' : ''}</div>
-          <div class="s" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m ? esc(id === PARTY_THREAD && m.from ? m.from + ': ' : '') + snipIcon(m) + esc(snippet(m)) : (id === TEST_THREAD ? 'Sem jde psát ve zkušebním provozu' : 'Zatím žádné zprávy')}</div></div>
+          <div class="s" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m ? esc(id === PARTY_THREAD && m.from ? nameLabel(m.from) + ': ' : '') + snipIcon(m) + esc(snippet(m)) : (id === TEST_THREAD ? 'Sem jde psát ve zkušebním provozu' : 'Zatím žádné zprávy')}</div></div>
         <div class="r">${m ? esc(stamp(m.at)) : ''}<span class="swicons">${mute ? icon('bellOff', 14) : ''}${pin ? `<i class="pinic">${icon('thumbtack', 14)}</i>` : ''}</span></div>
       </a></div>`;
-    }).join('') + (q ? msgResults() : '') + (q ? '' : pollRows(polls)) + (noDm.length ? `<div class="section-h">Napsat</div><div class="chips">${noDm.map((n) => `<a class="chip" href="#/chat/${encodeURIComponent(dmThreadId(me, n))}" style="display:inline-flex;align-items:center;gap:6px;padding-left:4px;color:inherit;text-decoration:none">${avatar(n, 22)}${esc(n)}</a>`).join('')}</div>` : '');
+    }).join('') + (q ? msgResults() : '') + (q ? '' : pollRows(polls)) + (noDm.length ? `<div class="section-h">Napsat</div><div class="chips">${noDm.map((n) => `<a class="chip" href="#/chat/${encodeURIComponent(dmThreadId(me, n))}" style="display:inline-flex;align-items:center;gap:6px;padding-left:4px;color:inherit;text-decoration:none">${avatar(n, 22)}${esc(nameLabel(n))}</a>`).join('')}</div>` : '');
   };
 
   // Nastavení vláken (ztlumení, připnutí, smazání) — chats/{id}.
@@ -529,10 +529,10 @@ export function renderThread(root, { id }) {
       html += `<div class="msg ${mine ? 'mine' : ''}" data-id="${esc(m.id)}">
         ${!mine && group ? (showName ? `<span data-profile="${esc(m.from || '')}">${avatar(m.from || '?', 28)}</span>` : '<span class="avsp"></span>') : ''}
         <div class="mcol">
-          ${showName ? `<div class="mname" data-profile="${esc(m.from || '')}">${esc(m.from || '?')}</div>` : ''}
+          ${showName ? `<div class="mname" data-profile="${esc(m.from || '')}">${esc(nameLabel(m.from || '?'))}</div>` : ''}
           ${m.game ? gameCardHtml(m.game, gamesMap.get(m.game.id), me) : `<div class="bubble ${m.image || m.audio ? 'media' : ''}">
-            ${m.forwardedFrom ? `<div class="fwd">přeposláno od ${esc(m.forwardedFrom)}</div>` : ''}
-            ${m.replyTo ? `<div class="quote"${m.replyTo.id ? ` data-qid="${esc(m.replyTo.id)}"` : ''}><b>${esc(m.replyTo.from || '')}</b><span>${esc(m.replyTo.snippet || '')}</span></div>` : ''}
+            ${m.forwardedFrom ? `<div class="fwd">přeposláno od ${esc(nameLabel(m.forwardedFrom))}</div>` : ''}
+            ${m.replyTo ? `<div class="quote"${m.replyTo.id ? ` data-qid="${esc(m.replyTo.id)}"` : ''}><b>${esc(nameLabel(m.replyTo.from || ''))}</b><span>${esc(m.replyTo.snippet || '')}</span></div>` : ''}
             ${batchImgs ? photoGrid(batchImgs) : m.image ? `<img src="${esc(m.image)}" alt="" data-photo-id="${esc(m.id)}">` : ''}
             ${m.audio ? `<audio controls preload="metadata" src="${esc(m.audio)}"></audio>` : ''}
             ${m.text ? `<div class="mtext">${esc(m.text).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g, '<br>')}</div>` : ''}
@@ -575,7 +575,7 @@ export function renderThread(root, { id }) {
     const track = v.querySelector('[data-pvtrack]'), info = v.querySelector('[data-pvinfo]');
     const showInfo = () => {
       const m = all[idx]; const d = toDate(m.at);
-      info.innerHTML = `<b>${esc(m.from || '')}</b><span>${d ? `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()} · ${esc(fmtTime(d))}` : ''} · ${idx + 1} / ${all.length}</span>`;
+      info.innerHTML = `<b>${esc(nameLabel(m.from || ''))}</b><span>${d ? `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()} · ${esc(fmtTime(d))}` : ''} · ${idx + 1} / ${all.length}</span>`;
     };
     const go = (i, smooth) => { idx = Math.max(0, Math.min(all.length - 1, i)); track.scrollTo({ left: idx * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' }); showInfo(); };
     requestAnimationFrame(() => go(idx, false));
@@ -604,7 +604,7 @@ export function renderThread(root, { id }) {
     const others = Object.keys(seen).filter((n) => norm(n) !== norm(me) && toDate(seen[n]) >= at);
     if (!others.length) return '';
     if (!group) { const t = toDate(seen[others[0]]); return `<div class="seen">Přečteno ${sameDay(t, new Date()) ? fmtTime(t) : t.getDate() + '. ' + (t.getMonth() + 1) + '. ' + fmtTime(t)}</div>`; }
-    return `<div class="seen">Viděli: ${esc(others.slice(0, 6).join(', '))}${others.length > 6 ? ' +' + (others.length - 6) : ''}</div>`;
+    return `<div class="seen">Viděli: ${esc(others.slice(0, 6).map(nameLabel).join(', '))}${others.length > 6 ? ' +' + (others.length - 6) : ''}</div>`;
   }
 
   // Dokument vlákna chats/{id}: lastSeen (přečtení), typing (píše…), muted
@@ -620,10 +620,10 @@ export function renderThread(root, { id }) {
   function drawMeta() {
     const p = meta.pinned;
     pinEl.hidden = !p;
-    if (p) pinEl.innerHTML = `<button data-pingo><i class="pinic">${icon('thumbtack', 14)}</i> <b>${esc(p.from || '')}:</b> ${esc(p.text ? p.text.slice(0, 70) : p.image ? 'fotka' : '')}</button><button class="ibtn ghost" data-unpin aria-label="Odepnout">${icon('close', 16)}</button>`;
+    if (p) pinEl.innerHTML = `<button data-pingo><i class="pinic">${icon('thumbtack', 14)}</i> <b>${esc(nameLabel(p.from || ''))}:</b> ${esc(p.text ? p.text.slice(0, 70) : p.image ? 'fotka' : '')}</button><button class="ibtn ghost" data-unpin aria-label="Odepnout">${icon('close', 16)}</button>`;
     // „píše…“
     const typers = Object.entries(meta.typing || {}).filter(([n, t]) => norm(n) !== norm(me) && Date.now() - (toDate(t)?.getTime() || 0) < 6000).map(([n]) => n);
-    if (typers.length) { statusEl.dataset.typing = '1'; statusEl.textContent = group ? typers.join(', ') + ' píše…' : 'píše…'; }
+    if (typers.length) { statusEl.dataset.typing = '1'; statusEl.textContent = group ? typers.map(nameLabel).join(', ') + ' píše…' : 'píše…'; }
     else if (statusEl.dataset.typing) { delete statusEl.dataset.typing; statusEl.textContent = group ? (id === PARTY_THREAD ? 'skupinové vlákno' : '') : ''; if (!group && presShow) presShow(); }
   }
   const typingTick = setInterval(() => { if (meta.typing) drawMeta(); }, 3000);
@@ -906,7 +906,7 @@ export function renderThread(root, { id }) {
     const el = root.querySelector('[data-reply]');
     if (!replyTo) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
-    el.innerHTML = `<div><b>Odpověď: ${esc(replyTo.from)}</b><span>${esc(replyTo.snippet)}</span></div><button data-x aria-label="Zrušit odpověď">${icon('close', 16)}</button>`;
+    el.innerHTML = `<div><b>Odpověď: ${esc(nameLabel(replyTo.from))}</b><span>${esc(replyTo.snippet)}</span></div><button data-x aria-label="Zrušit odpověď">${icon('close', 16)}</button>`;
     el.querySelector('[data-x]').onclick = () => { replyTo = null; drawReply(); };
   }
 

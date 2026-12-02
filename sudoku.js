@@ -10,7 +10,7 @@ import { db, collection, doc, onSnapshot, updateDoc, setDoc } from './firebase.j
 import { esc, icon } from './util.js';
 import { avatar, toast, spinner } from './ui.js';
 import { myName } from './auth.js';
-import { gx } from './config.js';
+import { gx, nameLabel } from './config.js';
 
 export const LEVELS = { l: { name: 'Lehké', clues: 40 }, m: { name: 'Střední', clues: 32 }, h: { name: 'Těžké', clues: 26 } };
 const PENALTY = 30000;
@@ -227,7 +227,7 @@ export function renderSudoku(root, { mode, id = null }) {
       const o = opp(), os = (game.st || {})[o] || {};
       let head;
       if (!game.finished) head = `Hotovo! Čeká se, až ${esc(o)} dořeší.`;
-      else head = !game.winner ? 'Remíza 🤝' : norm(game.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi! 🏆` : `${gx(game.winner, 'Vyhrál', 'Vyhrála')} ${esc(game.winner)}`;
+      else head = !game.winner ? 'Remíza 🤝' : norm(game.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi! 🏆` : `${gx(game.winner, 'Vyhrál', 'Vyhrála')} ${esc(nameLabel(game.winner))}`;
       if (game.finished) res += `<div class="sdres"><span>${esc(o)}</span><b>${fmtMs(os.total)}</b><small>${fmtMs(os.ms)}${os.wrong ? ` · ${chybyText(os.wrong)}` : ' · bez chyby'}</small></div>`;
       return `<div class="gend"><b>${head}</b><div class="sdress">${res}</div>${game.finished ? '<button class="btn primary block" data-again>Odveta</button>' : ''}</div>`;
     }
@@ -238,13 +238,13 @@ export function renderSudoku(root, { mode, id = null }) {
   function boardTimes() {
     if (!dayTimes.length) return '<div class="sub">Zatím nikdo z party.</div>';
     const list = dayTimes.slice().sort((a, b) => a.total - b.total);
-    return `<div class="sdlb">${list.map((t, k) => `<div class="${norm(t.name) === norm(me) ? 'me' : ''}"><span class="pos">${k + 1}.</span>${avatar(t.name, 26)}<span class="nm">${esc(t.name)}</span><small>${t.wrong ? chybyText(t.wrong) : ''}</small><b>${fmtMs(t.total)}</b></div>`).join('')}</div>`;
+    return `<div class="sdlb">${list.map((t, k) => `<div class="${norm(t.name) === norm(me) ? 'me' : ''}"><span class="pos">${k + 1}.</span>${avatar(t.name, 26)}<span class="nm">${esc(nameLabel(t.name))}</span><small>${t.wrong ? chybyText(t.wrong) : ''}</small><b>${fmtMs(t.total)}</b></div>`).join('')}</div>`;
   }
 
   function draw() {
     if (!P || !S) { body.innerHTML = '<div class="empty">Hra nenalezena.</div>'; return; }
     header();
-    const dailyInfo = mode === 'daily' && !S.done ? `<div class="gcap">${dayTimes.length ? `Dnes už vyřešili: ${dayTimes.map((t) => esc(t.name)).join(', ')}` : 'Dnes zatím nikdo z party.'}</div>` : '';
+    const dailyInfo = mode === 'daily' && !S.done ? `<div class="gcap">${dayTimes.length ? `Dnes už vyřešili: ${dayTimes.map((t) => esc(nameLabel(t.name))).join(', ')}` : 'Dnes zatím nikdo z party.'}</div>` : '';
     body.innerHTML = raceBars() + boardHtml() + padHtml() + dailyInfo + endHtml();
     tick();
   }

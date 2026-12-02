@@ -1,6 +1,7 @@
 // Náčelníci známých míst (v kódu „mayor“/starosta) (Bouda, Hastrman, Funibrouk, Sjíždění).
 // Počítá je server (functions → recomputeMayors) do kolekce mayors/{key};
 // tady se jen čtou a ukazují (mapa, Místa, profil, odznaky).
+import { nameLabel } from './config.js';
 import { db, collection, onSnapshot } from './firebase.js';
 import { looseName } from './util.js';
 
@@ -36,10 +37,10 @@ export function mayorBlock(key, esc, full = false) {
   if (!m || !m.mayor) return `<div class="mybox"><div class="my-h">🪶 ${esc(title)}</div><div class="my-s">Titul je volný – stačí sem pár dní zajít.</div></div>`;
   const rank = (m.ranking || []).slice(0, full ? 5 : 3);
   const hist = (m.history || []).slice().reverse().slice(0, full ? 4 : 0);
-  return `<div class="mybox"><div class="my-h">🪶 ${esc(title)}: <b>${esc(m.mayor)}</b></div>
+  return `<div class="mybox"><div class="my-h">🪶 ${esc(title)}: <b>${esc(nameLabel(m.mayor))}</b></div>
     <div class="my-s">vládne ${dw(reignDays(m.since))} · ${dw((m.counts || {})[m.mayor] || 0)} za posledních 60</div>
-    ${rank.length > 1 ? `<div class="my-r">${rank.map((r, i) => `<span>${i + 1}. ${esc(r.name)} <small>${r.n}</small></span>`).join('')}</div>` : ''}
-    ${hist.length ? `<div class="my-hist">${hist.map((h) => `<div>${esc(h.name)} · ${dw(reignDays(h.from, h.to))}${h.by ? ` <small>(převrat: ${esc(h.by)})</small>` : ''}</div>`).join('')}</div>` : ''}</div>`;
+    ${rank.length > 1 ? `<div class="my-r">${rank.map((r, i) => `<span>${i + 1}. ${esc(nameLabel(r.name))} <small>${r.n}</small></span>`).join('')}</div>` : ''}
+    ${hist.length ? `<div class="my-hist">${hist.map((h) => `<div>${esc(nameLabel(h.name))} · ${dw(reignDays(h.from, h.to))}${h.by ? ` <small>(převrat: ${esc(nameLabel(h.by))})</small>` : ''}</div>`).join('')}</div>` : ''}</div>`;
 }
 
 // Vzhled trofeje každého našeho místa (tělo SVG 140×140, barvy textů a štítku, poloměry oblouků, motto dole).
@@ -96,14 +97,14 @@ export function mayorTrophy(key, esc) {
   const arc = (i, r, sweep) => `<path id="${i}" d="M${70 - r} 70 a${r} ${r} 0 1 ${sweep} ${2 * r} 0" fill="none"/>`;
   const tp = (i, t, size, ls, col) => `<text font-weight="800" font-size="${size}" fill="${col}" letter-spacing="${ls}"><textPath href="#${i}" startOffset="50%" text-anchor="middle">${esc(t)}</textPath></text>`;
   const fs = name.length > 9 ? 12 : 15;
-  const svg = `<svg class="trsvg" viewBox="0 0 140 140" width="150" height="150" role="img" aria-label="${esc(title)}: ${esc(name)}">${T.body}
+  const svg = `<svg class="trsvg" viewBox="0 0 140 140" width="150" height="150" role="img" aria-label="${esc(title)}: ${esc(nameLabel(name))}">${T.body}
     <defs>${arc(id + 'a', T.rt, 1)}${arc(id + 'b', T.rb, 0)}</defs>${tp(id + 'a', title.toUpperCase(), title.length > 14 ? 9 : 11, title.length > 14 ? 1.5 : 2, T.t)}${tp(id + 'b', T.motto, 8, 1, T.b)}
-    <rect x="32" y="58" width="76" height="26" rx="6" fill="${T.plate}" opacity=".92"/><text x="70" y="76.5" font-weight="900" font-size="${fs}" text-anchor="middle" fill="${T.ptxt}">🪶 ${esc(name)}</text></svg>`;
+    <rect x="32" y="58" width="76" height="26" rx="6" fill="${T.plate}" opacity=".92"/><text x="70" y="76.5" font-weight="900" font-size="${fs}" text-anchor="middle" fill="${T.ptxt}">🪶 ${esc(nameLabel(name))}</text></svg>`;
   if (!m || !m.mayor) return `<div class="trophy">${svg}<div class="trdesc"><b>${esc(title)}</b><span>Titul je volný – stačí sem pár dní zajít.</span></div></div>`;
   const rank = (m.ranking || []).slice(0, 5);
   const hist = (m.history || []).slice().reverse().slice(0, 4);
-  return `<div class="trophy">${svg}<div class="trdesc"><b>${esc(title)}: ${esc(m.mayor)}</b>
+  return `<div class="trophy">${svg}<div class="trdesc"><b>${esc(title)}: ${esc(nameLabel(m.mayor))}</b>
     <span>vládne ${dw(reignDays(m.since))} · ${dw((m.counts || {})[m.mayor] || 0)} za posledních 60</span>
-    ${rank.length > 1 ? `<em>${rank.map((r, i) => `${i + 1}. ${esc(r.name)} <small>${r.n}</small>`).join(' · ')}</em>` : ''}
-    ${hist.length ? `<i>${hist.map((h) => `${esc(h.name)} ${dw(reignDays(h.from, h.to))}${h.by ? ` (převrat: ${esc(h.by)})` : ''}`).join(' · ')}</i>` : ''}</div></div>`;
+    ${rank.length > 1 ? `<em>${rank.map((r, i) => `${i + 1}. ${esc(nameLabel(r.name))} <small>${r.n}</small>`).join(' · ')}</em>` : ''}
+    ${hist.length ? `<i>${hist.map((h) => `${esc(nameLabel(h.name))} ${dw(reignDays(h.from, h.to))}${h.by ? ` (převrat: ${esc(nameLabel(h.by))})` : ''}`).join(' · ')}</i>` : ''}</div></div>`;
 }

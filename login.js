@@ -112,7 +112,7 @@ export function renderPending(root) {
     <div class="center">
       ${logo()}
       <div class="h1">Čekáš na schválení</div>
-      <p class="sub" style="font-size:15px;line-height:1.5;max-width:320px">Ahoj ${esc(m.name)}! Žádost o přijetí odešla. Jakmile tě správce party schválí, tahle obrazovka se sama přepne.</p>
+      <p class="sub" style="font-size:15px;line-height:1.5;max-width:320px">Ahoj ${esc(nameLabel(m.name))}! Žádost o přijetí odešla. Jakmile tě správce party schválí, tahle obrazovka se sama přepne.</p>
       <div class="chip">${esc(session.user.email || '')}</div>
     </div>
     <div class="auth"><button class="btn big" data-out>${icon('logout', 18)}Odhlásit se</button></div>

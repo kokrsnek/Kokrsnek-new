@@ -1,5 +1,6 @@
 // Ankety party — stejná kolekce jako stará aplikace: polls/{id}
 // { question, options[], votes{jméno: index}, createdBy, createdAt, closed }.
+import { nameLabel } from './config.js';
 import { db, collection, doc, query, orderBy, onSnapshot, addDoc, updateDoc } from './firebase.js';
 import { esc, icon } from './util.js';
 import { toast, avatar, confirmDanger, spinner } from './ui.js';
@@ -21,7 +22,7 @@ export function pollRows(polls) {
     return `<a class="row" href="#/anketa/${encodeURIComponent(p.id)}">
       <span class="av" style="background:var(--surface);color:var(--accent-text)">📊</span>
       <div style="min-width:0;flex:1"><div class="t" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.question)}</div>
-        <div class="s">${p.closed ? 'uzavřená · ' : ''}${n} ${n === 1 ? 'hlas' : n >= 2 && n <= 4 ? 'hlasy' : 'hlasů'} · ${esc(p.createdBy || '')}</div></div>
+        <div class="s">${p.closed ? 'uzavřená · ' : ''}${n} ${n === 1 ? 'hlas' : n >= 2 && n <= 4 ? 'hlasy' : 'hlasů'} · ${esc(nameLabel(p.createdBy || ''))}</div></div>
       <div class="r">${p.closed ? '' : voted ? '<span class="pill go">hlasoval</span>' : '<span class="pill" style="background:var(--coral);color:#fff">hlasuj</span>'}</div>
     </a>`;
   };
@@ -76,7 +77,7 @@ export function renderPoll(root, { id }) {
     const showRes = mine != null || p.closed;
     body.innerHTML = `<div class="card">
       <div class="title" style="font-size:22px;margin-bottom:4px">${esc(p.question)}</div>
-      <div class="sub" style="margin-bottom:14px">${esc(p.createdBy || '')} · ${total} ${total === 1 ? 'hlas' : total >= 2 && total <= 4 ? 'hlasy' : 'hlasů'}${p.closed ? ' · uzavřená' : ''}</div>
+      <div class="sub" style="margin-bottom:14px">${esc(nameLabel(p.createdBy || ''))} · ${total} ${total === 1 ? 'hlas' : total >= 2 && total <= 4 ? 'hlasy' : 'hlasů'}${p.closed ? ' · uzavřená' : ''}</div>
       <div style="display:flex;flex-direction:column;gap:10px">${p.options.map((o, i) => {
         const who = Object.keys(votes).filter((n) => votes[n] === i);
         const pct = total ? Math.round(who.length / total * 100) : 0;

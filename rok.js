@@ -1,6 +1,7 @@
 // KoKrŠNeK roku: od 20. 12. do konce ledna karta nahoře v Akcích, po klepnutí karty
 // přes celou obrazovku k listování (jako „Wrapped“) — statistiky roku z akcí, účasti,
 // check-inů, lajků a chatu. Nic se neukládá, počítá se při otevření.
+import { nameLabel } from './config.js';
 import { db, collection, query, where, getDocs, getCountFromServer } from './firebase.js';
 import { esc, looseName, MONTHS_NOM } from './util.js';
 import { avatar } from './ui.js';
@@ -67,7 +68,7 @@ function slides(s) {
   const medal = ['🥇', '🥈', '🥉'];
   return [
     ['#0B5C73', 'KoKrŠNeK ' + s.year, `<div class="big">${s.evN}</div><p>${s.evN === 1 ? 'akce' : s.evN <= 4 ? 'akce' : 'akcí'} za rok${s.month ? `<br>nejvíc v měsíci ${esc(s.month[0].toLowerCase())} (${s.month[1]})` : ''}</p>`, 'listuj ›'],
-    ['#B4532A', 'Nejvěrnější', `<div class="big">🏆</div>${s.attTop.length ? s.attTop.map(([who, c], i) => `<p class="ldr">${medal[i]} ${avatar(who, 26)} <b>${esc(who)}</b> – ${n(c, 'akce', 'akce', 'akcí')}</p>`).join('') : '<p>letos bez zapsané účasti</p>'}`, `Ty: ${n(s.myAtt, 'akce', 'akce', 'akcí')}`],
+    ['#B4532A', 'Nejvěrnější', `<div class="big">🏆</div>${s.attTop.length ? s.attTop.map(([who, c], i) => `<p class="ldr">${medal[i]} ${avatar(who, 26)} <b>${esc(nameLabel(who))}</b> – ${n(c, 'akce', 'akce', 'akcí')}</p>`).join('') : '<p>letos bez zapsané účasti</p>'}`, `Ty: ${n(s.myAtt, 'akce', 'akce', 'akcí')}`],
     ['#2F7A56', 'Kde jsme byli', `<div class="big">${s.ciN}</div><p>${s.ciN === 1 ? 'check-in' : s.ciN <= 4 ? 'check-iny' : 'check-inů'}${s.placeTop ? `<br>nejčastěji ${esc(s.placeTop[0])} (${s.placeTop[1]}×)` : ''}${s.ciTop ? `<br>nejvíc jich má ${esc(s.ciTop[0])} (${s.ciTop[1]})` : ''}</p>`, `Ty: ${n(s.myCi, 'check-in', 'check-iny', 'check-inů')}`],
     ['#5B6CB8', 'Nejoblíbenější akce', s.bestEv ? `<div class="big">❤️</div><p><b>${esc(s.bestEv[0])}</b><br>${n(s.bestEv[1], 'lajk', 'lajky', 'lajků')}</p>` : '<div class="big">❤️</div><p>letos bez lajků</p>', ''],
     ['#7A5BB8', 'Povídání', `<div class="big">${s.chatN}</div><p>${s.chatN === 1 ? 'zpráva' : s.chatN <= 4 ? 'zprávy' : 'zpráv'} v Celé partě<br>${n(s.coms, 'komentář', 'komentáře', 'komentářů')} u akcí</p>`, ''],

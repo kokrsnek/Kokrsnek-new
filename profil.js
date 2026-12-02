@@ -6,7 +6,7 @@
 //   v2_akce (založené akce, přidaná alba), v2_games, v2_sudoku/{den}/times,
 //   v2_attendLog (zrušené účasti – zapisuje se od verze 1.64).
 // Podkolekce akcí se čtou jednou pro všechny profily (collectionGroup) a drží se v paměti.
-import { gx } from './config.js';
+import { gx, nameLabel } from './config.js';
 import { db, collection, collectionGroup, query, where, getDocs } from './firebase.js';
 import { esc, icon, toDate, looseName, MONTHS_NOM } from './util.js';
 import { avatar, spinner, goFocus } from './ui.js';
@@ -129,7 +129,7 @@ export function render(root, { name }) {
     <div class="top"><button class="ibtn" data-back aria-label="Zpět">${icon('back')}</button><div style="flex:1"></div>
       ${!same(name, me) ? `<a class="ibtn" href="#/s/chat/${encodeURIComponent(name)}" aria-label="Napsat">${icon('chat')}</a>` : ''}</div>
     <div class="scroll" data-body>
-      <div class="pfhead">${avatar(name, 76)}<div class="pfname">${esc(name)}</div>${(() => { const ts = Object.values(allMayors()).filter((m) => m.mayor && same(m.mayor, name)); return ts.length ? `<div class="pftitles">${ts.map((m) => `<a href="#/kde/mista/${esc(m.key)}">🪶 ${esc(m.title)}</a>`).join('')}</div>` : ''; })()}<div class="sub" data-since>${person && person.day ? `narozeniny ${person.day}. ${person.month}.` : ''}</div></div>
+      <div class="pfhead">${avatar(name, 76)}<div class="pfname">${esc(nameLabel(name))}</div>${(() => { const ts = Object.values(allMayors()).filter((m) => m.mayor && same(m.mayor, name)); return ts.length ? `<div class="pftitles">${ts.map((m) => `<a href="#/kde/mista/${esc(m.key)}">🪶 ${esc(m.title)}</a>`).join('')}</div>` : ''; })()}<div class="sub" data-since>${person && person.day ? `narozeniny ${person.day}. ${person.month}.` : ''}</div></div>
       <div class="odzbox" data-odz></div>
       <div data-osob></div>
       <div data-rest>${spinner()}</div>

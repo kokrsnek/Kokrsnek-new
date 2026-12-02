@@ -1,6 +1,7 @@
 // Narozeniny party v aplikaci: karta nahoře v Akcích (dnes / do týdne), 🎂 v kalendáři
 // a „Popřát“ → soukromý chat s předvyplněným přáním. Data: lide.js (kolekce people).
 // (Ranní notifikaci a dialog s konfetami řeší server a celebrate.js.)
+import { nameLabel } from './config.js';
 import { people } from './lide.js';
 import { myName } from './auth.js';
 import { esc, cake, flower } from './util.js';
@@ -11,7 +12,7 @@ import { db, collection, doc, query, where, getDocs, setDoc, deleteDoc } from '.
 import { toast } from './ui.js';
 
 const loose = (n) => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-const shown = (p) => p.app || p.list || p.name;
+const shown = (p) => (p.app ? nameLabel(p.app) : '') || p.list || p.name;
 const isMe = (p) => !!(p.app && loose(p.app) === loose(myName()));
 
 export function bdaysOn(d) {

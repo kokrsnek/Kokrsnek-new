@@ -1,4 +1,5 @@
 // Společné prvky rozhraní: toast, dialogy, lišta dole, avatar.
+import { nameLabel } from './config.js';
 import { esc, icon, initial, avatarColor } from './util.js';
 
 let toastTimer = null;
@@ -76,13 +77,13 @@ export const avatarImage = (name) => avatarImgs.get(name) || null;
 export function avatar(name, size = 34) {
   const fs = Math.round(size * 0.4);
   const has = avatarImgs.has(name);
-  return `<span class="av${has ? ' img' : ''}" data-avn="${esc(name)}" style="width:${size}px;height:${size}px;font-size:${fs}px;background-color:${avatarColor(name)}${avStyle(name)}">${esc(initial(name))}</span>`;
+  return `<span class="av${has ? ' img' : ''}" data-avn="${esc(name)}" style="width:${size}px;height:${size}px;font-size:${fs}px;background-color:${avatarColor(name)}${avStyle(name)}">${esc(initial(nameLabel(name)))}</span>`;
 }
 
 export function faces(names, max = 5) {
   const shown = names.slice(0, max);
   const more = names.length - shown.length;
-  return `<div class="faces">${shown.map((n) => `<span class="face${avatarImgs.has(n) ? ' img' : ''}" data-avn="${esc(n)}" title="${esc(n)}" style="background-color:${avatarColor(n)}${avStyle(n)}">${esc(initial(n))}</span>`).join('')}${more > 0 ? `<span class="face" style="background:var(--surface);color:var(--ink2)">+${more}</span>` : ''}</div>`;
+  return `<div class="faces">${shown.map((n) => `<span class="face${avatarImgs.has(n) ? ' img' : ''}" data-avn="${esc(n)}" title="${esc(nameLabel(n))}" style="background-color:${avatarColor(n)}${avStyle(n)}">${esc(initial(nameLabel(n)))}</span>`).join('')}${more > 0 ? `<span class="face" style="background:var(--surface);color:var(--ink2)">+${more}</span>` : ''}</div>`;
 }
 
 const TABS = [

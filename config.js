@@ -47,7 +47,12 @@ const _wn = (n) => String(n || '').trim().toLowerCase().normalize('NFD').replace
 export const isWoman = (n) => WOMEN.some((w) => _wn(w) === _wn(n));
 // gx('Iva', 'Byl', 'Byla') → 'Byla'
 export const gx = (n, m, f) => (isWoman(n) ? f : m);
-export const nameLabel = (n) => NAME_LABELS[n] || n;
+// Zobrazovaná jména, která si členové sami nastavili (v2_members.label). Párování dat
+// (docházka, chat, komentáře…) dál běží přes uložené jméno, mění se jen to, co je vidět.
+// Doplňuje app.js ze v2_members; z mezipaměti hned při startu.
+export const MEMBER_LABELS = {};
+try { Object.assign(MEMBER_LABELS, JSON.parse(localStorage.getItem('kk2Labels') || '{}') || {}); } catch (e) { /* nic */ }
+export const nameLabel = (n) => MEMBER_LABELS[n] || NAME_LABELS[n] || n;
 
 // Číslo verze a seznam změn jsou ve version.js.
 

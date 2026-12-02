@@ -38,7 +38,7 @@ import { checkWhatsNew } from './novinky.js';
 import { myName, isAdmin } from './auth.js';
 import { db, collection, query, where, onSnapshot } from './firebase.js';
 import { dmThreadId, PARTY_THREAD } from './chat.js';
-import { NAME_LABELS, PARTY_NAMES } from './config.js';
+import { NAME_LABELS, PARTY_NAMES, MEMBER_LABELS } from './config.js';
 import { navOut, navIn, fixIosViewport } from './nav.js';
 let pushChecked = false;
 
@@ -222,7 +222,19 @@ function watchMemberNames() {
   onSnapshot(query(collection(db, 'v2_members'), where('status', '==', 'approved')), (s) => {
     const names = s.docs.map((d) => String(d.data().name || '').trim()).filter(Boolean);
     try { localStorage.setItem('kk2MemberNames', JSON.stringify(names)); } catch (e) { /* nic */ }
-    if (addPartyNames(names) && /^#\/chat\/?$/.test(location.hash)) route(true);
+    // Zobrazovaná jména (label) – mění se jen to, co je vidět; párování zůstává přes name.
+    const labels = {};
+    s.docs.forEach((d) => { const x = d.data(); const n = String(x.name || '').trim(), l = String(x.label || '').trim(); if (n && l && l !== n) labels[n] = l; });
+    const changed = JSON.stringify(labels) !== JSON.stringify(MEMBER_LABELS);
+    if (changed) {
+      Object.keys(MEMBER_LABELS).forEach((k) => delete MEMBER_LABELS[k]);
+      Object.assign(MEMBER_LABELS, labels);
+      try { localStorage.setItem('kk2Labels', JSON.stringify(labels)); } catch (e) { /* nic */ }
+    }
+    const added = addPartyNames(names);
+    // Překreslit, jen když to nikoho nevyruší (ne v otevřeném vlákně ani ve formuláři).
+    const busy = /^#\/chat\/./.test(location.hash) || document.querySelector('.backdrop') || (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName));
+    if ((changed || added) && !busy) route(true);
   }, () => {});
 }
 

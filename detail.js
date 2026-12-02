@@ -155,7 +155,7 @@ function mountDetail(host, ev, live) {
         box.innerHTML = `<div class="card oncheck" style="margin-top:14px">
           <button class="btn big block ${mine ? 'yes' : ''}" data-on>${mine ? '✓ Jsem na místě' : icon('pin', 18) + 'Jsem na místě'}</button>
           ${mine && mine.verified ? '<div class="sub" style="text-align:center;margin-top:6px">📍 ověřeno polohou</div>' : ''}
-          ${list.length ? `<div class="sub" style="margin:12px 0 6px">Kdo je na místě</div><div class="chips">${list.map((c) => `<span class="chip" data-profile="${esc(c.name)}" style="display:inline-flex;align-items:center;gap:6px;padding-left:4px">${avatar(c.name, 22)}${esc(c.name)}${c.verified ? ' 📍' : ''}</span>`).join('')}</div>` : ''}
+          ${list.length ? `<div class="sub" style="margin:12px 0 6px">Kdo je na místě</div><div class="chips">${list.map((c) => `<span class="chip" data-profile="${esc(c.name)}" style="display:inline-flex;align-items:center;gap:6px;padding-left:4px">${avatar(c.name, 22)}${esc(nameLabel(c.name))}${c.verified ? ' 📍' : ''}</span>`).join('')}</div>` : ''}
         </div>`;
         box.querySelector('[data-on]').onclick = async (e) => {
           e.currentTarget.disabled = true;
@@ -326,7 +326,7 @@ function mountDetail(host, ev, live) {
     const title = n ? (past ? `Líbilo se ${n} ${plural(n, 'člověku', 'lidem', 'lidem')}` : `${n} ${plural(n, 'člověku', 'lidem', 'lidem')} se akce líbí`) : 'Zatím bez lajku';
     const others = l.filter((x) => x !== myName());
     const who = n ? (on ? ['ty', ...others] : others) : [];
-    const sub = who.length ? who.slice(0, 3).join(', ') + (who.length > 3 ? ` a další ${who.length - 3}` : '') : 'Dej srdíčko jako první';
+    const sub = who.length ? who.slice(0, 3).map(nameLabel).join(', ') + (who.length > 3 ? ` a další ${who.length - 3}` : '') : 'Dej srdíčko jako první';
     box.innerHTML = `<div class="likesec">
       <div class="lbig${on ? ' on' : ''}">${on ? '❤️' : '🤍'}</div>
       <div class="tx"><b>${esc(title)}</b>${n > 3 ? `<div style="margin-top:5px">${faces(l, 6)}</div>` : `<span>${esc(sub)}</span>`}</div>
@@ -372,13 +372,13 @@ function mountDetail(host, ev, live) {
     if (past) {
       host.querySelector('[data-attsec]').style.display = att.going.length || isAdmin() ? '' : 'none';
       host.querySelector('[data-attcount]').textContent = att.going.length ? String(att.going.length) : '';
-      el.innerHTML = `<div class="chips">${att.going.map((n) => `<span class="chip" data-profile="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px;padding-left:4px">${avatar(n, 22)}${esc(n)}</span>`).join('')}</div>`;
+      el.innerHTML = `<div class="chips">${att.going.map((n) => `<span class="chip" data-profile="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px;padding-left:4px">${avatar(n, 22)}${esc(nameLabel(n))}</span>`).join('')}</div>`;
       return;
     }
     host.querySelector('[data-attcount]').textContent = att.going.length ? `${att.going.length} ${att.going.length === 1 ? 'jde' : (att.going.length < 5 ? 'jdou' : 'jde')}` : '';
     el.innerHTML = `
-      ${att.going.length ? `<div class="chips">${att.going.map((n) => `<span class="chip" data-profile="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px;padding-left:4px">${avatar(n, 22)}${esc(n)}</span>`).join('')}</div>` : '<div class="sub">Zatím nikdo.</div>'}
-      ${att.declined.length ? `<div class="sub" style="margin:10px 0 6px">Nejdou</div><div class="chips">${att.declined.map((n) => `<span class="chip dash" data-profile="${esc(n)}">${esc(n)}</span>`).join('')}</div>` : ''}
+      ${att.going.length ? `<div class="chips">${att.going.map((n) => `<span class="chip" data-profile="${esc(n)}" style="display:inline-flex;align-items:center;gap:6px;padding-left:4px">${avatar(n, 22)}${esc(nameLabel(n))}</span>`).join('')}</div>` : '<div class="sub">Zatím nikdo.</div>'}
+      ${att.declined.length ? `<div class="sub" style="margin:10px 0 6px">Nejdou</div><div class="chips">${att.declined.map((n) => `<span class="chip dash" data-profile="${esc(n)}">${esc(nameLabel(n))}</span>`).join('')}</div>` : ''}
       ${past ? '' : `<div style="margin-top:14px">${attendButtons(ev, att)}</div>`}`;
     el.querySelectorAll('[data-att]').forEach((b) => { b.onclick = () => changeAttendance(ev, b.dataset.att, att); });
   }
@@ -392,14 +392,14 @@ function mountDetail(host, ev, live) {
       const brought = items.filter((i) => i.takenBy);
       host.querySelector('[data-itemsec]').style.display = brought.length ? '' : 'none';
       host.querySelector('[data-itemcount]').textContent = '';
-      el.innerHTML = `<div class="list">${brought.map((it) => `<div><span style="min-width:0;overflow-wrap:anywhere">${esc(it.name)}</span><span style="display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:14px;flex:0 0 auto">${avatar(it.takenBy, 22)}${esc(it.takenBy)}</span></div>`).join('')}</div>`;
+      el.innerHTML = `<div class="list">${brought.map((it) => `<div><span style="min-width:0;overflow-wrap:anywhere">${esc(it.name)}</span><span style="display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:14px;flex:0 0 auto">${avatar(it.takenBy, 22)}${esc(nameLabel(it.takenBy))}</span></div>`).join('')}</div>`;
       return;
     }
     host.querySelector('[data-itemcount]').textContent = items.length ? `${items.filter((i) => i.takenBy).length}/${items.length} zajištěno` : '';
     el.innerHTML = `${items.length ? `<div class="list">${items.map((it) => `<div>
         <span style="min-width:0;overflow-wrap:anywhere">${esc(it.name)}</span>
         ${it.takenBy
-          ? `<button class="pill ${it.takenBy === me ? 'go' : ''}" data-item="${esc(it.id)}" style="background:transparent;border:1px solid var(--line2);color:var(--ink2);${it.takenBy === me ? 'border-color:var(--accent-hi);color:var(--accent-text)' : ''}" ${ro || it.takenBy !== me ? 'disabled' : ''}>${esc(it.takenBy)}</button>`
+          ? `<button class="pill ${it.takenBy === me ? 'go' : ''}" data-item="${esc(it.id)}" style="background:transparent;border:1px solid var(--line2);color:var(--ink2);${it.takenBy === me ? 'border-color:var(--accent-hi);color:var(--accent-text)' : ''}" ${ro || it.takenBy !== me ? 'disabled' : ''}>${esc(nameLabel(it.takenBy))}</button>`
           : `<span style="display:inline-flex;gap:6px;align-items:center">${it.addedBy === me || isAdmin() ? `<button class="pill" data-itemdel="${esc(it.id)}" aria-label="Smazat" style="background:transparent;border:none;color:var(--muted);padding:0 4px">✕</button>` : ''}<button class="pill" data-item="${esc(it.id)}" style="background:transparent;border:1px dashed var(--line2);color:var(--muted)" ${ro ? 'disabled' : ''}>Vezmu</button></span>`}
       </div>`).join('')}</div>` : `<div class="sub">${ro ? 'Seznam je prázdný.' : 'Zatím nic. Přidej, co je potřeba.'}</div>`}
       ${ro ? '' : `<form class="inrow" data-itemform style="margin-top:10px"><input class="input" name="n" placeholder="Přidat věc" aria-label="Přidat věc" maxlength="80"><button class="ibtn" aria-label="Přidat">${icon('plus')}</button></form>`}`;
@@ -424,7 +424,7 @@ function mountDetail(host, ev, live) {
       const rs = sortedReactions(c.reactions);
       return `<div class="com" data-cid="${esc(c.id)}" ${c.parentId ? 'style="margin-left:42px"' : ''}>
         <span data-profile="${esc(c.user || '')}">${avatar(c.user || '?', 32)}</span>
-        <div style="min-width:0;flex:1"><div class="bub"><b style="font-size:13px" data-profile="${esc(c.user || '')}">${esc(c.user || '?')}</b><div>${linkify(c.text || '')}</div>
+        <div style="min-width:0;flex:1"><div class="bub"><b style="font-size:13px" data-profile="${esc(c.user || '')}">${esc(nameLabel(c.user || '?'))}</b><div>${linkify(c.text || '')}</div>
           ${(c.images || []).map((src) => `<img src="${esc(src)}" alt="" loading="lazy">`).join('')}
           <div class="ts">${esc(fmtStamp(c.at))}${!ro && c.user === me ? ` · <button data-del="${esc(c.id)}" style="background:none;border:none;color:var(--muted);padding:0;font-size:11px;text-decoration:underline">smazat</button>` : ''}</div></div>
           ${rs.length ? `<div class="reacts">${rs.map(([k, l]) => `<button class="react ${l.includes(me) ? 'on' : ''}" data-creact="${esc(k)}">${emo(k, 16)}<span>${l.length}</span></button>`).join('')}</div>` : ''}</div>

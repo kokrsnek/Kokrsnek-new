@@ -1,6 +1,7 @@
 // Odznaky: počítají se samy z účasti na akcích a z check-inů. V profilu mřížka
 // (získané nahoře, nezískané šedě s postupem), nový odznak jednou denně po otevření
 // aplikace vyskočí s konfetami (první spuštění se jen potichu uloží — žádná lavina).
+import { nameLabel } from './config.js';
 import { db, collection, query, where, getDocs } from './firebase.js';
 import { esc, looseName } from './util.js';
 import { events, watchEvents } from './store.js';
@@ -127,7 +128,7 @@ const fmtD = (d) => `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
 function badgeSheet(b) {
   if (!b) return;
   const rows = [...b.items].map((x) => x.mayor
-    ? { when: new Date(x.from), html: `<span class="bi">🪶</span><span class="bt"><b>${esc(x.title || '')}</b><small>${x.coupOf ? `převrat – sesazen ${esc(x.coupOf)} · ${fmtD(new Date(x.from))}` : `${fmtD(new Date(x.from))} – ${x.to ? fmtD(new Date(x.to)) : 'dosud'} · ${reignLen(x)} dní`}</small></span>`, href: '#/kde/mista/' + encodeURIComponent(x.key) }
+    ? { when: new Date(x.from), html: `<span class="bi">🪶</span><span class="bt"><b>${esc(x.title || '')}</b><small>${x.coupOf ? `převrat – sesazen ${esc(nameLabel(x.coupOf))} · ${fmtD(new Date(x.from))}` : `${fmtD(new Date(x.from))} – ${x.to ? fmtD(new Date(x.to)) : 'dosud'} · ${reignLen(x)} dní`}</small></span>`, href: '#/kde/mista/' + encodeURIComponent(x.key) }
     : (x.start
     ? { when: x.start, html: `<span class="bi">📅</span><span class="bt"><b>${esc(x.title)}</b><small>${fmtD(x.start)}${x.place ? ' · ' + esc(x.place) : ''}</small></span>`, href: '#/akce/' + encodeURIComponent(x.id) }
     : { when: new Date(x.at), html: `<span class="bi">📍</span><span class="bt"><b>${esc(String(x.place || '?').split(',')[0])}</b><small>${fmtD(new Date(x.at))} ${new Date(x.at).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}${x.eventTitle ? ' · ' + esc(x.eventTitle) : ''}</small></span>`, href: '#/kde/c/' + encodeURIComponent(x.id) }))

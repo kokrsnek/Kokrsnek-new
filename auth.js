@@ -3,7 +3,7 @@ import {
   auth, db, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
   getRedirectResult, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, signOut, doc, setDoc, updateDoc, deleteDoc, onSnapshot,
-  collection, serverTimestamp
+  collection, serverTimestamp, deleteField
 } from './firebase.js';
 import { ADMIN_EMAILS } from './config.js';
 
@@ -94,6 +94,10 @@ export async function newIcsToken() {
 }
 
 export const changeMyName = (name) => updateDoc(doc(db, 'v2_members', session.user.uid), { name: name.trim() });
+// Zobrazované jméno: mění jen to, co ostatní vidí. Uložené jméno (name) zůstává, takže
+// docházka, chaty, komentáře i odznaky zůstanou navázané. Prázdné = zpět na původní.
+export const changeMyLabel = (label) => updateDoc(doc(db, 'v2_members', session.user.uid), { label: label ? label.trim() : deleteField() });
+export const setMemberLabel = (uid, label) => updateDoc(doc(db, 'v2_members', uid), { label: label ? label.trim() : deleteField() });
 
 // Správa členů (jen správce).
 export function watchMembers(cb) {

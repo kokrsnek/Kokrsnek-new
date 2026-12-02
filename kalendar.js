@@ -8,7 +8,7 @@ import { tabbar, spinner, choose, toast, confirmDanger } from './ui.js';
 import { myName } from './auth.js';
 import { watchEvents, events, cachedAttendance, loadAttendance, icsForMany, shareIcs } from './store.js';
 import { session, newIcsToken } from './auth.js';
-import { APP_URL } from './config.js';
+import { APP_URL, nameLabel } from './config.js';
 
 // Směr, odkud má nový měsíc přijet (po swipu nebo šipkách): 1 = zprava, -1 = zleva.
 let enterFrom = 0;
@@ -137,7 +137,7 @@ export function render(root, { year, month }) {
       if (it.bd) {
         const k = 'bd:' + it.day.getTime();
         const hide = !sel && pending && !revealed.has(k);
-        return `<div class="calbday calcard${hide ? ' pre' : ''}" data-k="${k}" data-from="${it.day.getTime()}"><b class="calbdm">${it.day.getDate()}.</b>${cake(20)} <span>Narozeniny: <b>${esc(it.ps.map((p) => p.app || p.list || p.name).join(', '))}</b></span><small>${inDays(it.day)}</small></div>`;
+        return `<div class="calbday calcard${hide ? ' pre' : ''}" data-k="${k}" data-from="${it.day.getTime()}"><b class="calbdm">${it.day.getDate()}.</b>${cake(20)} <span>Narozeniny: <b>${esc(it.ps.map((p) => (p.app ? nameLabel(p.app) : '') || p.list || p.name).join(', '))}</b></span><small>${inDays(it.day)}</small></div>`;
       }
       const e = it.e, fd = it.day, k = e.id;
       const hide = !sel && pending && !revealed.has(k);

@@ -1,5 +1,6 @@
 // Osobní údaje člena (jméno, příjmení, telefon, adresa) – vidí a upravují jen správci.
 // Data: memberInfo/{přezdívka}; pravidla databáze je pustí jen ke správcům.
+import { nameLabel } from './config.js';
 import { db, doc, getDoc, setDoc, deleteDoc, serverTimestamp } from './firebase.js';
 import { isAdmin, myName } from './auth.js';
 import { esc } from './util.js';
@@ -43,7 +44,7 @@ function editSheet(name, data, onDone) {
   const bd = document.createElement('div');
   bd.className = 'backdrop';
   bd.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Osobní údaje"><div class="grab"></div>
-    <h3 style="text-align:center;margin-bottom:2px">Osobní údaje – ${esc(name)}</h3>
+    <h3 style="text-align:center;margin-bottom:2px">Osobní údaje – ${esc(nameLabel(name))}</h3>
     <p class="sub" style="text-align:center;margin-top:0">🔒 Uvidí je jen správci party.</p>
     <div style="display:flex;flex-direction:column;gap:12px;margin-top:8px">
     ${FIELDS.map((f) => `<div class="field"><label for="of-${f.k}">${f.label}</label>${f.type === 'area'

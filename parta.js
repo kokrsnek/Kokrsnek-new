@@ -1,9 +1,9 @@
 // Parta: můj účet, schvalování členů, import akcí, odhlášení.
 import { esc, icon, fmtStamp, cake, mono } from './util.js';
 import { tabbar, avatar, toast, choose, confirmDanger, spinner, avatarImage } from './ui.js';
-import { session, isAdmin, logout, watchMembers, approveMember, setRole, removeMember, changeMyName } from './auth.js';
+import { session, isAdmin, logout, watchMembers, approveMember, setRole, removeMember, changeMyLabel, setMemberLabel } from './auth.js';
 import { importCalendar, events, watchEvents, setMyAvatar } from './store.js';
-import { TEST_MODE, PARTY_NAMES, LIVE, nameLabel, gx } from './config.js';
+import { TEST_MODE, PARTY_NAMES, LIVE, nameLabel, gx, MEMBER_LABELS } from './config.js';
 import { db, doc, updateDoc, callFunction } from './firebase.js';
 import { demoBadges } from './badges.js';
 import { weatherDiag, recheckWeather, demoWeather } from './weather.js';
@@ -17,6 +17,16 @@ import { testLabHtml, bindTestLab } from './testlab.js';
 import { isPushOn, pushToggle } from './pushui.js';
 import { THEMES, currentTheme, applyTheme, preloadAllFonts, currentMode, setMode, MODES } from './theme.js';
 
+// Kontrola zobrazovaného jména: nesmí se plést s jiným členem party.
+const loose = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function labelProblem(v, own) {
+  if (!v) return '';
+  if (v.length > 30) return 'Jméno je moc dlouhé (nejvíc 30 znaků).';
+  if (v.includes('/')) return 'Jméno nesmí obsahovat lomítko.';
+  const clash = PARTY_NAMES.find((p) => p !== own && (loose(p) === loose(v) || loose(nameLabel(p)) === loose(v)));
+  return clash ? `Jméno ${v} už v partě má ${nameLabel(clash)}.` : '';
+}
+
 export function render(root) {
   const admin = isAdmin();
   const me = session.member;
@@ -27,7 +37,7 @@ export function render(root) {
     <div class="scroll">
       <div class="card" style="display:flex;align-items:center;gap:14px">
         <button class="avbtn" data-avatar aria-label="Profilová fotka">${avatar(me.name, 52)}<span class="avcam">${icon('photo', 13, 2.4)}</span></button><input type="file" accept="image/*" data-avfile hidden>
-        <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px">${esc(me.name)}</div><div class="sub" style="overflow:hidden;text-overflow:ellipsis">${esc(session.user.email || '')}</div></div>
+        <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px">${esc(nameLabel(me.name))}</div><div class="sub" style="overflow:hidden;text-overflow:ellipsis">${esc(session.user.email || '')}</div></div>
         <button class="ibtn" data-rename aria-label="Změnit jméno">${icon('edit')}</button>
       </div>
 
@@ -174,10 +184,14 @@ export function render(root) {
   root.querySelector('[data-push]').onclick = async () => { await pushToggle(null); root.querySelector('[data-pushstate]').textContent = isPushOn() ? 'zapnuté' : 'vypnuté'; };
 
   root.querySelector('[data-rename]').onclick = async () => {
-    const n = prompt('Jméno v partě (podle něj se páruje docházka a komentáře):', me.name);
-    if (n == null || !n.trim() || n.trim() === me.name) return;
-    if (n.includes('/')) { toast('Jméno nesmí obsahovat lomítko.'); return; }
-    try { await changeMyName(n); toast('Jméno změněno — projeví se po obnovení.'); } catch (e) { toast('Nepovedlo se.'); }
+    const cur = nameLabel(me.name);
+    const n = prompt('Jak tě mají ostatní vidět? Docházka, chaty i odznaky ti zůstanou. (Prázdné = původní jméno ' + me.name + ')', cur);
+    if (n == null) return;
+    const v = n.trim();
+    if (v === cur) return;
+    const err = labelProblem(v, me.name);
+    if (err) { toast(err); return; }
+    try { await changeMyLabel(v === me.name ? '' : v); toast(v && v !== me.name ? 'Ostatní tě teď uvidí jako ' + v : 'Zpět na jméno ' + me.name); } catch (e) { toast('Nepovedlo se.'); }
   };
 
   const unsubs = [];
@@ -211,7 +225,7 @@ export function render(root) {
     const approved = members.filter((m) => m.status === 'approved').sort((a, b) => a.name.localeCompare(b.name, 'cs'));
     const line = (m, btns, edit) => `<div class="row${edit ? ' memedit' : ''}"${edit ? ` data-edit="${esc(m.id)}" role="button" tabindex="0"` : ' style="cursor:default"'}>
         <span${edit ? '' : ` data-profile="${esc(m.name)}"`}>${avatar(m.name)}</span>
-        <div style="min-width:0;flex:1"><div class="t"><span${edit ? '' : ` data-profile="${esc(m.name)}"`}>${esc(m.name)}</span>${m.role === 'admin' ? ' <span class="pill go" style="height:20px;font-size:11px">správce</span>' : ''}</div>
+        <div style="min-width:0;flex:1"><div class="t"><span${edit ? '' : ` data-profile="${esc(m.name)}"`}>${esc(nameLabel(m.name))}</span>${MEMBER_LABELS[m.name] ? ` <small class="mlabelof">(${esc(m.name)})</small>` : ''}${m.role === 'admin' ? ' <span class="pill go" style="height:20px;font-size:11px">správce</span>' : ''}</div>
           <div class="s" style="overflow:hidden;text-overflow:ellipsis">${esc(m.email || '')}${m.createdAt ? ' · ' + esc(fmtStamp(m.createdAt)) : ''}</div>
           ${admin && m.status === 'approved' ? `<div class="s memver">${visits[m.id] ? `<b class="${visits[m.id].ver === VERSION ? 'ok' : 'old'}">v${esc(visits[m.id].ver)}</b> · ${esc(visitText(visits[m.id]))}${visitBell(visits[m.id]) ? ` · <span class="vbell" title="notifikace zapnuté">${mono('bell', 15)}</span>` : ''}` : `<b class="old">verze ?</b> · zatím ${gx(m.name, 'neotevřel', 'neotevřela')} aktuální verzi`}</div>` : ''}</div>
         ${btns}
@@ -318,14 +332,15 @@ function memberSheet(m, approved, visit) {
   const bd = document.createElement('div');
   bd.className = 'backdrop';
   bd.innerHTML = `<div class="sheet memsheet" role="dialog" aria-modal="true" aria-label="Upravit člena"><div class="grab"></div>
-    <div class="memhead">${avatar(m.name, 56)}<div style="min-width:0"><h3 data-nm>${esc(m.name)}</h3>
+    <div class="memhead">${avatar(m.name, 56)}<div style="min-width:0"><h3 data-nm>${esc(nameLabel(m.name))}</h3>
       <div class="sub" style="overflow-wrap:anywhere">${esc(m.email || '')}${m.createdAt ? ' · v partě od ' + esc(fmtStamp(m.createdAt)) : ''}</div></div></div>
     ${visit ? `<div class="memvis"><b class="${visit.ver === VERSION ? 'ok' : 'old'}">v${esc(visit.ver)}</b> · ${esc(visitText(visit))}${visitBell(visit) ? ` · <span class="vbell" title="notifikace zapnuté">${mono('bell', 15)}</span>` : ''} · ${esc(lastSeenText(visit.at).replace('naposledy aktivní', gx(m.name, 'naposledy otevřel', 'naposledy otevřela')))}</div>` : ''}
     <details class="memhist" data-hist><summary>Historie přístupů</summary><div data-histlist><div class="sub">Načítám…</div></div></details>
-    <div class="memlbl">Jméno v partě</div>
+    <div class="memlbl">Uložené jméno <small>(pod ním se vede docházka, chaty a odznaky)</small></div>
     ${m.status === 'approved' ? `<div class="memname"><span class="chip on">${avatar(name, 24)}<span data-curname>${esc(nameLabel(name))}</span></span><button class="link" data-showg>Změnit jméno</button></div>` : ''}
     <div class="namegrid" data-ngrid${m.status === 'approved' ? ' hidden' : ''}>${names.map((n) => `<button class="chip${n === name ? ' on' : ''}" data-n="${esc(n)}">${avatar(n, 24)}${esc(nameLabel(n))}</button>`).join('')}</div>
     <div class="memnote" data-warn hidden>⚠ Docházka, chaty a odznaky se vedou pod jménem. Po změně uvidí historii jména <b data-to></b>.</div>
+    ${m.status === 'approved' ? `<div class="field" style="margin-top:10px"><label for="mb-label">Zobrazované jméno (jak ho vidí ostatní; prázdné = uložené)</label><input class="input" id="mb-label" data-blabel maxlength="30" value="${esc(m.label || '')}" placeholder="${esc(m.name)}"></div>` : ''}
     <div class="memlbl">Narozeniny a svátek</div>
     <div class="membd">
       <select class="input" data-bday aria-label="Den narození"><option value="">den</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${+pv.day === i + 1 ? ' selected' : ''}>${i + 1}.</option>`).join('')}</select>
@@ -342,9 +357,11 @@ function memberSheet(m, approved, visit) {
     <button class="btn block" data-x style="margin-top:8px">Zavřít</button></div>`;
   const close = () => bd.remove();
   const bdv = () => ({ day: +bd.querySelector('[data-bday]').value || null, month: +bd.querySelector('[data-bmon]').value || null, name: bd.querySelector('[data-bname]').value.trim(), nick: bd.querySelector('[data-bnick]').value.trim() });
+  const lbv = () => (bd.querySelector('[data-blabel]')?.value || '').trim();
+  const lbChanged = () => !!bd.querySelector('[data-blabel]') && lbv() !== (m.label || '');
   const bdChanged = () => { const v = bdv(); return (v.day || '') != (pv.day || '') || (v.month || '') != (pv.month || '') || v.name !== pv.name || v.nick !== pv.nick; };
   const sync = () => {
-    const changed = name !== m.name || role !== (m.role === 'admin' ? 'admin' : 'member') || bdChanged();
+    const changed = name !== m.name || role !== (m.role === 'admin' ? 'admin' : 'member') || bdChanged() || lbChanged();
     bd.querySelector('[data-save]').disabled = !changed;
     bd.querySelector('[data-warn]').hidden = name === m.name;
     bd.querySelector('[data-to]').textContent = name;
@@ -363,7 +380,10 @@ function memberSheet(m, approved, visit) {
       const v = bdv();
       if ((v.day && !v.month) || (!v.day && v.month)) { toast('Vyplň den i měsíc narozenin.'); return; }
       if (v.day && v.month && v.day > new Date(2024, v.month, 0).getDate()) { toast('Takové datum neexistuje.'); return; }
+      const lb = lbv();
+      if (lbChanged()) { const er = labelProblem(lb, m.name); if (er) { toast(er); return; } }
       try {
+        if (lbChanged()) await setMemberLabel(m.id, lb === m.name ? '' : lb);
         if (bdChanged()) await savePersonFor(m.name, v);
         if (upd.name) await renamePerson(m.name, upd.name);
         if (Object.keys(upd).length) await updateDoc(doc(db, 'v2_members', m.id), upd);

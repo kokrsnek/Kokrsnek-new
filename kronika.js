@@ -2,6 +2,7 @@
 // co kdo přinesl, komentáře, kolik se během akce napsalo v chatu party a nejlepší hlášky, odkaz na fotky.
 // Roční kronika (#/kronika/ROK) dá všechny proběhlé akce roku za sebou. Obojí jde uložit jako PDF
 // (tisková stránka + window.print → „Uložit jako PDF“). Všechno se spočítá z dat, která už máme, nic se neukládá.
+import { nameLabel } from './config.js';
 import { db, collection, query, where, getDocs } from './firebase.js';
 import { esc, mono, icon, placeCoords } from './util.js';
 import { DEMO } from './kronika-demo.js';
@@ -103,14 +104,14 @@ export function kronikaHtml(ev, k, { print = false, title = false } = {}) {
   return `<div class="kron${print ? ' kp' : ''}">
     <div class="kron-h"><span>${mono('book', 26)} ${title ? esc(ev.title) : 'Kronika'}</span><small>${dmy(d)}${k.ord ? ` · ${k.ord}. ročník` : ''}</small></div>
     ${title && ev.place ? `<div class="kron-pl">${esc(ev.place)}</div>` : ''}
-    ${k.going.length ? `<div class="kron-r">${print ? '' : faces(k.going, 6)}<span>${print ? esc(k.going.join(', ')) : k.going.length <= 3 ? esc(k.going.join(', ')) : `${esc(k.going.slice(0, 3).join(', '))} a ${k.going.length - 3} dalších`} · ${lidi(k.going.length)}</span></div>` : ''}
+    ${k.going.length ? `<div class="kron-r">${print ? '' : faces(k.going, 6)}<span>${print ? esc(k.going.map(nameLabel).join(', ')) : k.going.length <= 3 ? esc(k.going.map(nameLabel).join(', ')) : `${esc(k.going.slice(0, 3).map(nameLabel).join(', '))} a ${k.going.length - 3} dalších`} · ${lidi(k.going.length)}</span></div>` : ''}
     ${k.arrivals.length ? `<div class="kron-s">${icon('pin', 18)} Check-iny <small>${pl(k.ciCount, 'check-in', 'check-iny', 'check-inů')}</small></div>
-      <div class="kron-ci">${k.arrivals.slice(0, 8).map((c) => `<span>${av(c.user, 22)}<b>${esc(c.user)}</b><small>${hm(new Date(c.at))}${c.note ? ` · „${esc(c.note.slice(0, 40))}“` : ''}</small></span>`).join('')}</div>
+      <div class="kron-ci">${k.arrivals.slice(0, 8).map((c) => `<span>${av(c.user, 22)}<b>${esc(nameLabel(c.user))}</b><small>${hm(new Date(c.at))}${c.note ? ` · „${esc(c.note.slice(0, 40))}“` : ''}</small></span>`).join('')}</div>
       ${k.ciPhotos.length ? `<div class="kron-ph">${k.ciPhotos.slice(0, print ? 6 : 8).map((p) => `<img src="${esc(p)}" alt="" loading="lazy"${print ? '' : ' data-zoom'}>`).join('')}</div>` : ''}` : ''}
-    ${k.brought.length ? `<div class="kron-s">${mono('bag', 18)} Přinesli</div><div class="kron-br">${k.brought.map((i) => `<span><b>${esc(i.name)}</b> – ${esc(i.takenBy)}</span>`).join('')}</div>` : ''}
+    ${k.brought.length ? `<div class="kron-s">${mono('bag', 18)} Přinesli</div><div class="kron-br">${k.brought.map((i) => `<span><b>${esc(i.name)}</b> – ${esc(nameLabel(i.takenBy))}</span>`).join('')}</div>` : ''}
     ${k.msgs.length ? `<div class="kron-r"><span>${mono('chat', 20)} ${pl(k.msgs.length, 'zpráva', 'zprávy', 'zpráv')} v chatu party${k.pics ? ` · ${mono('photo', 20)} ${pl(k.pics, 'fotka', 'fotky', 'fotek')}` : ''}</span></div>` : ''}
-    ${k.best.map((m) => `<div class="kron-q">„${esc(m.text)}“<cite>– ${esc(m.from || '')}${reactN(m) ? ` · ${reactN(m)}× reakce` : ''}</cite></div>`).join('')}
-    ${k.coms.length ? `<div class="kron-s">${mono('chat', 18)} Komentáře <small>${k.coms.length}</small></div>${k.topComs.map((c) => `<div class="kron-q">„${esc(c.text.slice(0, 160))}“<cite>– ${esc(c.user || '')}</cite></div>`).join('')}` : ''}
+    ${k.best.map((m) => `<div class="kron-q">„${esc(m.text)}“<cite>– ${esc(nameLabel(m.from || ''))}${reactN(m) ? ` · ${reactN(m)}× reakce` : ''}</cite></div>`).join('')}
+    ${k.coms.length ? `<div class="kron-s">${mono('chat', 18)} Komentáře <small>${k.coms.length}</small></div>${k.topComs.map((c) => `<div class="kron-q">„${esc(c.text.slice(0, 160))}“<cite>– ${esc(nameLabel(c.user || ''))}</cite></div>`).join('')}` : ''}
     ${k.album && !print ? `<a class="kron-al" href="${esc(k.album)}" target="_blank" rel="noopener">${mono('photo', 22)} Fotky z akce ›</a>` : ''}
     ${k.album && print ? `<div class="kron-r"><span>${mono('photo', 18)} Fotky: ${esc(k.album)}</span></div>` : ''}
   </div>`;
@@ -132,7 +133,7 @@ function cardHtml(ev, k, withTitle = false) {
   return `<a class="kron kcard" href="#/kronika/akce/${encodeURIComponent(ev.id)}">
     <div class="kron-h"><span>${mono('book', 26)} ${withTitle ? esc(ev.title) : 'Kronika'}</span><small>${dmy(d)}${k.ord && !withTitle ? ` · ${k.ord}. ročník` : ''}</small></div>
     ${k.going.length || bits ? `<div class="kron-r">${k.going.length ? faces(k.going, 6) : ''}<span>${bits}</span></div>` : ''}
-    ${q ? `<div class="kron-q">„${esc(q.text)}“<cite>– ${esc(q.from || '')}</cite></div>` : ''}
+    ${q ? `<div class="kron-q">„${esc(q.text)}“<cite>– ${esc(nameLabel(q.from || ''))}</cite></div>` : ''}
     <div class="kgo">Otevřít kroniku ›</div></a>`;
 }
 
@@ -176,15 +177,15 @@ export function kronikaStory(ev, k) {
   const d = ev.start;
   // Kdo přišel
   const g = k.going;
-  if (g.length === 1) P.push(`${v(g[0], 'Dorazil', 'Dorazila')} jen ${esc(g[0])}${ev.place ? ` – ${esc(ev.place)}` : ''}.`);
-  else if (g.length) P.push(`Sešlo se nás ${NUM[g.length] || g.length} – ${esc(andList(g))}.${k.ord ? ` Byl to už ${k.ord}. ročník.` : ''}`);
+  if (g.length === 1) P.push(`${v(g[0], 'Dorazil', 'Dorazila')} jen ${esc(nameLabel(g[0]))}${ev.place ? ` – ${esc(ev.place)}` : ''}.`);
+  else if (g.length) P.push(`Sešlo se nás ${NUM[g.length] || g.length} – ${esc(andList(g.map(nameLabel)))}.${k.ord ? ` Byl to už ${k.ord}. ročník.` : ''}`);
   else P.push(`${capF(longDate(d))}${ev.place ? ` – ${esc(ev.place)}` : ''}.`);
   // Příchody z check-inů
   if (k.arrivals.length) {
     const a = k.arrivals.slice(0, 5);
     const note = (c) => (c.note ? ` („${esc(c.note.slice(0, 50))}“)` : '');
-    let p = `${v(a[0].user, 'První dorazil', 'První dorazila')} <b>${esc(a[0].user)}</b> ${vAt(new Date(a[0].at))}${note(a[0])}`;
-    if (a.length > 1) p += `, po ${fem(a[0].user) ? 'ní' : 'něm'} ${andList(a.slice(1).map((c) => `<b>${esc(c.user)}</b> ${vAt(new Date(c.at))}${note(c)}`))}`;
+    let p = `${v(a[0].user, 'První dorazil', 'První dorazila')} <b>${esc(nameLabel(a[0].user))}</b> ${vAt(new Date(a[0].at))}${note(a[0])}`;
+    if (a.length > 1) p += `, po ${fem(a[0].user) ? 'ní' : 'něm'} ${andList(a.slice(1).map((c) => `<b>${esc(nameLabel(c.user))}</b> ${vAt(new Date(c.at))}${note(c)}`))}`;
     P.push(p + (k.arrivals.length > 5 ? ' a další.' : '.'));
   }
   const rs = routeSentence(ev);
@@ -202,7 +203,7 @@ export function kronikaStory(ev, k) {
       else if (grp.d.length) vb.push(`${v(who, 'dovezl', 'dovezla')} ${andList(grp.d)}`);
       if (grp.g.length) vb.push(`${v(who, 'postaral se o', 'postarala se o')} ${andList(grp.g)}`);
       if (grp.f.length) vb.push(`${v(who, 'přinesl', 'přinesla')} ${andList(grp.f)}`);
-      return { who, one: vb.length === 1, verb: vb[0].split(' ').slice(0, vb[0].startsWith('postara') ? 3 : 1).join(' '), html: `<b>${esc(who)}</b> ${vb.length > 1 ? vb.slice(0, -1).join(', ') + ' a ' + vb[vb.length - 1] : vb[0]}` };
+      return { who, one: vb.length === 1, verb: vb[0].split(' ').slice(0, vb[0].startsWith('postara') ? 3 : 1).join(' '), html: `<b>${esc(nameLabel(who))}</b> ${vb.length > 1 ? vb.slice(0, -1).join(', ') + ' a ' + vb[vb.length - 1] : vb[0]}` };
     });
     // Lidi se stejným slovesem jednou větou: „Gudas dovezl svařák, Pif rum a Šuraj slivovici.“
     const sent = [], used = new Set();
@@ -232,8 +233,8 @@ export function kronikaStory(ev, k) {
   let talk = '';
   if (coms.length) {
     const q = (c) => `„${esc(c.text.slice(0, 110))}“`;
-    talk = `${esc(coms[0].user || '')} ${v(coms[0].user, 'hlásil', 'hlásila')} ${q(coms[0])}`;
-    if (coms[1]) talk += ` a ${esc(coms[1].user || '')} to ${v(coms[1].user, 'shrnul', 'shrnula')}: ${q(coms[1])}`;
+    talk = `${esc(nameLabel(coms[0].user || ''))} ${v(coms[0].user, 'hlásil', 'hlásila')} ${q(coms[0])}`;
+    if (coms[1]) talk += ` a ${esc(nameLabel(coms[1].user || ''))} to ${v(coms[1].user, 'shrnul', 'shrnula')}: ${q(coms[1])}`;
     talk += '.';
   }
   if (/kapel|country|koncert|muzik|hudb|kytar|zpív|bigbít/i.test(ev.title + ' ' + coms.map((c) => c.text).join(' ')) && late) talk = 'Hrálo se dlouho do noci. ' + talk;
@@ -276,7 +277,7 @@ function viewB(ev, k) {
   const facts = [[ev.route && String(ev.route.km).replace('.', ','), 'km'], [k.going.length, 'lidí'], [k.ciCount, 'check-inů'], [k.brought.length, 'věcí'], [k.coms.length, 'komentářů']].filter((f) => f[0]).slice(0, 4).filter((f) => f[0]);
   return `<div class="kzB"><div class="kz-hero"${hero ? ` style="background-image:url('${esc(hero)}')"` : ''}><div><b>${esc(ev.title)}</b><small>${longDate(ev.start)}${k.ord ? ` · ${k.ord}. ročník` : ''}${k.going.length ? ' · ' + lidi(k.going.length) : ''}</small></div></div>
     <div class="kz-art">${story.slice(0, 3).map((p) => `<p>${p}</p>`).join('')}
-    ${q ? `<blockquote>„${esc(q.text)}“<cite>– ${esc(q.from || '')}${reactN(q) ? ` · ${reactN(q)}× reakce` : ''}</cite></blockquote>` : ''}
+    ${q ? `<blockquote>„${esc(q.text)}“<cite>– ${esc(nameLabel(q.from || ''))}${reactN(q) ? ` · ${reactN(q)}× reakce` : ''}</cite></blockquote>` : ''}
     ${story.slice(3).map((p) => `<p>${p}</p>`).join('')}
     ${routeHtml(ev)}${programHtml(ev)}
     ${pics.length ? `<div class="kz-pics">${pics.map((p) => `<img src="${esc(p)}" alt="" data-zoom>`).join('')}</div>` : ''}
