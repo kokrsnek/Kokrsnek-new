@@ -704,6 +704,11 @@ export function renderThread(root, { id }) {
     sw.el.classList.toggle('swr', sw.dx > SWIPE); sw.el.classList.toggle('swl', sw.dx < -SWIPE);
     sw.el.style.setProperty('--swp', Math.min(1, Math.abs(sw.dx) / SWIPE));
     sw.el.dataset.swd = sw.dx > 0 ? 'r' : 'l';
+    if (sw.dx > 0) {   // ikona odpovědi uprostřed volného místa vedle bubliny
+      const mr = sw.el.getBoundingClientRect(), r = mc.getBoundingClientRect(), br = box.getBoundingClientRect();
+      const cx = sw.el.classList.contains('mine') ? (br.left + r.left) / 2 : r.left - sw.dx / 2;
+      sw.el.style.setProperty('--swx', (cx - mr.left - 23) + 'px');
+    }
   }, { passive: false });
   const endSwipe = () => {
     clearTimeout(pressT);
