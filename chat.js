@@ -10,7 +10,7 @@ import { TEST_MODE, PARTY_NAMES, CHAT_LIVE, gx } from './config.js';
 import { db, collection, doc, query, orderBy, limit, getDocs, onSnapshot, addDoc, updateDoc, deleteDoc } from './firebase.js';
 import { shrinkPhoto } from './store.js';
 import { isOnline, lastSeenText, watchPresence, watchOne } from './presence.js';
-import { emo, sortedReactions, emojiSheet } from './emoji.js';
+import { emo, sortedReactions, emojiSheet, CUSTOM } from './emoji.js';
 import { setDoc } from './firebase.js';
 import { uploadFile } from './firebase.js';
 import { startRecording } from './voice.js';
@@ -675,15 +675,19 @@ export function renderThread(root, { id }) {
     mc.style.transition = 'none'; mc.style.transform = '';   // rozměry bez rozjetého tahu
     const br = box.getBoundingClientRect(), r = bub.getBoundingClientRect();
     // Tlačítka vpravo vedle bubliny na její výšce; bublina ustoupí doleva (klidně i za okraj).
-    const need = 2 * 52 + 10 + 12 + 14, shift = Math.max(0, r.right - (br.right - need));
+    const nb = 2 + (norm(m.from) === norm(me) ? (m.text ? 2 : 1) : 0);
+    const bw = nb > 3 ? 46 : 52, need = nb * bw + (nb - 1) * 8 + 12 + 14, shift = Math.max(0, r.right - (br.right - need));
     mc.getBoundingClientRect();
     mc.style.transition = 'transform .22s cubic-bezier(.3,.7,.4,1)'; mc.style.transform = `translateX(${-shift}px)`;
     el.classList.add('acting');
     const pinned = meta.pinned && meta.pinned.msgId === m.id;
     const bar = document.createElement('div');
-    bar.className = 'msgacts';
-    bar.style.top = (r.top - br.top + box.scrollTop + r.height / 2 - 26) + 'px';
-    bar.innerHTML = `<button data-ma="fwd" aria-label="Přeposlat">${icon('share', 22)}<small>Přeposlat</small></button><button data-ma="${pinned ? 'unpin' : 'pin'}" aria-label="${pinned ? 'Odepnout' : 'Připnout'}">${icon('thumbtack', 22)}<small>${pinned ? 'Odepnout' : 'Připnout'}</small></button>`;
+    bar.className = 'msgacts' + (norm(m.from) === norm(me) && m.text ? ' n4' : '');
+    bar.style.top = (r.top - br.top + box.scrollTop + r.height / 2 - (norm(m.from) === norm(me) && m.text ? 23 : 26)) + 'px';
+    const mine = norm(m.from) === norm(me);
+    bar.innerHTML = `<button data-ma="fwd" aria-label="Přeposlat">${icon('share', 22)}<small>Přeposlat</small></button><button data-ma="${pinned ? 'unpin' : 'pin'}" aria-label="${pinned ? 'Odepnout' : 'Připnout'}">${icon('thumbtack', 22)}<small>${pinned ? 'Odepnout' : 'Připnout'}</small></button>`
+      + (mine && m.text ? `<button data-ma="edit" aria-label="Upravit">${icon('edit', 22)}<small>Upravit</small></button>` : '')
+      + (mine ? `<button data-ma="del" class="del" aria-label="Smazat">${icon('trash', 22)}<small>Smazat</small></button>` : '');
     box.appendChild(bar);
     acts = { el, bar, m };
   };
@@ -737,6 +741,13 @@ export function renderThread(root, { id }) {
       if (a === 'fwd') forwardMsg(m);
       if (a === 'pin') setDoc(threadRef, { pinned: { msgId: m.id, text: m.text || '', image: !!m.image, from: m.from || '', at: m.at || '' } }, { merge: true }).then(() => toast('Připnuto nahoru')).catch(() => toast('Nepovedlo se.'));
       if (a === 'unpin') setDoc(threadRef, { pinned: null }, { merge: true }).catch(() => {});
+      if (a === 'edit') editMsg(m);
+      if (a === 'del') {
+        const many = m.batch && msgs.filter((x) => x.batch === m.batch).length > 1;
+        if (!(await confirmDanger(many ? 'Smazat všechny fotky?' : 'Smazat zprávu?', 'Zpráva zmizí všem v chatu.'))) return;
+        const ids = m.batch ? msgs.filter((x) => x.batch === m.batch && x.from === m.from).map((x) => x.id) : [m.id];
+        try { await Promise.all(ids.map((x) => deleteDoc(doc(db, ...threadPath(id), x)))); } catch (x) { toast('Nepovedlo se smazat.'); }
+      }
       return;
     }
     if (acts) { closeActs(); return; }
@@ -756,8 +767,43 @@ export function renderThread(root, { id }) {
     if (r && writable) { toggleReact(r.dataset.id, r.dataset.react); return; }
     // Klepnutí na bublinu (ne na odkaz, fotku, hlasovku): nabídka emoji.
     const bub = e.target.closest('.bubble');
-    if (bub && writable && Date.now() - menuAt > 600 && !e.target.closest('a, audio, img, .pmore, .quote')) msgMenu(bub.closest('.msg').dataset.id);
+    if (bub && writable && Date.now() - menuAt > 600 && !e.target.closest('a, audio, img, .pmore, .quote')) reactPop(bub.closest('.msg'));
   });
+
+  // Malá bublina s emoji nad zprávou (klepnutí na zprávu). ＋ otevře všechny.
+  const QUICK = ['👍', '❤️', '😂', ...CUSTOM.slice(0, 3).map((c) => 'k:' + c.id), '🍺'];
+  function reactPop(el) {
+    document.querySelector('.reactpop')?.remove();
+    const m = msgs.find((x) => x.id === el.dataset.id); if (!m) return;
+    const mineR = new Set(sortedReactions(m.reactions).filter(([, l]) => l.includes(me)).map(([e]) => e));
+    const pop = document.createElement('div');
+    pop.className = 'reactpop';
+    pop.innerHTML = QUICK.map((e) => `<button class="${mineR.has(e) ? 'on' : ''}" data-q="${esc(e)}">${emo(e, 26)}</button>`).join('') + `<button class="more" data-q="+" aria-label="Další emoji">${icon('plus', 20)}</button>`;
+    document.body.appendChild(pop);
+    const r = (el.querySelector('.bubble') || el).getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    const mineSide = el.classList.contains('mine');
+    let left = mineSide ? r.right - w : r.left; left = Math.max(8, Math.min(innerWidth - w - 8, left));
+    let top = r.top - h - 8; if (top < 70) top = r.bottom + 8;
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+    el.classList.add('popping');
+    const close = () => { pop.remove(); el.classList.remove('popping'); document.removeEventListener('pointerdown', out, true); box.removeEventListener('scroll', close); };
+    const out = (ev) => {
+      if (pop.contains(ev.target)) return;
+      close();
+      // klepnutí mimo jen zavře bublinu, nic pod ním neotevře
+      const stop = (e) => { e.stopPropagation(); e.preventDefault(); };
+      document.addEventListener('click', stop, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener('click', stop, { capture: true }), 450);
+    };
+    setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
+    box.addEventListener('scroll', close, { passive: true });
+    pop.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('[data-q]'); if (!b) return;
+      close();
+      if (b.dataset.q === '+') { const res = await emojiSheet({ selected: [...mineR] }); if (res && res.emoji) toggleReact(m.id, res.emoji); }
+      else toggleReact(m.id, b.dataset.q);
+    });
+  }
 
   // Přeposlání: výběr chatu (celá parta nebo člověk).
   function forwardMsg(m) {
