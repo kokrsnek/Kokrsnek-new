@@ -1598,3 +1598,22 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 /* Příručka v aplikaci (stránky PDF jako obrázky) */
 .prpages{display:flex;flex-direction:column;gap:12px}
 .prpage{display:block;width:100%;height:auto;background:#fff;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+/* Chat: gesta na zprávě (tah doprava = odpověď, doleva = Přeposlat / Připnout) */
+.msgs{position:relative}
+.msg{position:relative;touch-action:pan-y}
+.msg .mcol{will-change:transform}
+.msg[data-swd]::before{content:'';position:absolute;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;background:var(--card);border:1px solid var(--line);opacity:var(--swp,0);transform:scale(calc(.6 + .4 * var(--swp,0)));background-repeat:no-repeat;background-position:center;background-size:18px}
+.msg[data-swd="r"]::before{left:-6px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14L4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 6 6v4'/%3E%3C/svg%3E")}
+.msg.mine[data-swd="r"]::before{left:auto;right:calc(100% + 4px)}
+.msg[data-swd="l"]::before{display:none}
+.msg.swr::before{background-color:var(--accent);border-color:var(--accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14L4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 6 6v4'/%3E%3C/svg%3E")}
+.msgacts{position:absolute;right:12px;z-index:6;display:flex;gap:10px;animation:maIn .18s ease-out}
+.msgacts button{position:relative;width:52px;height:52px;border-radius:50%;border:none;background:var(--accent);color:var(--on-accent,#fff);display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.2);animation:maPulse 1.4s ease-out infinite}
+.msgacts button+button{animation-delay:.2s}
+.msgacts small{position:absolute;top:100%;margin-top:3px;font-size:10px;font-weight:700;color:var(--ink);white-space:nowrap}
+@keyframes maIn{from{opacity:0;transform:translateX(30px)}}
+@keyframes maPulse{0%{box-shadow:0 4px 12px rgba(0,0,0,.2),0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:0 4px 12px rgba(0,0,0,.2),0 0 0 14px color-mix(in srgb,var(--accent) 0%,transparent)}}
+.fwdprev{font-size:13px;color:var(--muted);background:var(--bg2,rgba(0,0,0,.04));border-left:3px solid var(--accent);padding:8px 10px;border-radius:8px;margin-bottom:10px;overflow-wrap:anywhere}
+.fwdlist{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto}
+.fwdrow{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left;font:inherit}
+.fwdall{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent,#fff)}

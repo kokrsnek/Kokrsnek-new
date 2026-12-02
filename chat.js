@@ -658,16 +658,78 @@ export function renderThread(root, { id }) {
   const unsub = onSnapshot(q, (s) => { msgs = s.docs.map((d) => ({ id: d.id, ...d.data() })); draw(); markSeen(); },
     (err) => { console.error('Chat:', err); box.innerHTML = '<div class="empty">Zprávy se nepodařilo načíst.</div>'; });
 
-  // Dlouhé podržení zprávy: reakce, odpověď, smazání vlastní.
-  let pressT = null;
+  // Gesta na zprávě: tah doprava = odpověď, tah doleva = Přeposlat / Připnout, klepnutí na bublinu = emoji.
+  // Podržení zůstává jen u fotek a hlasovek (klepnutí tam otevírá fotku / přehrává).
+  let pressT = null, sw = null, acts = null;
+  const SWIPE = 64;
+  const closeActs = () => {
+    if (!acts) return;
+    const { el, bar } = acts; acts = null;
+    const mc = el.querySelector('.mcol'); mc.style.transition = 'transform .2s'; mc.style.transform = '';
+    bar.remove();
+  };
+  const openActs = (el) => {
+    const m = msgs.find((x) => x.id === el.dataset.id); if (!m) return;
+    const mc = el.querySelector('.mcol');
+    const br = box.getBoundingClientRect(), r = mc.getBoundingClientRect();
+    const need = 128, shift = Math.max(0, r.right - (br.right - need));
+    mc.style.transition = 'transform .2s'; mc.style.transform = `translateX(${-shift}px)`;
+    const pinned = meta.pinned && meta.pinned.msgId === m.id;
+    const bar = document.createElement('div');
+    bar.className = 'msgacts';
+    bar.style.top = (el.offsetTop + el.offsetHeight / 2 - 26) + 'px';
+    bar.innerHTML = `<button data-ma="fwd" aria-label="Přeposlat">${icon('share', 22)}<small>Přeposlat</small></button><button data-ma="${pinned ? 'unpin' : 'pin'}" aria-label="${pinned ? 'Odepnout' : 'Připnout'}">${icon('thumbtack', 22)}<small>${pinned ? 'Odepnout' : 'Připnout'}</small></button>`;
+    box.appendChild(bar);
+    acts = { el, bar, m };
+  };
   box.addEventListener('touchstart', (e) => {
     const el = e.target.closest('.msg');
-    if (!el || !writable) return;
-    pressT = setTimeout(() => { menuAt = Date.now(); msgMenu(el.dataset.id); }, 450);
+    if (acts && !e.target.closest('.msgacts') && el !== acts.el) closeActs();
+    if (!el || !writable || e.touches.length !== 1) { sw = null; return; }
+    const t = e.touches[0];
+    // Od levého okraje je gesto zpět, ne odpověď.
+    sw = t.clientX < 32 || e.target.closest('audio, .gamecard, input, textarea') ? null : { el, x0: t.clientX, y0: t.clientY, dx: 0, dir: null };
+    if (el.querySelector('.bubble.media') && !e.target.closest('.react')) pressT = setTimeout(() => { menuAt = Date.now(); sw = null; msgMenu(el.dataset.id); }, 450);
   }, { passive: true });
-  ['touchend', 'touchmove', 'touchcancel'].forEach((t) => box.addEventListener(t, () => clearTimeout(pressT), { passive: true }));
+  box.addEventListener('touchmove', (e) => {
+    clearTimeout(pressT);
+    if (!sw) return;
+    const t = e.touches[0], dx = t.clientX - sw.x0, dy = t.clientY - sw.y0;
+    if (!sw.dir) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; sw.dir = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'h' : 'v'; }
+    if (sw.dir !== 'h') { sw = null; return; }
+    e.preventDefault();
+    if (acts && acts.el === sw.el) closeActs();
+    sw.dx = Math.max(-110, Math.min(90, dx));
+    const mc = sw.el.querySelector('.mcol'); mc.style.transition = 'none'; mc.style.transform = `translateX(${sw.dx}px)`;
+    sw.el.classList.toggle('swr', sw.dx > SWIPE); sw.el.classList.toggle('swl', sw.dx < -SWIPE);
+    sw.el.style.setProperty('--swp', Math.min(1, Math.abs(sw.dx) / SWIPE));
+    sw.el.dataset.swd = sw.dx > 0 ? 'r' : 'l';
+  }, { passive: false });
+  const endSwipe = () => {
+    clearTimeout(pressT);
+    if (!sw || sw.dir !== 'h') { sw = null; return; }
+    const { el, dx } = sw; sw = null; menuAt = Date.now();
+    el.classList.remove('swr', 'swl'); delete el.dataset.swd;
+    const mc = el.querySelector('.mcol'); mc.style.transition = 'transform .2s'; mc.style.transform = '';
+    const m = msgs.find((x) => x.id === el.dataset.id);
+    if (!m) return;
+    if (dx > SWIPE) { if (navigator.vibrate) navigator.vibrate(10); replyTo = { id: m.id, from: m.from, snippet: snippet(m).slice(0, 80) }; drawReply(); root.querySelector('[data-text]')?.focus(); }
+    else if (dx < -SWIPE) openActs(el);
+  };
+  box.addEventListener('touchend', endSwipe, { passive: true });
+  box.addEventListener('touchcancel', endSwipe, { passive: true });
+  box.addEventListener('scroll', closeActs, { passive: true });
   box.addEventListener('contextmenu', (e) => { const el = e.target.closest('.msg'); if (el && writable) { e.preventDefault(); msgMenu(el.dataset.id); } });
-  box.addEventListener('click', (e) => {
+  box.addEventListener('click', async (e) => {
+    const ma = e.target.closest('[data-ma]');
+    if (ma && acts) {
+      const m = acts.m, a = ma.dataset.ma; closeActs();
+      if (a === 'fwd') forwardMsg(m);
+      if (a === 'pin') setDoc(threadRef, { pinned: { msgId: m.id, text: m.text || '', image: !!m.image, from: m.from || '', at: m.at || '' } }, { merge: true }).then(() => toast('Připnuto nahoru')).catch(() => toast('Nepovedlo se.'));
+      if (a === 'unpin') setDoc(threadRef, { pinned: null }, { merge: true }).catch(() => {});
+      return;
+    }
+    if (acts) { closeActs(); return; }
     // Klepnutí na citovanou zprávu: přesun na původní zprávu a „nafouknutí“.
     const qt = e.target.closest('.quote[data-qid]');
     if (qt && Date.now() - menuAt > 800) {
@@ -681,8 +743,31 @@ export function renderThread(root, { id }) {
     const ph = e.target.closest('[data-photo-id]');
     if (ph && Date.now() - menuAt > 800) { openViewer(ph.dataset.photoId); return; }
     const r = e.target.closest('[data-react]');
-    if (r && writable) toggleReact(r.dataset.id, r.dataset.react);
+    if (r && writable) { toggleReact(r.dataset.id, r.dataset.react); return; }
+    // Klepnutí na bublinu (ne na odkaz, fotku, hlasovku): nabídka emoji.
+    const bub = e.target.closest('.bubble');
+    if (bub && writable && Date.now() - menuAt > 600 && !e.target.closest('a, audio, img, .pmore, .quote')) msgMenu(bub.closest('.msg').dataset.id);
   });
+
+  // Přeposlání: výběr chatu (celá parta nebo člověk).
+  function forwardMsg(m) {
+    const targets = [PARTY_THREAD, ...PARTY_NAMES.filter((n) => norm(n) !== norm(me)).map((n) => dmThreadId(me, n))].filter((t) => t !== id);
+    const bd = document.createElement('div');
+    bd.className = 'backdrop';
+    bd.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><h3>Přeposlat zprávu</h3>
+      <div class="fwdprev">${esc(snippet(m).slice(0, 120))}</div>
+      <div class="fwdlist">${targets.map((t) => `<button class="fwdrow" data-to="${esc(t)}">${t === PARTY_THREAD ? `<span class="fwdall">${icon('chat', 18)}</span>` : avatar(threadTitle(t), 34)}<b>${esc(threadTitle(t))}</b></button>`).join('')}</div></div>`;
+    bd.addEventListener('click', async (e) => {
+      if (e.target === bd) return bd.remove();
+      const b = e.target.closest('[data-to]'); if (!b) return;
+      bd.remove();
+      const p = { from: me, text: m.text || '', at: new Date().toISOString(), via: 'v2', forwardedFrom: m.forwardedFrom || m.from || '' };
+      if (m.image) p.image = m.image;
+      if (m.audio) { p.audio = m.audio; p.audioType = m.audioType || ''; p.audioDuration = m.audioDuration || 0; }
+      try { await addDoc(collection(db, ...threadPath(b.dataset.to)), p); toast(`Přeposláno: ${threadTitle(b.dataset.to)}`); } catch (x) { toast('Přeposlání se nepovedlo.'); }
+    });
+    document.body.appendChild(bd);
+  }
 
   async function toggleReact(mid, em) {
     const m = msgs.find((x) => x.id === mid);
@@ -700,10 +785,8 @@ export function renderThread(root, { id }) {
     const mine = norm(m.from) === norm(me);
     const selected = sortedReactions(m.reactions).filter(([, l]) => l.includes(me)).map(([e]) => e);
     const r = await emojiSheet({ selected, actions: [
-      { id: 'reply', label: 'Odpovědět' },
       ...(m.text ? [{ id: 'copy', label: 'Kopírovat text' }] : []),
       ...(mine && m.text ? [{ id: 'edit', label: 'Upravit zprávu' }] : []),
-      meta.pinned && meta.pinned.msgId === m.id ? { id: 'unpin', label: 'Odepnout', icon: 'thumbtack' } : { id: 'pin', label: 'Připnout nahoru', icon: 'thumbtack' },
       ...(mine ? [{ id: 'del', label: m.batch && msgs.filter((x) => x.batch === m.batch).length > 1 ? 'Smazat všechny fotky' : 'Smazat zprávu', kind: 'no' }] : [])
     ] });
     if (!r) return;
