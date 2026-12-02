@@ -12,8 +12,8 @@ const WORDS = {
       'skupinové vlákno': 'kanál celé posádky', 'KoKrŠNeK chat': 'lodní vysílačka',
       'check-iny party': 'kde kotví posádka', 'Členové': 'Posádka',
       // plusové menu
-      'Přidat akci': 'Vyplout', 'nová akce pro partu': 'vytáhni hlavasku – nová plavba pro posádku',
-      'Zpráva v chatu': 'Vysílačka', 'napiš partě nebo jen někomu': 'genou celé posádce, kosatkou jen někomu do kajuty',
+      'Přidat akci': 'Vyplout', 'nová akce pro partu': 'vytáhni hlavasku a genu – nová plavba pro posádku',
+      'Zpráva v chatu': 'Vysílačka', 'napiš partě nebo jen někomu': 'celé posádce nebo jen někomu do kajuty',
       'Check-in': 'Zakotvit', 'dej partě vědět, kde jsi': 'spusť kotvu, ať posádka ví, kde jsi',
       'Můj profil a nastavení': 'Moje kajuta',
       // nabídka check-inu a docházka
@@ -22,7 +22,7 @@ const WORDS = {
       'Kdo jde': 'Na palubě', 'Nová akce': 'Nová plavba', 'Proběhlé akce': 'Proplutá',
       'Co přinést': 'Co naložit', 'Přinesli': 'Naložili', 'Komentáře': 'Lodní deník',
       // chat
-      'Ztlumit': 'Zrefovat', 'Zapnout notifikace': 'Vytáhnout plachty',
+      'Ztlumit': 'Zrefovat', 'Zapnout notifikace': 'Vytáhnout kosatku',
       'Připnout': 'Uvázat ke stěžni', 'Odepnout': 'Odvázat', 'Hipnout': 'Zatroubit',
       'Napsat': 'Zavolat do kajuty', 'Zatím žádné zprávy': 'Na vysílačce je ticho',
       'Načítám…': 'Točím vinčnou…',
