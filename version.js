@@ -5,7 +5,7 @@ export const CHANGELOG = [
   {
     version: '3.06',
     date: '2. 12. 2026',
-    items: ['Nový vzhled Regata: závodní plachetnice, signální vlajky a jachtařská mluva – posádka, vysílačka, kotviště, kajuta, „Nalodím se“ a „Zůstanu na břehu“. Přepneš ho v Partě (＋ → Moje profil a nastavení) v části Vzhled.']
+    items: ['Nový vzhled Regata: závodní plachetnice, signální vlajky a jachtařská mluva – posádka, vysílačka, kotviště, kajuta, „Nalodím se“ a „Zůstanu na břehu“. Přepneš ho v Partě (＋ → Můj profil a nastavení) v části Vzhled.']
   },
   {
     version: '3.05',
