@@ -135,7 +135,9 @@ const LOOKS = {
   hardware: { snow: '#EDEBDC', day: { sky: ['#0F5C3A', '#127047'], hills: ['#0B4A2E', '#1E2124', '#17191B'], sun: '#39FF6A' },
     night: { sky: ['#0A3D27', '#0F5C3A'], hills: ['#0B4A2E', '#1E2124', '#17191B'], sun: '#39FF6A' } },
   western: { snow: '#F6E7C4', day: { sky: ['#F1DFB8', '#D9BC85'], hills: ['#C9A66B', '#A8713C', '#8A5528'], sun: '#9C2A12' },
-    night: { sky: ['#3B2414', '#8A5528'], hills: ['#6B3E1C', '#5A2E12', '#3B2414'], sun: '#FFE29A' } }
+    night: { sky: ['#3B2414', '#8A5528'], hills: ['#6B3E1C', '#5A2E12', '#3B2414'], sun: '#FFE29A' } },
+  regata: { snow: '#FFFFFF', day: { sky: ['#0A4FA3', '#BFD9F5'], hills: ['#5B9BE0', '#2F75C9', '#0A4FA3'], sun: '#FFD23F' },
+    night: { sky: ['#0D1B2A', '#0A4FA3'], hills: ['#1E3E66', '#163052', '#0D1B2A'], sun: '#FFD23F' } }
 };
 const look = () => (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || '';
 
@@ -147,6 +149,7 @@ function overlay(t, id) {
   if (t === 'neon') return Array.from({ length: 7 }, (_, i) => `<path d="M0 ${150 + i * i * 1.6} H400" stroke="#22D3EE" stroke-width=".8" opacity="${(0.15 + i * 0.05).toFixed(2)}"/>`).join('');
   if (t === 'znaceni') return `<g transform="translate(372 24)"><rect x="-14" y="-10" width="28" height="20" fill="#fff" stroke="#141414" stroke-width="1.5"/><rect x="-14" y="-3.3" width="28" height="6.6" fill="#D2232A"/></g>`;
   if (t === 'western') return `<rect width="400" height="210" fill="none" stroke="#5A2E12" stroke-width="10" opacity=".35"/>`;
+  if (t === 'regata') return `<g transform="translate(318 96)"><path d="M14 0v30H0z" fill="#fff"/><path d="M17 6v24h12z" fill="#E23B2E"/><path d="M-3 32h36l-5 5H2z" fill="#0D1B2A"/></g><rect y="202" width="133.3" height="8" fill="#E23B2E"/><rect x="133.3" y="202" width="133.4" height="8" fill="#FFD23F"/><rect x="266.7" y="202" width="133.3" height="8" fill="#fff"/>`;
   return '';
 }
 

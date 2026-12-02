@@ -857,3 +857,90 @@ html[data-pending][data-theme="komiks"] .tabbar:not(:has(.plus.open))::after{con
 [data-theme="festival"] .bdcard .bdw{color:#0D0D10;text-decoration:underline}
 [data-theme="hardware"] .bdcard .bdw{color:#39FF6A}
 [data-theme="western"] .bdcard .bdw{color:#9C2A12}
+
+/* =====================================================================
+   3.06 — Regata: závodní plachetnice, signální vlajky, posádka
+   modrá #0A4FA3 · signální červená #E23B2E · žlutá #FFD23F · noční #0D1B2A
+   ===================================================================== */
+:root[data-theme="regata"]{
+  --bg:#F4F7FB; --card:#FFFFFF; --surface:#EAF1FB; --bar:#0D1B2A; --line:#DCE5F1; --line2:#B9C9DE;
+  --ink:#0D1B2A; --ink2:#2C3E55; --muted:#5B6B7E;
+  --accent:#0A4FA3; --accent-hi:#0A4FA3; --accent-text:#0A4FA3; --accent-soft:#E3EDFA;
+  --coral:#E23B2E; --coral-text:#D0301F; --danger:#D0301F; --no-soft:#FDECEA;
+  --on-accent:#fff; --shadow:rgba(13,27,42,.18); --scrim:rgba(13,27,42,.55);
+  --cover:#0A4FA3; --cover-ink:#FFD23F; --cover-btn:rgba(255,255,255,.92);
+  --warn-bg:#FFF6D6; --warn-line:#F0C419; --warn-ink:#5C4700;
+  --day-out:#A9B6C6; --check:#0A4FA3; --toast-bg:#0D1B2A; --toast-ink:#fff;
+  --gbtn-bg:#fff; --gbtn-ink:#0D1B2A; --gbtn-line:#B9C9DE; --statusbar:#0A4FA3;
+  --r:14px; --r-lg:18px; --r-xl:24px; --btn-r:12px; --ibtn-r:50%;
+  --display-tt:uppercase; --display-w:400;
+  --font:'Inter',system-ui,sans-serif; --display:'Anton','Inter',sans-serif;
+  --rg-red:#E23B2E; --rg-yel:#FFD23F; --rg-blue:#0A4FA3; --rg-night:#0D1B2A;
+}
+html[data-theme="regata"],[data-theme="regata"] body{background:#F4F7FB}
+[data-theme="regata"] .screen{background:transparent}
+[data-theme="regata"] .brand,[data-theme="regata"] .h1{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:.01em;color:var(--rg-night)}
+[data-theme="regata"] .h1{font-size:34px}
+[data-theme="regata"] .sub{color:var(--muted)}
+[data-theme="regata"] .ibtn{background:#fff;border:none;color:var(--rg-blue);box-shadow:0 3px 10px rgba(13,27,42,.12)}
+[data-theme="regata"] .card,[data-theme="regata"] .row,[data-theme="regata"] .ci{border:none;box-shadow:0 6px 18px rgba(13,27,42,.08)}
+[data-theme="regata"] .btn{font-weight:700;border-radius:12px}
+[data-theme="regata"] .btn.primary,[data-theme="regata"] .btn.yes{background:var(--rg-red);border-color:var(--rg-red);color:#fff;font-family:var(--display);font-weight:400;letter-spacing:.04em;text-transform:uppercase;font-size:17px}
+[data-theme="regata"] .btn.no{background:#fff;border:1.5px solid var(--rg-red);color:var(--coral-text)}
+[data-theme="regata"] .eyebrow{color:var(--rg-red);letter-spacing:.14em;font-weight:800}
+[data-theme="regata"] .eyebrow.live{color:var(--rg-yel)}
+[data-theme="regata"] .section-h{font-family:var(--display);font-weight:400;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+[data-theme="regata"] .datetile{background:#fff;border:none;border-top:5px solid var(--rg-red);border-radius:10px;box-shadow:0 2px 8px rgba(13,27,42,.1)}
+[data-theme="regata"] .datetile .m{color:var(--muted);font-weight:800;letter-spacing:.06em}
+[data-theme="regata"] .datetile .d{font-family:var(--display);font-weight:400;font-size:30px;color:var(--rg-night)}
+/* velká karta = startovní čára: modrá plocha, plachetnice, signální proužek */
+[data-theme="regata"] .hero{--card:transparent; --ink:#fff; --ink2:#E3EDFA; --muted:#BFD3EE; --line:rgba(255,255,255,.22); --surface:rgba(255,255,255,.14);
+  --coral-text:#FFD23F; --accent-text:#FFD23F; --accent-hi:#FFD23F; --accent-soft:rgba(255,210,63,.2);
+  background:linear-gradient(168deg,#0E5BBE,#0A4FA3 55%,#083E82);color:#fff;border-radius:24px;position:relative;overflow:hidden;padding-top:22px;box-shadow:0 16px 34px rgba(10,79,163,.35)}
+[data-theme="regata"] .hero::after{content:'';position:absolute;right:-18px;top:96px;width:170px;height:200px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 140'%3E%3Cpath d='M62 6v112H8z' fill='%23fff' fill-opacity='.92'/%3E%3Cpath d='M68 22v96h44z' fill='%23E23B2E'/%3E%3Cpath d='M64 0v126' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M2 124h116l-14 14H16z' fill='%230D1B2A'/%3E%3C/svg%3E") center/contain no-repeat;opacity:.16;pointer-events:none}
+[data-theme="regata"] .hero > *{position:relative;z-index:1}
+[data-theme="regata"] .hero::before{content:'';position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(90deg,#E23B2E 0 33.3%,#FFD23F 33.3% 66.6%,#fff 66.6%)}
+[data-theme="regata"] .hero .title{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:34px;line-height:1.02;letter-spacing:.01em;padding-right:4px}
+[data-theme="regata"] .hero .datetile{background:var(--rg-yel);border:none;border-radius:12px;box-shadow:none;transform:rotate(4deg)}
+[data-theme="regata"] .hero .datetile .m{color:var(--rg-night)}
+[data-theme="regata"] .hero .datetile .d{color:var(--rg-night)}
+[data-theme="regata"] .hero .meta{color:#E3EDFA;font-weight:600}
+[data-theme="regata"] .hero .progress .bar{background:rgba(255,255,255,.2);height:10px}
+[data-theme="regata"] .hero .progress .bar i{background:repeating-linear-gradient(135deg,#FFD23F 0 8px,#F0B800 8px 16px)}
+[data-theme="regata"] .hero .progress .lbl{color:#E3EDFA;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+[data-theme="regata"] .hero .progress .lbl b{color:#FFD23F}
+[data-theme="regata"] .hero .face{border-color:#0A4FA3}
+[data-theme="regata"] .hero .btn{background:rgba(255,255,255,.14);border:none;color:#fff}
+[data-theme="regata"] .hero .btn.yes{background:var(--rg-red);color:#fff;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}
+[data-theme="regata"] .hero .btn.no{background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.4)}
+[data-theme="regata"] .hero .wxchip,[data-theme="regata"] .hero .likebtn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25);color:#fff}
+[data-theme="regata"] .hero .hero-nav button{color:#E3EDFA}
+/* seznam = startovní pole: barevná horní hrana podle signálních vlajek */
+[data-theme="regata"] .rows .row{border-top:5px solid var(--rg-red)}
+[data-theme="regata"] .rows .row:nth-child(3n+2){border-top-color:var(--rg-yel)}
+[data-theme="regata"] .rows .row:nth-child(3n){border-top-color:var(--rg-blue)}
+[data-theme="regata"] .rows .row .datetile.sm{background:transparent!important;border:none;box-shadow:none;transform:none}
+[data-theme="regata"] .rows .row .datetile.sm .d{font-size:26px}
+[data-theme="regata"] .rows .row .t{font-weight:800}
+[data-theme="regata"] .rows .row .r{font-family:var(--display);font-weight:400;color:var(--rg-blue);letter-spacing:.02em}
+/* spodní lišta: plovoucí noční kokpit, uprostřed vinčna */
+[data-theme="regata"] .tabbar{left:12px;right:12px;bottom:max(10px, calc(var(--safe-bottom) - 14px));border:none;border-radius:24px;background:var(--rg-night);padding:4px 6px;box-shadow:0 10px 26px rgba(13,27,42,.38)}
+[data-theme="regata"] .tabbar a{color:#8AA0B8;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:10px}
+[data-theme="regata"] .tabbar a.on{color:#fff}
+[data-theme="regata"] .tabbar a.on svg{color:var(--rg-yel)}
+[data-theme="regata"] .tabbar .plus{width:56px;height:56px;margin-top:-20px;border-radius:16px;background:var(--rg-red);color:#fff;transform:rotate(-8deg);box-shadow:0 8px 18px rgba(226,59,46,.45);--ring:var(--rg-red)}
+[data-theme="regata"] .tabbar .plus.open{transform:rotate(37deg)}
+/* uprostřed vinčna s klikou (zavřené menu), po otevření křížek */
+[data-theme="regata"] .tabbar .plus:not(.open){background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cellipse cx='22' cy='13' rx='13' ry='4.5'/%3E%3Cpath d='M9 13v18c0 2.5 5.8 4.5 13 4.5S35 33.5 35 31V13'/%3E%3Cpath d='M12 20c3 1.6 17 1.6 20 0M12 27c3 1.6 17 1.6 20 0' stroke-width='2'/%3E%3Cpath d='M22 13 L40 6' stroke='%23FFD23F' stroke-width='3.5'/%3E%3Ccircle cx='41' cy='5.5' r='3' fill='%23FFD23F' stroke='none'/%3E%3C/svg%3E") center/34px 34px no-repeat,var(--rg-red)}
+[data-theme="regata"] .tabbar .plus:not(.open) svg{opacity:0}
+[data-theme="regata"] .plusmenu{border:none;border-radius:24px;box-shadow:0 16px 36px rgba(13,27,42,.3);overflow:hidden}
+[data-theme="regata"] .plusmenu::before{content:'';display:block;height:8px;margin:-1px -1px 8px;background:linear-gradient(90deg,#E23B2E 0 33.3%,#FFD23F 33.3% 66.6%,#0A4FA3 66.6%)}
+[data-theme="regata"] .plusmenu b{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:.03em}
+[data-theme="regata"] .plusmenu .ic{border-radius:12px;transform:rotate(-6deg)}
+[data-theme="regata"] .plusmenu .ic svg{transform:rotate(6deg)}
+/* narozeniny a svátky */
+[data-theme="regata"] .bdcard{border:none;border-radius:20px;color:#fff;--ink:#fff;--muted:#BFD3EE;--line:rgba(255,255,255,.25);background:linear-gradient(168deg,#0E5BBE,#0A4FA3 70%);box-shadow:0 10px 24px rgba(10,79,163,.3)}
+[data-theme="regata"] .bdcard .bdt b,[data-theme="regata"] .bdslim span{color:#FFD23F}
+[data-theme="regata"] .bdslim b{color:#fff}
+[data-theme="regata"] .bdcard .btn.primary{background:var(--rg-red);border-color:var(--rg-red);color:#fff}
+[data-theme="regata"] .bdcard .bdw{color:#FFD23F}

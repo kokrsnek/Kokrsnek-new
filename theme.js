@@ -1,4 +1,5 @@
 // Styly vzhledu a jejich přepínání. Volba se pamatuje v tomhle zařízení.
+import { setWords } from './slovnik.js';
 export const THEMES = [
   { id: 'puvodni', name: 'Původní', note: 'tmavá, zelená', bg: '#1C1B20', card: '#26252B', ink: '#F2EFE9', a: '#6FC59A', b: '#E2664F', status: '#1C1B20',
     font: 'Space Grotesk', fonts: 'family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700' },
@@ -23,7 +24,9 @@ export const THEMES = [
   { id: 'hardware', name: 'Hardware', note: 'deska, čipy, LED', bg: '#0F5C3A', card: '#1E2124', ink: '#EDEBDC', a: '#39FF6A', b: '#C98A3A', status: '#0F5C3A',
     font: 'JetBrains Mono', fonts: 'family=JetBrains+Mono:wght@400;600;800&family=Share+Tech+Mono' },
   { id: 'western', name: 'Western', note: 'plakát, prkna', bg: '#E8D3A8', card: '#F6E7C4', ink: '#5A2E12', a: '#9C2A12', b: '#A8713C', status: '#D9BC85',
-    font: 'Rye', fonts: 'family=Rye&family=Bitter:wght@700;800&family=Crimson+Text:ital,wght@0,400;0,600;1,400' }
+    font: 'Rye', fonts: 'family=Rye&family=Bitter:wght@700;800&family=Crimson+Text:ital,wght@0,400;0,600;1,400' },
+  { id: 'regata', name: 'Regata', note: 'plachty, závod, posádka', bg: '#F4F7FB', card: '#FFFFFF', ink: '#0D1B2A', a: '#0A4FA3', b: '#E23B2E', status: '#0A4FA3',
+    font: 'Anton', fonts: 'family=Anton&family=Inter:wght@400;500;600;700;800;900' }
 ];
 const KEY = 'kokrsnek2Theme';
 
@@ -76,6 +79,7 @@ export function applyTheme(id, save = true) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.status);
   if (save) { try { localStorage.setItem(KEY, t.id); } catch (e) { /* nevadí */ } }
   applyMode(t);
+  if (document.body) setWords(t.id); else document.addEventListener('DOMContentLoaded', () => setWords(t.id), { once: true });
   return t;
 }
 
