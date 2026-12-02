@@ -120,12 +120,13 @@ export function startBadges() {
   if (started) return;
   started = true;
   me = myName();
-  const threads = [PARTY_THREAD, ...PARTY_NAMES.filter((n) => norm(n) !== norm(me)).map((n) => dmThreadId(me, n))];
+  // Seznam party se může doplnit o nové členy (app.js), proto se vlákna skládají pokaždé znovu.
+  const threads = () => [PARTY_THREAD, ...PARTY_NAMES.filter((n) => norm(n) !== norm(me)).map((n) => dmThreadId(me, n))];
   onSnapshot(collection(db, 'chats'), (s) => {
     metas = {}; s.docs.forEach((d) => { metas[d.id] = d.data(); });
-    threads.forEach(subThread);
+    threads().forEach(subThread);
     computeChat(); paint();
-  }, () => { threads.forEach(subThread); });
+  }, () => { threads().forEach(subThread); });
   let pubCi = [], limCi = [];
   const setKde = () => { kdeList = [...pubCi, ...limCi]; computeKde(); paint(); };
   onSnapshot(query(collection(db, 'placeCheckins'), orderBy('at', 'desc'), limit(10)), (s) => {

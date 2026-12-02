@@ -645,9 +645,13 @@ export function renderThread(root, { id }) {
     catch (x) { toast('Nepovedlo se.'); }
   };
   // Přečtení: kdy jsem vlákno naposledy viděl
-  let seenT = 0;
+  // Zápis nejvýš 1× za 4 s; co se během té doby přeskočí, dopíše se na konci okna
+  // (jinak zpráva, co přišla hned po otevření, zůstala „nepřečtená“).
+  let seenT = 0, seenTO = null;
   const markSeen = () => {
-    if (document.hidden || Date.now() - seenT < 4000) return;
+    if (document.hidden) return;
+    const wait = 4000 - (Date.now() - seenT);
+    if (wait > 0) { clearTimeout(seenTO); seenTO = setTimeout(markSeen, wait + 50); return; }
     seenT = Date.now();
     setDoc(threadRef, { lastSeen: { [me]: new Date().toISOString() } }, { merge: true }).catch(() => {});
   };
@@ -977,5 +981,9 @@ export function renderThread(root, { id }) {
       box.scrollTop = box.scrollHeight;
     };
   }
-  return () => { unsub(); unsubMeta(); unsubGames(); clearInterval(typingTick); document.removeEventListener('visibilitychange', onVis); if (presUnsub) presUnsub(); clearInterval(presTick); vvT.removeEventListener('resize', fit); vvT.removeEventListener('scroll', fit); fitT.forEach(clearTimeout); document.documentElement.classList.remove('tall-fix'); document.documentElement.style.removeProperty('--app-h'); };
+  return () => {
+    // Odchod z vlákna = všechno v něm je přečtené.
+    clearTimeout(seenTO);
+    if (!document.hidden) setDoc(threadRef, { lastSeen: { [me]: new Date().toISOString() } }, { merge: true }).catch(() => {});
+    unsub(); unsubMeta(); unsubGames(); clearInterval(typingTick); document.removeEventListener('visibilitychange', onVis); if (presUnsub) presUnsub(); clearInterval(presTick); vvT.removeEventListener('resize', fit); vvT.removeEventListener('scroll', fit); fitT.forEach(clearTimeout); document.documentElement.classList.remove('tall-fix'); document.documentElement.style.removeProperty('--app-h'); };
 }

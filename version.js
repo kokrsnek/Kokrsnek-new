@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.03',
+    date: '2. 12. 2026',
+    items: ['Chat: zpráva, která přišla hned po otevření vlákna, už nezůstane viset jako nepřečtená (jednička u Chatu). Odchodem z vlákna je všechno v něm přečtené.']
+  },
+  {
     version: '3.02',
     date: '2. 12. 2026',
     items: ['Noví členové party (třeba Petra) jsou teď vidět v chatu, v nabídce „Komu napíšeš?“, při přeposílání, ve výzvách ve hrách i v Kde jsi.']
