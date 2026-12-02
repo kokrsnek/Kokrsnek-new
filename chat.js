@@ -292,7 +292,7 @@ export function renderList(root) {
       const av = id === PARTY_THREAD
         ? `<span class="av" style="background:var(--accent);color:var(--on-accent)">${icon('people', 18)}</span>`
         : id === TEST_THREAD ? `<span class="av" style="background:var(--surface);color:var(--warn-ink)">${icon('chat', 18)}</span>`
-        : `<span class="avwrap">${avatar(threadOther(id), 40)}${isOnline(pres[threadOther(id)]) ? '<i class="onldot"></i>' : ''}</span>`;
+        : `<span class="avwrap">${avatar(threadOther(id), 40)}${isOnline(pres[threadOther(id)]) ? '<i class="onldot"></i>' : ''}${ntfIcon(threadOther(id))}</span>`;
       const pin = isPinned(id), mute = isMuted(id), canDel = id !== PARTY_THREAD && id !== TEST_THREAD;
       // Tlačítka za řádkem jsou kroužky jako ve Zprávách na iPhonu — rostou s odtažením.
       return `<div class="swrow${openId === id ? ' open' : ''}" data-sw="${esc(id)}" style="--sww:${canDel ? 3 * SWB + 8 : 2 * SWB + 8}px">
@@ -303,7 +303,7 @@ export function renderList(root) {
         </div>
         <a class="row swfront" href="#/chat/${encodeURIComponent(id)}">
         ${av}
-        <div style="min-width:0;flex:1"><div class="t">${esc(title)}${id !== PARTY_THREAD && id !== TEST_THREAD ? ntfIcon(threadOther(id)) : ''}${id === TEST_THREAD ? ' <span class="pill test" style="height:20px;font-size:11px">test</span>' : ''}</div>
+        <div style="min-width:0;flex:1"><div class="t">${esc(title)}${id === TEST_THREAD ? ' <span class="pill test" style="height:20px;font-size:11px">test</span>' : ''}</div>
           <div class="s" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m ? esc(id === PARTY_THREAD && m.from ? nameLabel(m.from) + ': ' : '') + snipIcon(m) + esc(snippet(m)) : (id === TEST_THREAD ? 'Sem jde psát ve zkušebním provozu' : 'Zatím žádné zprávy')}</div></div>
         <div class="r">${m ? esc(stamp(m.at)) : ''}<span class="swicons">${mute ? icon('bellOff', 14) : ''}${pin ? `<i class="pinic">${icon('thumbtack', 14)}</i>` : ''}</span></div>
       </a></div>`;
@@ -396,8 +396,8 @@ export function renderList(root) {
   let ntf = {};
   const unsubV = isAdmin() ? watchVisits((v) => { ntf = {}; Object.values(v).forEach((x) => { if (x && x.name) ntf[x.name] = visitBell(x) ? 'on' : 'off'; }); if (alive) draw(); }) : null;
   const ntfIcon = (n) => !ntf[n] ? '' : ntf[n] === 'on'
-    ? `<span class="ntfst on" title="Upozornění zapnutá" aria-label="upozornění zapnutá">${mono('bell', 15)}</span>`
-    : `<span class="ntfst off" title="Upozornění vypnutá" aria-label="upozornění vypnutá">${mono('bellx', 15)}</span>`;
+    ? `<i class="ntfst on" title="Upozornění zapnutá" role="img" aria-label="upozornění zapnutá">${mono('bell', 13)}</i>`
+    : `<i class="ntfst off" title="Upozornění vypnutá" role="img" aria-label="upozornění vypnutá">${mono('bellx', 13)}</i>`;
   const presTick = setInterval(() => { if (alive) draw(); }, 30000);
 
   // Poslední zpráva v každém vlákně (Celá parta a test živě, soukromá jednorázově).

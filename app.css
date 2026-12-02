@@ -1647,7 +1647,7 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .mlabelof{font-weight:500;font-size:12px;color:var(--muted)}
 .memlbl small{font-weight:500;text-transform:none;letter-spacing:0}
 /* Seznam chatů (jen správce): zvoneček, jestli má člověk zapnutá upozornění */
-.ntfst{display:inline-flex;vertical-align:-2px;margin-left:6px}
-.ntfst .mono{--mono-bg:var(--card)}
+.ntfst{position:absolute;top:-4px;right:-5px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card);box-shadow:0 0 0 2px var(--card),0 1px 3px rgba(0,0,0,.25)}
+.ntfst .mono{--mono-bg:var(--card);vertical-align:0}
 .ntfst.on .mono{color:var(--ink)}
 .ntfst.off .mono{color:#d64532;opacity:.9}
