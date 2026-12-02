@@ -789,7 +789,7 @@ export function renderThread(root, { id }) {
   });
 
   // Malá bublina s emoji nad zprávou (klepnutí na zprávu). ＋ otevře všechny.
-  const QUICK = ['👍', '❤️', '😂', ...CUSTOM.slice(0, 3).map((c) => 'k:' + c.id), '🍺'];
+  const QUICK = CUSTOM.slice(0, 7).map((c) => 'k:' + c.id);   // jen naše; ＋ otevře všechny
   function reactPop(el) {
     document.querySelector('.reactpop')?.remove();
     const m = msgs.find((x) => x.id === el.dataset.id); if (!m) return;
