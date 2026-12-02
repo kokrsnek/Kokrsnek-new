@@ -3,6 +3,18 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.01',
+    date: '2. 12. 2026',
+    items: [
+      'Příručka k aplikaci: Parta (＋ → Můj profil a nastavení) → ikona knížky vpravo nahoře. Jde i uložit nebo poslat jako PDF. Noví členové ji uvidí hned po prvním spuštění.',
+      'QR kód vpravo nahoře v Partě: ukaž ho kamarádovi a aplikaci si otevře taky.',
+      'Chat: potáhni zprávu doprava = odpověď, doleva = přeposlat, připnout, upravit, smazat. Ťuknutím na bublinu přidáš reakci (naše emoji, ＋ = všechny).',
+      'Svátky: v den svátku se nahoře objeví proužek s kytičkou a tlačítkem Popřát. Proužek narozenin i svátků ladí se zvoleným vzhledem.',
+      'Fotky: odznak nových alb zmizí po otevření Fotek.',
+      'Piškvorky: větší potvrzovací bublina s odpočtem 9 sekund.'
+    ]
+  },
+  {
     version: '3.00',
     date: '1. 12. 2026',
     items: [

@@ -1597,6 +1597,11 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .qrbtns .btn{flex:1}
 /* Příručka v aplikaci (stránky PDF jako obrázky) */
 .prpages{display:flex;flex-direction:column;gap:12px}
+.prwelcome{padding:14px 16px;font-size:15px;line-height:1.45;border-left:4px solid var(--accent-hi)}
+.prwelcome .prwhere{margin-top:8px;font-size:14px;color:var(--muted)}
+.prwelcome .prwhere b{color:var(--ink)}
+.prbook{display:inline-flex;vertical-align:-4px;color:var(--accent-text)}
+.prbook svg{width:18px;height:18px}
 .prpage{display:block;width:100%;height:auto;background:#fff;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 /* Chat: gesta na zprávě (tah doprava = odpověď, doleva = Přeposlat / Připnout) */
 .msgs{position:relative}

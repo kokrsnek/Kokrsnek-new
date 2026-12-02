@@ -4,6 +4,12 @@ import { CHANGELOG, VERSION } from './version.js';
 import { esc } from './util.js';
 
 const KEY = 'kk2SeenVersion';
+// Úplně nová instalace se pozná hned při načtení (dřív, než si ostatní části uloží svá data);
+// značka vydrží i přes čekání na schválení správcem.
+const FRESH = 'kk2FreshInstall';
+try {
+  if (!localStorage.getItem(KEY) && !localStorage.getItem('kokrsnek2Theme') && !localStorage.getItem('kk2People') && !localStorage.getItem('kokrsnek2CelebrateDate')) localStorage.setItem(FRESH, '1');
+} catch (e) { /* nic */ }
 const num = (v) => { const [a, b] = String(v).split('.').map((x) => parseInt(x, 10) || 0); return a * 1000 + b; };
 
 export function checkWhatsNew() {
@@ -13,8 +19,14 @@ export function checkWhatsNew() {
     // První spuštění s touhle funkcí: kdo už aplikaci používal, uvidí aspoň novinky téhle verze;
     // úplně nová instalace nic neukazuje.
     let used = false;
-    try { used = !!(localStorage.getItem('kokrsnek2Theme') || localStorage.getItem('kk2People') || localStorage.getItem('kokrsnek2CelebrateDate') || localStorage.getItem('kokrsnek2Seen')); } catch (e) { /* nic */ }
+    try { used = localStorage.getItem(FRESH) !== '1' && !!(localStorage.getItem('kokrsnek2Theme') || localStorage.getItem('kk2People') || localStorage.getItem('kokrsnek2CelebrateDate') || localStorage.getItem('kokrsnek2Seen')); } catch (e) { /* nic */ }
     seen = used && CHANGELOG[1] ? CHANGELOG[1].version : VERSION;
+    // Úplně nový člen: místo novinek mu po úvodní animaci otevřeme příručku.
+    if (!used) {
+      try { localStorage.setItem(KEY, VERSION); localStorage.removeItem(FRESH); sessionStorage.setItem('kk2ManualFirst', '1'); } catch (e) { /* nic */ }
+      setTimeout(() => { location.hash = '#/prirucka'; }, document.querySelector('.intro') ? 6400 : 600);
+      return;
+    }
   }
   try { localStorage.setItem(KEY, VERSION); } catch (e) { /* nic */ }
   const list = CHANGELOG.filter((v) => num(v.version) > num(seen) && num(v.version) <= num(VERSION));
