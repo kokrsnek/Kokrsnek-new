@@ -665,31 +665,47 @@ export function renderThread(root, { id }) {
   const closeActs = () => {
     if (!acts) return;
     const { el, bar } = acts; acts = null;
-    const mc = el.querySelector('.mcol'); mc.style.transition = 'transform .2s'; mc.style.transform = '';
-    el.classList.remove('acting');
+    el.classList.remove('acting'); el.style.marginBottom = '';
     bar.remove();
   };
-  const openActs = (el) => {
-    const m = msgs.find((x) => x.id === el.dataset.id); if (!m) return;
-    const mc = el.querySelector('.mcol'), bub = el.querySelector('.bubble, .gamecard') || mc;
-    mc.style.transition = 'none'; mc.style.transform = '';   // rozměry bez rozjetého tahu
-    const br = box.getBoundingClientRect(), r = bub.getBoundingClientRect();
-    // Tlačítka vpravo vedle bubliny na její výšce; bublina ustoupí doleva (klidně i za okraj).
-    const nb = 2 + (norm(m.from) === norm(me) ? (m.text ? 2 : 1) : 0);
-    const bw = nb > 3 ? 46 : 52, need = nb * bw + (nb - 1) * 8 + 12 + 14, shift = Math.max(0, r.right - (br.right - need));
-    mc.getBoundingClientRect();
-    mc.style.transition = 'transform .22s cubic-bezier(.3,.7,.4,1)'; mc.style.transform = `translateX(${-shift}px)`;
-    el.classList.add('acting');
-    const pinned = meta.pinned && meta.pinned.msgId === m.id;
+  // Řádek tlačítek pro zprávu (Přeposlat, Připnout; u vlastní Upravit, Smazat).
+  const actsBar = (m) => {
+    const mine = norm(m.from) === norm(me), pinned = meta.pinned && meta.pinned.msgId === m.id;
     const bar = document.createElement('div');
-    bar.className = 'msgacts' + (norm(m.from) === norm(me) && m.text ? ' n4' : '');
-    bar.style.top = (r.top - br.top + box.scrollTop + r.height / 2 - (norm(m.from) === norm(me) && m.text ? 23 : 26)) + 'px';
-    const mine = norm(m.from) === norm(me);
+    bar.className = 'msgacts' + (mine && m.text ? ' n4' : '');
     bar.innerHTML = `<button data-ma="fwd" aria-label="Přeposlat">${icon('share', 22)}<small>Přeposlat</small></button><button data-ma="${pinned ? 'unpin' : 'pin'}" aria-label="${pinned ? 'Odepnout' : 'Připnout'}">${icon('thumbtack', 22)}<small>${pinned ? 'Odepnout' : 'Připnout'}</small></button>`
       + (mine && m.text ? `<button data-ma="edit" aria-label="Upravit">${icon('edit', 22)}<small>Upravit</small></button>` : '')
       + (mine ? `<button data-ma="del" class="del" aria-label="Smazat">${icon('trash', 22)}<small>Smazat</small></button>` : '');
-    box.appendChild(bar);
-    acts = { el, bar, m };
+    return bar;
+  };
+  // Během tahu: tlačítka vykukují zpod odjíždějící zprávy a rostou.
+  const peek = (s, p) => {
+    if (!s.peek) {
+      const m = msgs.find((x) => x.id === s.el.dataset.id); if (!m) return;
+      const bar = actsBar(m); bar.classList.add('peek');
+      const br = box.getBoundingClientRect(), r = (s.el.querySelector('.bubble, .gamecard') || s.el).getBoundingClientRect();
+      bar.style.top = (r.top - br.top + box.scrollTop + r.height / 2 - (bar.classList.contains('n4') ? 23 : 26)) + 'px';
+      box.appendChild(bar); s.peek = bar;
+    }
+    s.peek.style.setProperty('--pk', p.toFixed(3));
+  };
+  const openActs = (el, bar0) => {
+    const m = msgs.find((x) => x.id === el.dataset.id); if (!m) { bar0?.remove(); return; }
+    const bar = bar0 || actsBar(m);
+    bar.classList.remove('peek'); bar.style.removeProperty('--pk');
+    const mine = el.classList.contains('mine');
+    // Zpráva zůstane na místě, tlačítka se srovnají do řádku pod ní (k jejímu okraji).
+    const mc = el.querySelector('.mcol'); mc.style.transition = 'none'; mc.style.transform = '';   // měřit bez rozjetého tahu
+    el.style.marginBottom = '74px';
+    el.classList.add('acting');
+    if (!bar.isConnected) box.appendChild(bar);
+    const br = box.getBoundingClientRect(), r = (el.querySelector('.bubble, .gamecard') || el.querySelector('.mcol')).getBoundingClientRect();
+    bar.style.top = (r.bottom - br.top + box.scrollTop + 10) + 'px';
+    if (mine) { bar.style.right = Math.max(8, br.right - r.right) + 'px'; bar.style.left = ''; }
+    else { bar.style.left = Math.max(8, r.left - br.left) + 'px'; bar.style.right = 'auto'; }
+    bar.classList.add('open');
+    const bot = r.bottom + 84; if (bot > br.bottom) box.scrollBy({ top: bot - br.bottom, behavior: 'smooth' });
+    acts = { el, bar, m, at: Date.now() };
   };
   box.addEventListener('touchstart', (e) => {
     const el = e.target.closest('.msg');
@@ -705,10 +721,10 @@ export function renderThread(root, { id }) {
     if (!sw) return;
     const t = e.touches[0], dx = t.clientX - sw.x0, dy = t.clientY - sw.y0;
     if (!sw.dir) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; sw.dir = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'h' : 'v'; }
-    if (sw.dir !== 'h') { sw = null; return; }
+    if (sw.dir !== 'h') { sw.peek?.remove(); sw = null; return; }
     e.preventDefault();
     if (acts && acts.el === sw.el) closeActs();
-    sw.dx = Math.max(-110, Math.min(90, dx));
+    sw.dx = Math.max(-150, Math.min(90, dx));
     const mc = sw.el.querySelector('.mcol'); mc.style.transition = 'none'; mc.style.transform = `translateX(${sw.dx}px)`;
     sw.el.classList.toggle('swr', sw.dx > SWIPE); sw.el.classList.toggle('swl', sw.dx < -SWIPE);
     sw.el.style.setProperty('--swp', Math.min(1, Math.abs(sw.dx) / SWIPE));
@@ -718,21 +734,23 @@ export function renderThread(root, { id }) {
       const cx = sw.el.classList.contains('mine') ? (br.left + r.left) / 2 : r.left - sw.dx / 2;
       sw.el.style.setProperty('--swx', (cx - mr.left - 23) + 'px');
     }
+    if (sw.dx < 0) peek(sw, Math.min(1, -sw.dx / 130)); else if (sw.peek) { sw.peek.remove(); sw.peek = null; }
   }, { passive: false });
   const endSwipe = () => {
     clearTimeout(pressT);
     if (!sw || sw.dir !== 'h') { sw = null; return; }
-    const { el, dx } = sw; sw = null; menuAt = Date.now();
+    const { el, dx, peek: pk } = sw; sw = null; menuAt = Date.now();
     el.classList.remove('swr', 'swl'); delete el.dataset.swd;
     const mc = el.querySelector('.mcol'); mc.style.transition = 'transform .2s'; mc.style.transform = '';
     const m = msgs.find((x) => x.id === el.dataset.id);
     if (!m) return;
-    if (dx > SWIPE) { if (navigator.vibrate) navigator.vibrate(10); replyTo = { id: m.id, from: m.from, snippet: snippet(m).slice(0, 80) }; drawReply(); root.querySelector('[data-text]')?.focus(); }
-    else if (dx < -SWIPE) openActs(el);
+    if (dx > SWIPE) { pk?.remove(); if (navigator.vibrate) navigator.vibrate(10); replyTo = { id: m.id, from: m.from, snippet: snippet(m).slice(0, 80) }; drawReply(); root.querySelector('[data-text]')?.focus(); }
+    else if (dx < -SWIPE) { if (navigator.vibrate) navigator.vibrate(10); openActs(el, pk); return; }
+    pk?.remove();
   };
   box.addEventListener('touchend', endSwipe, { passive: true });
   box.addEventListener('touchcancel', endSwipe, { passive: true });
-  box.addEventListener('scroll', closeActs, { passive: true });
+  box.addEventListener('scroll', () => { if (acts && Date.now() - acts.at > 600) closeActs(); }, { passive: true });
   box.addEventListener('contextmenu', (e) => { const el = e.target.closest('.msg'); if (el && writable) { e.preventDefault(); msgMenu(el.dataset.id); } });
   box.addEventListener('click', async (e) => {
     const ma = e.target.closest('[data-ma]');

@@ -1606,7 +1606,7 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .msg[data-swd="r"]::before{left:var(--swx,-6px);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14L4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 6 6v4'/%3E%3C/svg%3E")}
 .msg[data-swd="l"]::before{display:none}
 .msg.swr::before{background-color:var(--accent);border-color:var(--accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14L4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 6 6v4'/%3E%3C/svg%3E")}
-.msgacts{position:absolute;right:12px;z-index:6;display:flex;gap:10px;animation:maIn .18s ease-out}
+.msgacts{position:absolute;right:12px;z-index:6;display:flex;gap:10px}
 .msgacts button{position:relative;width:52px;height:52px;border-radius:50%;border:none;background:var(--accent);color:var(--on-accent,#fff);display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.2);animation:maPulse 1.4s ease-out infinite}
 .msgacts button+button{animation-delay:.2s}
 .msgacts small{position:absolute;top:100%;margin-top:3px;font-size:10px;font-weight:700;color:var(--ink);white-space:nowrap}
@@ -1629,3 +1629,12 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .msg.popping .bubble{transform:scale(1.03);transition:transform .15s}
 @keyframes rpIn{from{opacity:0;transform:scale(.6) translateY(8px)}}
 .msgacts.n4{gap:8px}.msgacts.n4 button{width:46px;height:46px}.msgacts.n4 small{font-size:9.5px}
+/* tah doleva: tlačítka vykukují zpod zprávy a rostou; po puštění řádek pod zprávou */
+.msg .mcol{position:relative;z-index:2}
+.msgacts.peek{z-index:1;pointer-events:none}
+.msgacts.peek button{animation:none;transform:scale(calc(.35 + .65 * var(--pk,0)));opacity:calc(.3 + .7 * var(--pk,0));transition:none}
+.msgacts.peek small{opacity:0}
+.msgacts.open{animation:maIn2 .22s cubic-bezier(.3,.7,.4,1.2)}
+@keyframes maIn2{from{opacity:.4;transform:translateY(-14px) scale(.9)}}
+.msg{transition:margin-bottom .2s}
+.msg.acting .bubble{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 28%,transparent),0 10px 24px rgba(0,0,0,.16)}
