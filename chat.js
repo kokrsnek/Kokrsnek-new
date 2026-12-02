@@ -3,13 +3,13 @@
 // se píše jen do testovacího vlákna v2_chats/test; s CHAT_LIVE se píše naostro.
 import { isOffline, addPending } from './offline.js';
 import { gameIcon } from './games.js';
-import { esc, icon, fmtTime, sameDay, dayDiff, toDate, DAYS_FULL, looseName } from './util.js';
+import { esc, icon, mono, fmtTime, sameDay, dayDiff, toDate, DAYS_FULL, looseName } from './util.js';
 import { tabbar, avatar, toast, spinner, confirmDanger, goFocus, popMessage, topButton } from './ui.js';
-import { myName } from './auth.js';
+import { myName, isAdmin } from './auth.js';
 import { TEST_MODE, PARTY_NAMES, CHAT_LIVE, gx, nameLabel } from './config.js';
 import { db, collection, doc, query, orderBy, limit, getDocs, onSnapshot, addDoc, updateDoc, deleteDoc } from './firebase.js';
 import { shrinkPhoto } from './store.js';
-import { isOnline, lastSeenText, watchPresence, watchOne } from './presence.js';
+import { isOnline, lastSeenText, watchPresence, watchOne, watchVisits, visitBell } from './presence.js';
 import { emo, sortedReactions, emojiSheet, CUSTOM } from './emoji.js';
 import { setDoc } from './firebase.js';
 import { uploadFile } from './firebase.js';
@@ -30,11 +30,16 @@ export function threadPath(id) {
 }
 const canWriteThread = (id) => id === TEST_THREAD || !TEST_MODE || CHAT_LIVE;
 
+// Uložené jméno druhé strany vlákna (pro párování: přítomnost, hipnutí, hry, avatar)
+function threadOther(id) {
+  const me = norm(myName());
+  return id.split('__').find((n) => n !== me) || id;
+}
+// Název vlákna, jak ho vidí uživatel (zobrazované jméno)
 function threadTitle(id) {
   if (id === PARTY_THREAD) return 'Celá parta';
   if (id === TEST_THREAD) return 'Testovací vlákno';
-  const me = norm(myName());
-  return nameLabel(id.split('__').find((n) => n !== me) || id);
+  return nameLabel(threadOther(id));
 }
 
 function stamp(at) {
@@ -287,7 +292,7 @@ export function renderList(root) {
       const av = id === PARTY_THREAD
         ? `<span class="av" style="background:var(--accent);color:var(--on-accent)">${icon('people', 18)}</span>`
         : id === TEST_THREAD ? `<span class="av" style="background:var(--surface);color:var(--warn-ink)">${icon('chat', 18)}</span>`
-        : `<span class="avwrap">${avatar(title, 40)}${isOnline(pres[title]) ? '<i class="onldot"></i>' : ''}</span>`;
+        : `<span class="avwrap">${avatar(threadOther(id), 40)}${isOnline(pres[threadOther(id)]) ? '<i class="onldot"></i>' : ''}</span>`;
       const pin = isPinned(id), mute = isMuted(id), canDel = id !== PARTY_THREAD && id !== TEST_THREAD;
       // Tlačítka za řádkem jsou kroužky jako ve Zprávách na iPhonu — rostou s odtažením.
       return `<div class="swrow${openId === id ? ' open' : ''}" data-sw="${esc(id)}" style="--sww:${canDel ? 3 * SWB + 8 : 2 * SWB + 8}px">
@@ -298,7 +303,7 @@ export function renderList(root) {
         </div>
         <a class="row swfront" href="#/chat/${encodeURIComponent(id)}">
         ${av}
-        <div style="min-width:0;flex:1"><div class="t">${esc(title)}${id === TEST_THREAD ? ' <span class="pill test" style="height:20px;font-size:11px">test</span>' : ''}</div>
+        <div style="min-width:0;flex:1"><div class="t">${esc(title)}${id !== PARTY_THREAD && id !== TEST_THREAD ? ntfIcon(threadOther(id)) : ''}${id === TEST_THREAD ? ' <span class="pill test" style="height:20px;font-size:11px">test</span>' : ''}</div>
           <div class="s" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m ? esc(id === PARTY_THREAD && m.from ? nameLabel(m.from) + ': ' : '') + snipIcon(m) + esc(snippet(m)) : (id === TEST_THREAD ? 'Sem jde psát ve zkušebním provozu' : 'Zatím žádné zprávy')}</div></div>
         <div class="r">${m ? esc(stamp(m.at)) : ''}<span class="swicons">${mute ? icon('bellOff', 14) : ''}${pin ? `<i class="pinic">${icon('thumbtack', 14)}</i>` : ''}</span></div>
       </a></div>`;
@@ -386,6 +391,13 @@ export function renderList(root) {
 
   // Kdo je online (zelená tečka u avataru).
   const unsubP = watchPresence((m) => { pres = m; if (alive) draw(); });
+  // Jen správce: u soukromých vláken zvoneček, jestli má ten člověk zapnutá upozornění
+  // (podle posledního otevření aplikace, v2_visits čte jen správce).
+  let ntf = {};
+  const unsubV = isAdmin() ? watchVisits((v) => { ntf = {}; Object.values(v).forEach((x) => { if (x && x.name) ntf[x.name] = visitBell(x) ? 'on' : 'off'; }); if (alive) draw(); }) : null;
+  const ntfIcon = (n) => !ntf[n] ? '' : ntf[n] === 'on'
+    ? `<span class="ntfst on" title="Upozornění zapnutá" aria-label="upozornění zapnutá">${mono('bell', 15)}</span>`
+    : `<span class="ntfst off" title="Upozornění vypnutá" aria-label="upozornění vypnutá">${mono('bellx', 15)}</span>`;
   const presTick = setInterval(() => { if (alive) draw(); }, 30000);
 
   // Poslední zpráva v každém vlákně (Celá parta a test živě, soukromá jednorázově).
@@ -399,7 +411,7 @@ export function renderList(root) {
     }
   }
   draw();
-  return () => { alive = false; unsubP(); unsubPolls(); unsubMeta(); clearInterval(presTick); unsubs.forEach((u) => u()); };
+  return () => { alive = false; unsubP(); if (unsubV) unsubV(); unsubPolls(); unsubMeta(); clearInterval(presTick); unsubs.forEach((u) => u()); };
 }
 
 // ---------- konverzace ----------
@@ -416,7 +428,7 @@ export function renderThread(root, { id }) {
       <a class="ibtn" href="#/chat" aria-label="Zpět">${icon('back')}</a>
       <div style="flex:1;min-width:0"><div class="h1" style="font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(threadTitle(id))}</div>
         <div class="sub" data-status>${id === PARTY_THREAD ? 'skupinové vlákno' : id === TEST_THREAD ? 'zkušební provoz' : ''}</div></div>
-      ${group ? '' : `<a class="ibtn gamebtn" href="#/hry/s/${encodeURIComponent(threadTitle(id))}" aria-label="Hry">${gameIcon('pad', 24)}</a>`}
+      ${group ? '' : `<a class="ibtn gamebtn" href="#/hry/s/${encodeURIComponent(threadOther(id))}" aria-label="Hry">${gameIcon('pad', 24)}</a>`}
       ${group ? '' : '<button class="ibtn ghost" data-poke aria-label="Hipnout" style="display:none">👊</button>'}
     </div>
     <div class="findbar" data-findbar hidden><input class="input" data-findq placeholder="Hledat ve zprávách" aria-label="Hledat ve zprávách" autocomplete="off"><button class="ibtn ghost" data-findx aria-label="Zavřít hledání">${icon('close', 18)}</button></div>
@@ -472,7 +484,7 @@ export function renderThread(root, { id }) {
   // Soukromá konverzace: online (zelená tečka) nebo kdy byl naposledy aktivní.
   let presUnsub = null, presTick = null, presShow = null;
   if (!group) {
-    const other = threadTitle(id);
+    const other = threadOther(id);
     const st = root.querySelector('[data-status]');
     let lastIso = null;
     const show = () => { if (st.dataset.typing) return; st.innerHTML = isOnline(lastIso) ? '<i class="onldot inline"></i> online' : esc(lastSeenText(lastIso)); };
@@ -641,7 +653,7 @@ export function renderThread(root, { id }) {
   // Hipnutí (šťouchnutí) — cloudová funkce pošle notifikaci „👊 Hipnutí“
   const pokeBtn = root.querySelector('[data-poke]');
   if (pokeBtn) pokeBtn.onclick = async () => {
-    try { await addDoc(collection(db, 'pokes'), { from: me, to: norm(threadTitle(id)), type: 'poke', at: new Date().toISOString(), via: 'v2' }); toast(`${gx(me, 'Hipnul', 'Hipnula')} jsi ${threadTitle(id)} 👊`); }
+    try { await addDoc(collection(db, 'pokes'), { from: me, to: norm(threadOther(id)), type: 'poke', at: new Date().toISOString(), via: 'v2' }); toast(`${gx(me, 'Hipnul', 'Hipnula')} jsi ${threadTitle(id)} 👊`); }
     catch (x) { toast('Nepovedlo se.'); }
   };
   // Přečtení: kdy jsem vlákno naposledy viděl
@@ -834,7 +846,7 @@ export function renderThread(root, { id }) {
     bd.className = 'backdrop';
     bd.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><h3>Přeposlat zprávu</h3>
       <div class="fwdprev">${esc(snippet(m).slice(0, 120))}</div>
-      <div class="fwdlist">${targets.map((t) => `<button class="fwdrow" data-to="${esc(t)}">${t === PARTY_THREAD ? `<span class="fwdall">${icon('chat', 18)}</span>` : avatar(threadTitle(t), 34)}<b>${esc(threadTitle(t))}</b></button>`).join('')}</div></div>`;
+      <div class="fwdlist">${targets.map((t) => `<button class="fwdrow" data-to="${esc(t)}">${t === PARTY_THREAD ? `<span class="fwdall">${icon('chat', 18)}</span>` : avatar(threadOther(t), 34)}<b>${esc(threadTitle(t))}</b></button>`).join('')}</div></div>`;
     bd.addEventListener('click', async (e) => {
       if (e.target === bd) return bd.remove();
       const b = e.target.closest('[data-to]'); if (!b) return;

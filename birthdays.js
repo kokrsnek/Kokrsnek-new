@@ -93,9 +93,9 @@ export function bdayCardHtml() {
   const todays = [...nds, ...today.map((x) => x.p)];
   const allDone = todays.length > 0 && todays.every(done);
   return `<div class="bdcard${today.length || nds.length ? ' today' : ''}${allDone ? ' slim' : ''}" data-bdcard>
-    ${nds.map((p) => done(p) ? slimRow(p, true) : `<div class="bdrow" data-bdtoday="${esc(p.app || '')}" data-kind="nd">${avatar(shown(p), 40)}<span class="bdt"><b>${flower(18)} Dnes má svátek ${esc(shown(p))}</b><small>${shown(p) !== p.name ? esc(p.name) + ' · ' : ''}popřej ${esc(p.nick || shown(p))}</small></span>
+    ${nds.map((p) => done(p) ? slimRow(p, true) : `<div class="bdrow" data-bdtoday="${esc(p.app || '')}" data-kind="nd">${avatar(p.app || shown(p), 40)}<span class="bdt"><b>${flower(18)} Dnes má svátek ${esc(shown(p))}</b><small>${shown(p) !== p.name ? esc(p.name) + ' · ' : ''}popřej ${esc(p.nick || shown(p))}</small></span>
       ${p.app ? `<button class="btn small primary" data-bdwish="${esc(p.app)}" data-kind="nd">Popřát ›</button>` : ''}</div>`).join('')}
-    ${today.map((x) => done(x.p) ? slimRow(x.p, false) : `<div class="bdrow" data-bdtoday="${esc(x.p.app || '')}">${avatar(shown(x.p), 40)}<span class="bdt"><b>${cake(18)} Dnes má narozeniny ${esc(shown(x.p))}</b><small>popřej ${esc(x.p.nick || shown(x.p))}</small></span>
+    ${today.map((x) => done(x.p) ? slimRow(x.p, false) : `<div class="bdrow" data-bdtoday="${esc(x.p.app || '')}">${avatar(x.p.app || shown(x.p), 40)}<span class="bdt"><b>${cake(18)} Dnes má narozeniny ${esc(shown(x.p))}</b><small>popřej ${esc(x.p.nick || shown(x.p))}</small></span>
       ${x.p.app ? `<button class="btn small primary" data-bdwish="${esc(x.p.app)}">Popřát ›</button>` : ''}</div>`).join('')}
     ${soon.length ? `<div class="bdsoon">${soon.map((x) => x.p.app
       ? `<button class="bdplan" data-bdplan="${esc(x.p.app)}" data-bddate="${x.date.getTime()}">${esc(shown(x.p))} ${cake(15)} ${za(x.inDays)}<span class="bdw" data-bdw="${esc(wishId(myName(), x.p.app, x.date))}">· napsat přání ›</span></button>`
