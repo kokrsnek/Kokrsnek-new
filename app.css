@@ -1616,3 +1616,7 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .fwdlist{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto}
 .fwdrow{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left;font:inherit}
 .fwdall{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent,#fff)}
+/* zpráva s otevřenými tlačítky: pulzuje, čas a reakce schované (ať se nepřekrývají s popisky) */
+.msg.acting .mmeta,.msg.acting .reacts,.msg.acting .seen{visibility:hidden}
+.msg.acting .bubble{animation:bubPulse 1.4s ease-in-out infinite}
+@keyframes bubPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 0%,transparent)}}

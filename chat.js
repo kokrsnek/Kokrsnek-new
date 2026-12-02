@@ -666,18 +666,23 @@ export function renderThread(root, { id }) {
     if (!acts) return;
     const { el, bar } = acts; acts = null;
     const mc = el.querySelector('.mcol'); mc.style.transition = 'transform .2s'; mc.style.transform = '';
+    el.classList.remove('acting');
     bar.remove();
   };
   const openActs = (el) => {
     const m = msgs.find((x) => x.id === el.dataset.id); if (!m) return;
-    const mc = el.querySelector('.mcol');
-    const br = box.getBoundingClientRect(), r = mc.getBoundingClientRect();
-    const need = 128, shift = Math.max(0, r.right - (br.right - need));
-    mc.style.transition = 'transform .2s'; mc.style.transform = `translateX(${-shift}px)`;
+    const mc = el.querySelector('.mcol'), bub = el.querySelector('.bubble, .gamecard') || mc;
+    mc.style.transition = 'none'; mc.style.transform = '';   // rozměry bez rozjetého tahu
+    const br = box.getBoundingClientRect(), r = bub.getBoundingClientRect();
+    // Tlačítka vpravo vedle bubliny na její výšce; bublina ustoupí doleva (klidně i za okraj).
+    const need = 2 * 52 + 10 + 12 + 14, shift = Math.max(0, r.right - (br.right - need));
+    mc.getBoundingClientRect();
+    mc.style.transition = 'transform .22s cubic-bezier(.3,.7,.4,1)'; mc.style.transform = `translateX(${-shift}px)`;
+    el.classList.add('acting');
     const pinned = meta.pinned && meta.pinned.msgId === m.id;
     const bar = document.createElement('div');
     bar.className = 'msgacts';
-    bar.style.top = (el.offsetTop + el.offsetHeight / 2 - 26) + 'px';
+    bar.style.top = (r.top - br.top + box.scrollTop + r.height / 2 - 26) + 'px';
     bar.innerHTML = `<button data-ma="fwd" aria-label="Přeposlat">${icon('share', 22)}<small>Přeposlat</small></button><button data-ma="${pinned ? 'unpin' : 'pin'}" aria-label="${pinned ? 'Odepnout' : 'Připnout'}">${icon('thumbtack', 22)}<small>${pinned ? 'Odepnout' : 'Připnout'}</small></button>`;
     box.appendChild(bar);
     acts = { el, bar, m };
