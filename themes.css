@@ -900,6 +900,7 @@ html[data-theme="regata"],[data-theme="regata"] body{background:#F4F7FB}
 [data-theme="regata"] .hero::after{content:'';position:absolute;right:-18px;top:96px;width:170px;height:200px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 140'%3E%3Cpath d='M62 6v112H8z' fill='%23fff' fill-opacity='.92'/%3E%3Cpath d='M68 22v96h44z' fill='%23E23B2E'/%3E%3Cpath d='M64 0v126' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M2 124h116l-14 14H16z' fill='%230D1B2A'/%3E%3C/svg%3E") center/contain no-repeat;opacity:.16;pointer-events:none}
 [data-theme="regata"] .hero > *{position:relative;z-index:1}
 [data-theme="regata"] .hero::before{content:'';position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(90deg,#E23B2E 0 33.3%,#FFD23F 33.3% 66.6%,#fff 66.6%)}
+[data-theme="regata"] .hero .eyebrow{color:#FFD23F}
 [data-theme="regata"] .hero .title{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:34px;line-height:1.02;letter-spacing:.01em;padding-right:4px}
 [data-theme="regata"] .hero .datetile{background:var(--rg-yel);border:none;border-radius:12px;box-shadow:none;transform:rotate(4deg)}
 [data-theme="regata"] .hero .datetile .m{color:var(--rg-night)}

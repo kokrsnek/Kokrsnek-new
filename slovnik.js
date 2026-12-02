@@ -28,7 +28,7 @@ const WORDS = {
       'Načítám…': 'Točím vinčnou…',
       'Vyzvat kamaráda': 'Vyzvat na regatu',
       // listování akcí na velké kartě: ré = obrat proti větru (zpátky), halza = obrat po větru (dál)
-      '‹ dřívější': '‹ ré – dřívější', 'pozdější ›': 'halza – pozdější ›', 'nejbližší': 'zpět na kurz',
+      '‹ dřívější': '‹ réčko', 'pozdější ›': 'halza ›', 'nejbližší': 'zpět na kurz',
     },
     // začátky textů, které pokračují proměnnou částí („Další akce · za 6 dní“)
     starts: [
