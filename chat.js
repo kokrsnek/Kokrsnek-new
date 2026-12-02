@@ -698,7 +698,7 @@ export function renderThread(root, { id }) {
     const t = e.touches[0];
     // Od levého okraje je gesto zpět, ne odpověď.
     sw = t.clientX < 32 || e.target.closest('audio, .gamecard, input, textarea') ? null : { el, x0: t.clientX, y0: t.clientY, dx: 0, dir: null };
-    if (el.querySelector('.bubble.media') && !e.target.closest('.react')) pressT = setTimeout(() => { menuAt = Date.now(); sw = null; msgMenu(el.dataset.id); }, 450);
+    if (el.querySelector('.bubble.media') && !e.target.closest('.react')) pressT = setTimeout(() => { menuAt = Date.now(); sw = null; reactPop(el); }, 450);
   }, { passive: true });
   box.addEventListener('touchmove', (e) => {
     clearTimeout(pressT);
