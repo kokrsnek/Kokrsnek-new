@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.08',
+    date: '8. 12. 2026',
+    items: ['Oprava přihlášení: kdo měl v telefonu ještě přihlášení ze staré aplikace (heslo party), uvidí teď normální přihlášení přes Google nebo e-mail. Dřív se mu nenačítal chat.']
+  },
+  {
     version: '3.07',
     date: '8. 12. 2026',
     items: ['Přihlášení přes Google teď běží přímo přes kokrsnek.cz, takže funguje i v aplikaci přidané na plochu iPhonu.']

@@ -30,6 +30,10 @@ let memberUnsub = null;
 export function initAuth() {
   getRedirectResult(auth).catch((e) => console.warn('Návrat z přihlášení:', e?.code));
   onAuthStateChanged(auth, (user) => {
+    // Anonymní identita ze staré aplikace (heslo party) – na Androidu ji aplikace z plochy
+    // sdílí s Chromem. Nová aplikace s ní pracovat nesmí: databáze ji odmítá, takže
+    // odhlásit a ukázat normální přihlášení.
+    if (user && user.isAnonymous) { signOut(auth).catch(() => {}); return; }
     session.user = user;
     session.ready = true;
     session.member = null;

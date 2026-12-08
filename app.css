@@ -1651,3 +1651,5 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .ntfst .mono{--mono-bg:var(--card);vertical-align:0}
 .ntfst.on .mono{color:var(--ink)}
 .ntfst.off .mono{color:#d64532;opacity:.9}
+/* Parta (jen správce): člen přihlášený anonymní identitou ze staré aplikace */
+.memanon{color:var(--coral-text);font-weight:600;white-space:normal}
