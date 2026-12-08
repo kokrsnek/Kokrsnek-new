@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.07',
+    date: '8. 12. 2026',
+    items: ['Přihlášení přes Google teď běží přímo přes kokrsnek.cz, takže funguje i v aplikaci přidané na plochu iPhonu.']
+  },
+  {
     version: '3.06',
     date: '2. 12. 2026',
     items: ['Nový vzhled Regata: závodní plachetnice, signální vlajky a jachtařská mluva – posádka, vysílačka, kotviště, kajuta, „Nalodím se“ a „Zůstanu na břehu“. Přepneš ho v Partě (＋ → Můj profil a nastavení) v části Vzhled.']

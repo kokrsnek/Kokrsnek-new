@@ -5,7 +5,10 @@
 // Stejný Firebase projekt jako současná aplikace (kokrsnek-4bdc7).
 export const firebaseConfig = {
   apiKey: 'AIzaSyDnWBkXpnGCSPMKPrbroJtP2QVt48YtURw',
-  authDomain: 'kokrsnek-4bdc7.firebaseapp.com',
+  // Na kokrsnek.cz jde přihlášení přes vlastní doménu (Vercel přeposílá /__/auth/* na Firebase),
+  // takže Google přihlášení zůstane na stejné adrese a funguje i v aplikaci z plochy na iPhonu.
+  // Jinde (vercel.app, localhost) zůstává původní firebaseapp.com.
+  authDomain: (typeof location !== 'undefined' && location.hostname === 'kokrsnek.cz') ? 'kokrsnek.cz' : 'kokrsnek-4bdc7.firebaseapp.com',
   projectId: 'kokrsnek-4bdc7',
   storageBucket: 'kokrsnek-4bdc7.firebasestorage.app',
   messagingSenderId: '1079843186893',

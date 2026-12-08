@@ -12,6 +12,14 @@
   ],
   "rewrites": [
     {
+      "source": "/__/auth/:path*",
+      "destination": "https://kokrsnek-4bdc7.firebaseapp.com/__/auth/:path*"
+    },
+    {
+      "source": "/__/firebase/:path*",
+      "destination": "https://kokrsnek-4bdc7.firebaseapp.com/__/firebase/:path*"
+    },
+    {
       "source": "/kalendar.ics",
       "destination": "https://us-central1-kokrsnek-4bdc7.cloudfunctions.net/kalendar"
     }

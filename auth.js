@@ -55,6 +55,10 @@ export function initAuth() {
 export async function signInGoogle() {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
+  // Aplikace z plochy na iPhonu: vyskakovací okno se otevře mimo aplikaci a výsledek se
+  // nevrátí. Na vlastní doméně (kokrsnek.cz) proto rovnou přesměrování – zůstane se v aplikaci.
+  const iosApp = /iPhone|iPad|iPod/.test(navigator.userAgent) && (navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+  if (iosApp && location.hostname === 'kokrsnek.cz') return signInWithRedirect(auth, provider);
   try {
     await signInWithPopup(auth, provider);
   } catch (e) {
