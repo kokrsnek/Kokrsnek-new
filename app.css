@@ -1653,3 +1653,5 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .ntfst.off .mono{color:#d64532;opacity:.9}
 /* Parta (jen správce): člen přihlášený anonymní identitou ze staré aplikace */
 .memanon{color:var(--coral-text);font-weight:600;white-space:normal}
+/* Parta: u čekající žádosti celý e-mail (zalomí se, nezkracuje) */
+.pendmail{display:block;color:var(--ink2);font-weight:600;overflow-wrap:anywhere}

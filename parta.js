@@ -226,7 +226,7 @@ export function render(root) {
     const line = (m, btns, edit) => `<div class="row${edit ? ' memedit' : ''}"${edit ? ` data-edit="${esc(m.id)}" role="button" tabindex="0"` : ' style="cursor:default"'}>
         <span${edit ? '' : ` data-profile="${esc(m.name)}"`}>${avatar(m.name)}</span>
         <div style="min-width:0;flex:1"><div class="t"><span${edit ? '' : ` data-profile="${esc(m.name)}"`}>${esc(nameLabel(m.name))}</span>${MEMBER_LABELS[m.name] ? ` <small class="mlabelof">(${esc(m.name)})</small>` : ''}${m.role === 'admin' ? ' <span class="pill go" style="height:20px;font-size:11px">správce</span>' : ''}</div>
-          <div class="s" style="overflow:hidden;text-overflow:ellipsis">${esc(m.email || '')}${m.createdAt ? ' · ' + esc(fmtStamp(m.createdAt)) : ''}</div>
+          <div class="s" style="${m.status === 'approved' ? 'overflow:hidden;text-overflow:ellipsis' : 'overflow-wrap:anywhere'}">${m.status === 'approved' ? esc(m.email || '') : `<span class="pendmail">${esc(m.email || '').replace('@', '@<wbr>')}</span>`}${m.createdAt ? ' · ' + esc(fmtStamp(m.createdAt)) : ''}</div>
           ${admin && !m.email && !m.provider ? `<div class="s memanon">⚠ Přihlášený identitou ze staré aplikace – nic se mu nenačte. Odeber ho a ať se přihlásí znovu přes Google nebo e-mail.</div>` : ''}
           ${admin && m.status === 'approved' ? `<div class="s memver">${visits[m.id] ? `<b class="${visits[m.id].ver === VERSION ? 'ok' : 'old'}">v${esc(visits[m.id].ver)}</b> · ${esc(visitText(visits[m.id]))}${visitBell(visits[m.id]) ? ` · <span class="vbell" title="notifikace zapnuté">${mono('bell', 15)}</span>` : ''}` : `<b class="old">verze ?</b> · zatím ${gx(m.name, 'neotevřel', 'neotevřela')} aktuální verzi`}</div>` : ''}</div>
         ${btns}
