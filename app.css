@@ -1655,3 +1655,7 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .memanon{color:var(--coral-text);font-weight:600;white-space:normal}
 /* Parta: u čekající žádosti celý e-mail (zalomí se, nezkracuje) */
 .pendmail{display:block;color:var(--ink2);font-weight:600;overflow-wrap:anywhere}
+/* Check-in: našeptávač míst z Mapy.com pod polem „Kde jsi“ */
+.cimapy{margin:-6px 0 14px}
+.cimapy .cisugs{margin-bottom:4px}
+.cimapysrc{font-size:11px;color:var(--muted);text-align:right;padding-right:4px}

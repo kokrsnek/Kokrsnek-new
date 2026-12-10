@@ -1033,6 +1033,7 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     <label class="cilbl" for="ci-place">Kde jsi</label>
     <div class="ciplw"><input id="ci-place" class="input" data-place placeholder="Napiš, kde jsi…" maxlength="80" value="${esc(guess)}">
       <button type="button" class="ciclr" data-clr aria-label="Vymazat místo" ${guess ? '' : 'hidden'}>${icon('close', 16)}</button></div>
+    <div class="cimapy" data-mapysug hidden></div>
     ${LIVE ? `<button type="button" class="civissel" data-vis ${guess ? '' : 'hidden'}><span class="ic" data-visi>${icon('people', 18)}</span><span class="t">Kdo uvidí</span><b data-visl>Celá parta</b>${icon('next', 16)}</button>` : ''}
     <div data-sugbox ${guess ? 'hidden' : ''}>
     ${favs.length ? `<div class="cilbl">Tvoje místa</div><div class="chips cifav">${favs.map((n) => `<button type="button" class="chip" data-fav="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
@@ -1106,7 +1107,36 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     $('[data-sugbox]').hidden = has;
     $('[data-clr]').hidden = !has;
   };
-  $('[data-clr]').onclick = () => { input.value = ''; picked = null; mark(null); showVis(); input.focus(); };
+  // Našeptávání z Mapy.com při psaní místa (nejbližší ke špendlíku / poloze telefonu nahoře).
+  const mapyBox = $('[data-mapysug]');
+  let mapyT = 0, mapyCtl = null, mapyItems = [];
+  const hideMapy = () => { mapyBox.hidden = true; mapyBox.innerHTML = ''; mapyItems = []; };
+  const askMapy = async (q) => {
+    if (mapyCtl) mapyCtl.abort();
+    mapyCtl = new AbortController();
+    const p = new URLSearchParams({ query: q, lang: 'cs', limit: '5', apikey: MAPY_API_KEY });
+    ['poi', 'regional.municipality', 'regional.municipality_part', 'regional.street'].forEach((t) => p.append('type', t));
+    const c = pos || coords;
+    if (c) { p.set('preferNear', `${c.lng.toFixed(5)},${c.lat.toFixed(5)}`); p.set('preferNearPrecision', '3000'); }
+    try {
+      const r = await fetch('https://api.mapy.com/v1/suggest?' + p, { signal: mapyCtl.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      if (input.value.trim() !== q) return;
+      mapyItems = (j.items || []).filter((x) => x.name).map((x) => ({ name: x.name, vicinity: x.location || '', lat: x.position?.lat, lng: x.position?.lon }));
+      if (!mapyItems.length) { hideMapy(); return; }
+      mapyBox.innerHTML = `<div class="cisugs">${mapyItems.map((x, i) => `<button type="button" class="cisug" data-mi="${i}"><b>${esc(x.name)}</b>${x.vicinity ? `<span>${esc(x.vicinity)}${c && x.lat != null ? ' · ' + fmtD(distM(c, x)) : ''}</span>` : ''}</button>`).join('')}</div><div class="cimapysrc">Návrhy z Mapy.com</div>`;
+      mapyBox.hidden = false;
+      mapyBox.querySelectorAll('[data-mi]').forEach((b) => { b.onclick = () => { const x = mapyItems[+b.dataset.mi]; input.value = x.name; picked = null; hideMapy(); showVis(); }; });
+    } catch (e) { if (e.name !== 'AbortError') { console.warn('Mapy.com našeptávač:', e); hideMapy(); } }
+  };
+  input.addEventListener('input', () => {
+    clearTimeout(mapyT);
+    const q = input.value.trim();
+    if (q.length < 2 || !MAPY_API_KEY) { hideMapy(); return; }
+    mapyT = setTimeout(() => askMapy(q), 300);
+  });
+  $('[data-clr]').onclick = () => { input.value = ''; picked = null; mark(null); hideMapy(); showVis(); input.focus(); };
   input.addEventListener('input', showVis);
   scr.addEventListener('click', (e) => { if (e.target.closest('[data-fav], .cisug')) setTimeout(showVis, 0); });
   if (vb) vb.onclick = async () => {
