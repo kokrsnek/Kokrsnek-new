@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.14',
+    date: '10. 12. 2026',
+    items: ['Kde jsi?: swipe po fotkách v check-inu listuje jen fotkami, záložka se nepřepne (ani na poslední fotce). Swipe jinde na kartě přepíná Feed / Mapa / Místa jako dřív.']
+  },
+  {
     version: '3.13',
     date: '10. 12. 2026',
     items: ['Check-in: „Místa v okolí“ nabízejí přednostně hospody, restaurace, památky a přírodu do 500 m; obchody a firmy jen když nic jiného poblíž není.']

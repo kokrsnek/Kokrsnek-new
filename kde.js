@@ -170,7 +170,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
       if (e.touches.length !== 1) return;
       const t = e.touches[0];
       if (t.clientX < 28 || t.clientX > innerWidth - 28) return;
-      if (e.target.closest('.cistrip, [data-chips], .trchips, .tabbar, input, textarea, .sheet')) return;
+      if (e.target.closest('.cistrip, .ciphotos, [data-chips], .trchips, .tabbar, input, textarea, .sheet')) return;
       x0 = t.clientX; y0 = t.clientY; on = true;
     }, { passive: true });
     scr.addEventListener('touchmove', (e) => {

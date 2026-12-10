@@ -1282,7 +1282,7 @@ a.osobr{color:var(--accent-text)}
 .impold summary{font-weight:700;cursor:pointer;list-style:none}.impold summary::-webkit-details-marker{display:none}.impold summary::before{content:'▸ ';opacity:.6}.impold[open] summary::before{content:'▾ '}
 
 /* Víc fotek u check-inu */
-.ciphotos{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:8px;border-radius:12px;position:relative;scrollbar-width:none}
+.ciphotos{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:8px;border-radius:12px;position:relative;scrollbar-width:none;overscroll-behavior-x:contain}
 .ciphotos::-webkit-scrollbar{display:none}
 .ci .ciphotos img{flex:0 0 84%;width:84%;max-width:84%;margin:0;height:240px;object-fit:cover;border-radius:12px;scroll-snap-align:start}
 .cidphw{position:relative;flex:1;min-width:0;display:flex}
