@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.10',
+    date: '10. 12. 2026',
+    items: ['Check-in: u „Jak ses sem dostal“ přibyl Autobus a Vlak.']
+  },
+  {
     version: '3.09',
     date: '9. 12. 2026',
     items: ['Pro správce: u čekající žádosti o přijetí je vidět celý e-mail.']

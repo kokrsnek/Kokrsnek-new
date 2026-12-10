@@ -989,9 +989,11 @@ const TR_PATH = {
   auto: '<path d="M3 16v-3.5l2-5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5l2 5V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3.5 12.5h17"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/>',
   moto: '<circle cx="5" cy="16.5" r="3.3"/><circle cx="19" cy="16.5" r="3.3"/><path d="M5 16.5h6l3-5h3.5L19 16.5M14 11.5l-2-3H9M16 8h2.5M8 12.5h4"/>',
   mhd: '<rect x="4.5" y="3.5" width="15" height="14" rx="3"/><path d="M4.5 11h15M8 3.5v7.5M16 3.5v7.5M7 17.5l-1 3M17 17.5l1 3"/><circle cx="8.5" cy="14.5" r="1"/><circle cx="15.5" cy="14.5" r="1"/>',
+  bus: '<rect x="2.5" y="5" width="19" height="11.5" rx="2.2"/><path d="M2.5 11h19M7.5 5v6M12.5 5v6M17.5 5v6"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  vlak: '<path d="M7.5 3h9a2.5 2.5 0 0 1 2.5 2.5V14a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 14V5.5A2.5 2.5 0 0 1 7.5 3z"/><path d="M5 9.5h14"/><circle cx="8.5" cy="13" r="1"/><circle cx="15.5" cy="13" r="1"/><path d="M8.5 16.5L6 21.5M15.5 16.5l2.5 5M7.2 19.5h9.6"/>',
   snek: '<path d="M3 18h14.5a3.5 3.5 0 0 0 3.5-3.5V10"/><circle cx="11" cy="12" r="5"/><path d="M11 12a2 2 0 1 1 2-2M19.5 10l-1-4M21.5 10l1.5-3.5"/>'
 };
-export const TRANSPORT = [['pesky', 'Pěšky', 'pěšky'], ['kolo', 'Kolo', 'na kole'], ['auto', 'Auto', 'autem'], ['moto', 'Motorka', 'na motorce'], ['mhd', 'MHD', 'MHD'], ['snek', 'Šnečím tempem', 'šnečím tempem']];
+export const TRANSPORT = [['pesky', 'Pěšky', 'pěšky'], ['kolo', 'Kolo', 'na kole'], ['auto', 'Auto', 'autem'], ['moto', 'Motorka', 'na motorce'], ['mhd', 'MHD', 'MHD'], ['bus', 'Autobus', 'autobusem'], ['vlak', 'Vlak', 'vlakem'], ['snek', 'Šnečím tempem', 'šnečím tempem']];
 const trIcon = (k, size = 18) => TR_PATH[k] ? `<svg class="tric" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TR_PATH[k]}</svg>` : '';
 const trText = (k) => (TRANSPORT.find((t) => t[0] === k) || [])[2] || '';
 const trChips = (cur) => `<div class="cilbl">Jak ses sem dostal</div><div class="trchips" data-tr>${TRANSPORT.map(([k, l]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-trk="${k}">${trIcon(k)}${l}</button>`).join('')}</div>`;
