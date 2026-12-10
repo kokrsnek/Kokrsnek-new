@@ -1014,9 +1014,16 @@ const shortPlace = (p) => String(p || '').split(',')[0].trim().slice(0, 80);
 function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
   let picked = null;
   const sugRow = (s, i) => `<button type="button" class="cisug" data-i="${i}"><b>${esc(s.name)}</b>${s.vicinity ? `<span>${esc(s.vicinity)}</span>` : ''}</button>`;
-  const first = sugs.slice(0, 3), more = sugs.slice(3);
   const fmtD = (m) => m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
   const going = here ? (cachedAttendance(here.ev.id)?.going || []).length : 0;
+  // Místa v okolí (Google Places) – po posunutí špendlíku se načtou znovu kolem nového bodu.
+  function nearbyHtml(list) {
+    const first = list.slice(0, 3), more = list.slice(3);
+    return list.length ? `<div class="cilbl">Místa v okolí</div>
+      <div class="cisugs">${first.map((s, i) => sugRow(s, i)).join('')}</div>
+      ${more.length ? `<div class="cisugs" data-more hidden>${more.map((s, i) => sugRow(s, i + 3)).join('')}</div>
+        <button type="button" class="cimore" data-morebtn>Další místa v okolí (${more.length})</button>` : ''}` : '';
+  }
   scr.innerHTML = `<div class="ciformin">
     ${here && LIVE ? `<div class="cihere" data-here>
       <div class="r"><span class="cihere-i">🎉</span><div><b>Jsi na akci ${esc(here.ev.title)}?</b><small>${esc(shortPlace(here.ev.place))} · ${fmtD(here.d)} od tebe${going ? ` · jde ${going}` : ''}</small></div></div>
@@ -1029,10 +1036,7 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     ${LIVE ? `<button type="button" class="civissel" data-vis ${guess ? '' : 'hidden'}><span class="ic" data-visi>${icon('people', 18)}</span><span class="t">Kdo uvidí</span><b data-visl>Celá parta</b>${icon('next', 16)}</button>` : ''}
     <div data-sugbox ${guess ? 'hidden' : ''}>
     ${favs.length ? `<div class="cilbl">Tvoje místa</div><div class="chips cifav">${favs.map((n) => `<button type="button" class="chip" data-fav="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
-    ${sugs.length ? `<div class="cilbl">Místa v okolí</div>
-      <div class="cisugs">${first.map((s, i) => sugRow(s, i)).join('')}</div>
-      ${more.length ? `<div class="cisugs" data-more hidden>${more.map((s, i) => sugRow(s, i + 3)).join('')}</div>
-        <button type="button" class="cimore" data-morebtn>Další místa v okolí (${more.length})</button>` : ''}` : ''}
+    <div data-nearby>${nearbyHtml(sugs)}</div>
     </div>
     ${!coords ? '<div class="note" style="text-align:left;margin-bottom:12px">Polohu se nepodařilo zjistit — místo napiš ručně.</div>' : ''}
     ${trChips('')}
@@ -1048,9 +1052,12 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
   const input = $('[data-place]');
   const mark = (el) => { scr.querySelectorAll('.chip[data-fav], .cisug').forEach((x) => x.classList.remove('on')); if (el) el.classList.add('on'); };
   scr.querySelectorAll('[data-fav]').forEach((b) => { b.onclick = () => { input.value = b.dataset.fav; picked = null; mark(b); }; });
-  scr.querySelectorAll('.cisug').forEach((b) => { b.onclick = () => { const s = sugs[+b.dataset.i]; input.value = s.name; picked = s; mark(b); }; });
-  const mb = $('[data-morebtn]');
-  if (mb) mb.onclick = () => { $('[data-more]').hidden = false; mb.remove(); };
+  const bindSugs = () => {
+    scr.querySelectorAll('.cisug').forEach((b) => { b.onclick = () => { const s = sugs[+b.dataset.i]; input.value = s.name; picked = s; mark(b); }; });
+    const mb = $('[data-morebtn]');
+    if (mb) mb.onclick = () => { $('[data-more]').hidden = false; mb.remove(); };
+  };
+  bindSugs();
   const getPhotos = bindPhotos($, []);
   const close = () => scr.remove();
   $('[data-x]').onclick = close;
@@ -1073,7 +1080,20 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
   $('[data-mapsel]').addEventListener('click', async (e) => {
     if (!e.target.closest('[data-mapopen]')) return;
     const r = await pickOnMap(pos || { lat: 49.43, lng: 16.62, z: 12 }, coords);
-    if (r) { pos = r; moved = !coords || Math.abs(r.lat - coords.lat) > 1e-5 || Math.abs(r.lng - coords.lng) > 1e-5; drawMapSel(); }
+    if (r) {
+      const prev = pos;
+      pos = r; moved = !coords || Math.abs(r.lat - coords.lat) > 1e-5 || Math.abs(r.lng - coords.lng) > 1e-5; drawMapSel();
+      // špendlík se posunul o víc než pár metrů → místa v okolí kolem nového bodu
+      if (!prev || distM(prev, r) > 30) {
+        const box = $('[data-nearby]');
+        box.innerHTML = '<div class="cilbl">Místa v okolí</div><div class="note" style="text-align:left">Hledám místa kolem špendlíku…</div>';
+        const nb = await nearby(r);
+        if (!scr.isConnected) return;
+        sugs = nb.list; picked = null;
+        box.innerHTML = sugs.length ? nearbyHtml(sugs) : '<div class="cilbl">Místa v okolí</div><div class="note" style="text-align:left">Kolem špendlíku Google nic nenašel – napiš místo ručně.</div>';
+        bindSugs();
+      }
+    }
   });
   // Kdo uvidí: vždy začíná „Celá parta“ (nepamatuje se), změna jen pro tenhle check-in.
   let vis = { k: 'all', names: [], label: 'Celá parta' };
