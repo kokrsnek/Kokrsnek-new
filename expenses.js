@@ -2,7 +2,7 @@
 // expensePdfs/{id akce} { eventTitle, eventStart, items[{name,qty,price}],
 // contributions[{name,amount}], updatedAt }. Zadává a upravuje správce,
 // účtenku a roční přehled vidí všichni.
-import { db, doc, getDoc, getDocs, setDoc, collection } from './firebase.js';
+import { db, doc, getDoc, getDocs, setDoc, collection, callFunction } from './firebase.js';
 import { esc, DAYS_FULL, mono } from './util.js';
 import { toast } from './ui.js';
 import { isAdmin } from './auth.js';
@@ -70,6 +70,8 @@ export function editExpenses(ev, data, onChange) {
   const contribs = (data?.contributions || []).map((c) => ({ ...c }));
   const bd = sheet(`<h3>🧾 Náklady akce</h3><p style="margin-top:-6px">${esc(ev.title || '')}</p>
     <div data-list class="rc-edit"></div>
+    <label class="rcscan" data-scanbox><input type="file" accept="image/*" hidden data-scan>
+      <span class="rcscan-i">📷</span><span><b data-scant>Nahrát fotku dokladu</b><small data-scans>Položky z účtenky se načtou samy</small></span></label>
     <div class="sub" style="margin:6px 0">Tip: do Položky napiš „přispěl/a JMÉNO“ a do Ceny částku — započítá se jako příspěvek.</div>
     <form data-add style="display:grid;grid-template-columns:2fr 1fr;gap:6px">
       <input class="input" name="n" placeholder="Položka" maxlength="80" autocomplete="off">
@@ -98,6 +100,36 @@ export function editExpenses(ev, data, onChange) {
     else items.push({ name, qty: f.q.value.trim(), price });
     f.reset(); draw(); f.n.focus();
   };
+  // Fotka dokladu → položky (serverová funkce readReceipt, čte Gemini).
+  const scanBox = bd.querySelector('[data-scanbox]'), scanIn = bd.querySelector('[data-scan]');
+  const setScan = (t, s2) => { bd.querySelector('[data-scant]').textContent = t; bd.querySelector('[data-scans]').textContent = s2; };
+  scanIn.onchange = async () => {
+    const file = scanIn.files && scanIn.files[0];
+    scanIn.value = '';
+    if (!file || scanBox.classList.contains('busy')) return;
+    scanBox.classList.add('busy');
+    setScan('Čtu doklad…', 'Chvilku to trvá, obvykle do 15 sekund');
+    try {
+      const image = await shrinkPhoto(file);
+      const r = await callFunction('readReceipt', { image, mime: 'image/jpeg' });
+      const got = (r && r.items) || [];
+      if (!got.length) { toast('Na fotce jsem žádné položky nenašel. Zkus ostřejší fotku celé účtenky.'); return; }
+      const from = items.length;
+      got.forEach((it) => items.push({ name: it.name, qty: it.qty || '', price: it.price }));
+      draw();
+      list.querySelectorAll('[data-di]').forEach((b) => { if (+b.dataset.di >= from) b.parentElement.classList.add('new'); });
+      const sum = got.reduce((a, it) => a + (Number(it.price) || 0), 0);
+      const diff = r.total != null ? Math.round(r.total - sum) : 0;
+      toast(`Přidáno ${got.length} ${got.length === 1 ? 'položka' : got.length < 5 ? 'položky' : 'položek'} za ${kc(sum)}` + (diff ? ` (na dokladu je ${kc(r.total)}, zkontroluj)` : ''));
+    } catch (x) {
+      console.error(x);
+      toast(/Vertex AI/.test(x?.message || '') ? 'Čtení dokladů ještě není zapnuté na serveru.' : 'Doklad se nepodařilo přečíst. Zkus to znovu.');
+    } finally {
+      scanBox.classList.remove('busy');
+      setScan('Nahrát další doklad', 'Položky se přidají k těm stávajícím');
+    }
+  };
+
   bd.querySelector('[data-save]').onclick = async () => {
     try {
       const out = { eventTitle: ev.title || '', eventStart: ev.start ? ev.start.toISOString() : '', items, contributions: contribs, updatedAt: new Date().toISOString(), via: 'v2' };
@@ -108,6 +140,23 @@ export function editExpenses(ev, data, onChange) {
       showReceipt(ev, out, onChange);
     } catch (x) { console.error(x); toast('Nepodařilo se uložit.'); }
   };
+}
+
+// Zmenší fotku dokladu (delší strana max 2000 px) a vrátí JPEG v base64 bez hlavičky.
+function shrinkPhoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Fotku nejde otevřít.')); };
+    im.src = url;
+  });
 }
 
 // Roční přehled nákladů a příspěvků.

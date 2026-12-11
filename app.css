@@ -1659,3 +1659,12 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .cimapy{margin:-6px 0 14px}
 .cimapy .cisugs{margin-bottom:4px}
 .cimapysrc{font-size:11px;color:var(--muted);text-align:right;padding-right:4px}
+/* Náklady akce: box na fotku dokladu */
+.rcscan{display:flex;align-items:center;gap:12px;margin:10px 0 4px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:14px;color:var(--ink);cursor:pointer}
+.rcscan .rcscan-i{font-size:26px;line-height:1}
+.rcscan b{display:block;color:var(--accent-text)}
+.rcscan small{display:block;font-size:12px;color:var(--muted)}
+.rcscan.busy{opacity:.75;pointer-events:none}
+.rcscan.busy .rcscan-i{animation:rcscanp 1s ease-in-out infinite}
+@keyframes rcscanp{50%{transform:scale(.8)}}
+.rc-edit>div.new{background:color-mix(in srgb,var(--accent-text) 10%,transparent)}

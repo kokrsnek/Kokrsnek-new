@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.15',
+    date: '11. 12. 2026',
+    items: ['Náklady akce: nový box „Nahrát fotku dokladu“ – z fotky účtenky se samy načtou položky, množství a ceny. Nové řádky jsou podbarvené, ať je před uložením zkontroluješ.']
+  },
+  {
     version: '3.14',
     date: '10. 12. 2026',
     items: ['Kde jsi?: swipe po fotkách v check-inu listuje jen fotkami, záložka se nepřepne (ani na poslední fotce). Swipe jinde na kartě přepíná Feed / Mapa / Místa jako dřív.']
