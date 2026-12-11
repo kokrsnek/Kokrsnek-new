@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.16',
+    date: '11. 12. 2026',
+    items: ['Náklady akce: pod účtenkou je pro členy „Přispěju taky“ s QR platbou. QR kódy na příspěvek mají ve zprávě pro příjemce název akce.']
+  },
+  {
     version: '3.15',
     date: '11. 12. 2026',
     items: ['Náklady akce: nový box „Nahrát fotku dokladu“ – z fotky účtenky se samy načtou položky, množství a ceny. Nové řádky jsou podbarvené, ať je před uložením zkontroluješ.']

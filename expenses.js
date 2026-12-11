@@ -7,6 +7,7 @@ import { esc, DAYS_FULL, mono } from './util.js';
 import { toast } from './ui.js';
 import { isAdmin } from './auth.js';
 import { gx, nameLabel } from './config.js';
+import { QRCode, QRErrorCorrectLevel } from './qrlib.js';
 
 const ACCOUNT = '1518140045/3030';
 const kc = (n) => (Math.round(Number(n) || 0)).toLocaleString('cs-CZ') + ' Kč';
@@ -24,12 +25,32 @@ export async function loadExpenses(ev) {
   try { const s = await getDoc(doc(db, 'expensePdfs', ev.id)); return s.exists() ? s.data() : null; } catch (e) { return null; }
 }
 
+// QR Platba (SPAYD) s názvem akce ve zprávě pro příjemce. Bez diakritiky a hvězdiček,
+// zpráva max. 60 znaků — tak to bankovní aplikace berou spolehlivě.
+const IBAN = 'CZ7930300000001518140045';
+const payMsg = (ev) => 'příspěvek Kokršnekům za ' + (ev.title || 'akci');
+function spayd(ev) {
+  const msg = payMsg(ev).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[*]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return `SPD*1.0*ACC:${IBAN}*CC:CZK*MSG:${msg}*RN:LUKAS JURACKA`;
+}
+function qrImg(text, size = 220) {
+  const q = new QRCode(-1, QRErrorCorrectLevel.M);
+  q.addData(text); q.make();
+  const n = q.getModuleCount(), quiet = 3, k = Math.ceil(size * 2 / (n + quiet * 2));
+  const c = document.createElement('canvas');
+  c.width = c.height = (n + quiet * 2) * k;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) g.fillRect((col + quiet) * k, (r + quiet) * k, k, k);
+  return `<img class="payqr" src="${c.toDataURL('image/png')}" alt="QR platba" style="width:${size}px;height:${size}px">`;
+}
+
 // Příspěvek na akci: QR kód + číslo účtu a zpráva ke zkopírování.
 export function showPayment(ev) {
-  const msg = 'příspěvek Kokršnekům za ' + (ev.title || 'akci');
+  const msg = payMsg(ev);
   const bd = sheet(`<h3 style="text-align:center">${mono('purse', 28)} Příspěvek na akci</h3>
     <p style="text-align:center;margin-top:-4px">${esc(ev.title || '')}</p>
-    <div style="display:flex;justify-content:center"><img src="qr-platba.png" alt="QR platba" style="width:220px;height:220px;border-radius:14px;background:#fff;padding:6px;-webkit-touch-callout:default"></div>
+    <div style="display:flex;justify-content:center">${qrImg(spayd(ev))}</div>
     <div class="sub" style="text-align:center;margin-top:6px">Podrž prst na QR kódu pro uložení</div>
     <div style="text-align:center;margin:12px 0;line-height:1.7"><b>${ACCOUNT}</b><br>${esc(msg)}</div>
     <div style="display:flex;flex-direction:column;gap:10px"><button class="btn primary big block" data-copy>Zkopírovat platební údaje</button><button class="btn block" data-x>Zavřít</button></div>`);
@@ -55,10 +76,21 @@ export function showReceipt(ev, data, onChange) {
       <div class="rc-sum"><span>Celkem příspěvky</span><b>${kc(tc)}</b></div>` : ''}
       <div class="rc-bal ${bal >= 0 ? 'plus' : 'minus'}"><span>${bal >= 0 ? 'V plusu' : 'V mínusu'}</span><b>${bal >= 0 ? '+' : '−'}${kc(Math.abs(bal))}</b></div>
     </div>
+    ${isAdmin() ? '' : `<div class="rcpay">
+      <div class="rcpay-h">${mono('purse', 22)} Přispěju taky</div>
+      ${qrImg(spayd(ev), 200)}
+      <div class="sub">Naskenuj v bankovní aplikaci, částku zadej sám. Podrž prst na kódu pro uložení.</div>
+      <div class="rcpay-u"><b>${ACCOUNT}</b><br>${esc(payMsg(ev))}</div>
+      <button class="btn block" data-copy>Zkopírovat platební údaje</button>
+    </div>`}
     <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
       ${isAdmin() ? '<button class="btn block" data-edit>Upravit náklady</button>' : ''}
       <button class="btn block" data-year>Přehled roku ${d ? d.getFullYear() : ''}</button>
       <button class="btn block" data-x>Zavřít</button></div>`);
+  const cp = bd.querySelector('[data-copy]');
+  if (cp) cp.onclick = async () => {
+    try { await navigator.clipboard.writeText(`Účet: ${ACCOUNT}\nZpráva: ${payMsg(ev)}`); cp.textContent = '✓ Zkopírováno'; } catch (x) { toast('Kopírování se nepovedlo.'); }
+  };
   const eb = bd.querySelector('[data-edit]');
   if (eb) eb.onclick = () => { bd.remove(); editExpenses(ev, data, onChange); };
   bd.querySelector('[data-year]').onclick = () => { bd.remove(); showYear(d ? d.getFullYear() : new Date().getFullYear()); };

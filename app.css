@@ -1668,3 +1668,9 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .rcscan.busy .rcscan-i{animation:rcscanp 1s ease-in-out infinite}
 @keyframes rcscanp{50%{transform:scale(.8)}}
 .rc-edit>div.new{background:color-mix(in srgb,var(--accent-text) 10%,transparent)}
+/* Účtenka nákladů: „Přispěju taky“ s QR platbou (jen pro členy, ne pro správce) */
+.payqr{display:block;border-radius:14px;background:#fff;padding:6px;-webkit-touch-callout:default;image-rendering:pixelated}
+.rcpay{margin-top:22px;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.rcpay-h{font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px;color:var(--accent-text)}
+.rcpay .sub{font-size:12px}
+.rcpay-u{font-size:14px;line-height:1.6}
