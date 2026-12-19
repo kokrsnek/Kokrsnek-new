@@ -106,7 +106,7 @@ async function collect(name) {
     const o = (g.players || []).find((p) => !same(p, name)) || '';
     const gn = (GAME_NAMES[g.type] || 'hra').toLowerCase();
     let res = '';
-    if (g.finished) res = g.end === 'cancel' ? ' · ukončeno' : !g.winner ? ' · remíza' : same(g.winner, name) ? (g.end === 'resign' ? ' · výhra (soupeř to vzdal) 🏆' : g.end === 'timeout' ? ' · výhra (soupeř nedořešil) 🏆' : ' · výhra 🏆') : g.end === 'resign' ? ' · vzdáno' : ' · prohra';
+    if (g.finished) res = g.end === 'cancel' ? ' · ukončeno' : !g.winner ? ' · remíza' : same(g.winner, name) ? (g.end === 'resign' ? ' · výhra (soupeř to vzdal) 🏆' : g.end === 'timeout' ? ' · výhra (soupeř nehrál) 🏆' : ' · výhra 🏆') : g.end === 'resign' ? ' · vzdáno' : g.end === 'timeout' ? ' · prohra (3 dny bez tahu)' : ' · prohra';
     add(g.createdAt, ['hry'], g.type === 'sd' ? '🔢' : '🎮', `${g.type === 'sd' ? 'Závod v sudoku' : 'Hra ' + gn} s <b>${esc(o)}</b>${res}`, { go: [(g.type === 'sd' ? '#/sudoku/' : '#/hra/') + encodeURIComponent(g.id), ''] });
   });
   const byDay = new Map();

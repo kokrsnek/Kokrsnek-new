@@ -1,7 +1,7 @@
 // Vzdát / Ukončit u her (piškvorky, lodě, pexeso, sudoku závod).
 // Vzdát: kdykoli během hry, soupeř vyhrává (end: 'resign').
-// Ukončit: jen když nejsi na tahu a soupeř 3 dny nehrál → hra bez výsledku (end: 'cancel');
-// u sudoku: máš dořešeno a soupeř 3 dny ne → vyhráváš ty (end: 'timeout').
+// Ukončit: jen když nejsi na tahu a soupeř 3 dny nehrál → vyhrává ten, kdo táhl naposledy (end: 'timeout');
+// u sudoku: máš dořešeno a soupeř 3 dny ne → vyhráváš ty. (end: 'cancel' = starší ukončení bez výsledku.)
 import { esc } from './util.js';
 import { choose } from './ui.js';
 import { gx, nameLabel } from './config.js';
@@ -43,7 +43,7 @@ export function quitBar(g, me, { ai = false } = {}) {
     const idle = idleMs(g, me), ok = idle >= STALE_MS;
     const left = Math.max(0, STALE_MS - idle);
     end = `<button class="btn" data-gend ${ok ? '' : 'disabled'}>⏹ Ukončit</button>`;
-    const note = ok ? `${esc(nameLabel(other(g, me)))} nehraje ${daysText(idle)}.`
+    const note = ok ? `${esc(nameLabel(other(g, me)))} nehraje ${daysText(idle)}. Ukončením vyhráváš ty.`
       : `Ukončit půjde za ${daysText(left).replace('méně než den', 'necelý den')}, když ${esc(nameLabel(other(g, me)))} do té doby nezahraje.`;
     return `<div class="gquit"><div class="gquit-b"><button class="btn" data-gresign>🏳️ Vzdát</button>${end}</div><div class="gquit-n">${note}</div></div>`;
   }
@@ -56,7 +56,11 @@ export function endText(g, me) {
   const by = g.endBy || '', mine = norm(by) === norm(me);
   if (g.end === 'cancel') return mine ? `${gx(me, 'Ukončil', 'Ukončila')} jsi hru bez výsledku` : `${esc(nameLabel(by))} ${gx(by, 'ukončil', 'ukončila')} hru bez výsledku`;
   if (g.end === 'resign') return mine ? `${gx(me, 'Vzdal', 'Vzdala')} ses 🏳️` : `${esc(nameLabel(by))} se ${gx(by, 'vzdal', 'vzdala')} — ${gx(me, 'vyhrál', 'vyhrála')} jsi 🏆`;
-  if (g.end === 'timeout') return mine ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi — soupeř nedořešil do 3 dnů 🏆` : `${gx(me, 'Nedořešil', 'Nedořešila')} jsi do 3 dnů — ${gx(by, 'vyhrál', 'vyhrála')} ${esc(nameLabel(by))}`;
+  if (g.end === 'timeout') {
+    const o = other(g, by), sd = g.type === 'sd';
+    return mine ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi — ${esc(nameLabel(o))} ${sd ? gx(o, 'nedořešil', 'nedořešila') : gx(o, 'nehrál', 'nehrála')} 3 dny 🏆`
+      : `${sd ? gx(me, 'Nedořešil', 'Nedořešila') : gx(me, 'Nehrál', 'Nehrála')} jsi 3 dny — ${gx(by, 'vyhrál', 'vyhrála')} ${esc(nameLabel(by))}`;
+  }
   return null;
 }
 // Ukončené hry se do statistik nepočítají.
@@ -75,9 +79,9 @@ export async function askEnd(g, me) {
   const sd = g.type === 'sd';
   const v = await choose({
     title: sd ? 'Ukončit závod?' : 'Ukončit hru?',
-    text: sd ? `${o} nedořešil(a) ${daysText(idleMs(g, me))}. Vyhraješ ty, protože máš jediný čas.` : `${o} nehraje ${daysText(idleMs(g, me))}. Hra skončí bez výsledku a nezapočítá se do statistik.`,
+    text: sd ? `${o} nedořešil(a) ${daysText(idleMs(g, me))}. Vyhraješ ty, protože máš jediný čas.` : `${o} nehraje ${daysText(idleMs(g, me))}. Táhl(a) jsi naposledy, takže vyhráváš ty a započítá se ti výhra.`,
     buttons: [{ label: '⏹ Ukončit', value: true, kind: 'no' }, { label: 'Ještě počkat', value: false }]
   });
   if (v !== true) return null;
-  return sd ? { finished: true, winner: me, end: 'timeout', endBy: me } : { finished: true, winner: null, end: 'cancel', endBy: me };
+  return { finished: true, winner: me, end: 'timeout', endBy: me, winLine: null };
 }
