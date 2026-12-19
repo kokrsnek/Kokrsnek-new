@@ -945,3 +945,7 @@ html[data-theme="regata"],[data-theme="regata"] body{background:#F4F7FB}
 [data-theme="regata"] .bdslim b{color:#fff}
 [data-theme="regata"] .bdcard .btn.primary{background:var(--rg-red);border-color:var(--rg-red);color:#fff}
 [data-theme="regata"] .bdcard .bdw{color:#FFD23F}
+/* přichycená hlavička – úpravy pro vzhledy s vlastní hlavičkou */
+[data-theme="hlidka"] .screen:has(.tabbar) > .top{margin-top:0;background:#1D2B4F;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-theme="neon"] .screen:has(.tabbar) > .top{top:calc(var(--safe-top) + 58px);margin-top:0;padding-top:6px}
+[data-theme="znaceni"] .screen:has(.tabbar) > .top{top:calc(var(--safe-top) + 6px);margin-top:6px;padding-top:9px;background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -12px 0 0 var(--bg)}
