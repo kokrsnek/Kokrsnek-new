@@ -1677,3 +1677,8 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 /* Hlavičky hlavních obrazovek (Akce, Kde jsi?, Chat, Fotky) zůstávají při posouvání nahoře.
    Pozadí sahá i pod stavový řádek; průsvitné s rozmazáním, aby sedělo i na texturovaných vzhledech. */
 .screen:has(.tabbar) > .top{position:sticky;top:0;z-index:19;margin-top:calc(-1 * var(--safe-top));padding-top:calc(6px + var(--safe-top));background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+/* Hry: Vzdát / Ukončit pod hrací plochou */
+.gquit{margin:22px 0 8px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.gquit-b{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.gquit-b .btn{min-width:130px;font-size:14px;padding:9px 16px}
+.gquit-n{font-size:12.5px;color:var(--muted);text-align:center;max-width:320px;line-height:1.45}

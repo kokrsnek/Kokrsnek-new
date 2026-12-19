@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.18',
+    date: '19. 12. 2026',
+    items: ['Hry: pod každou hrou je „🏳️ Vzdát“ (soupeř vyhrává).', 'Hry: když nejsi na tahu a soupeř 3 dny nehraje, jde hru „⏹ Ukončit“ bez výsledku. V seznamu her je u takové hry „⏳ dny bez tahu“.', 'Sudoku závod: když máš dořešeno a soupeř 3 dny ne, ukončením vyhráváš ty.']
+  },
+  {
     version: '3.17',
     date: '19. 12. 2026',
     items: ['Hlavičky Akcí, Kde jsi?, Chatu a Fotek zůstávají při posouvání nahoře.']

@@ -8,6 +8,7 @@ import { avatar, toast, spinner, confirmDanger } from './ui.js';
 import { myName } from './auth.js';
 import { PARTY_NAMES, nameLabel, gx } from './config.js';
 import { CUSTOM } from './emoji-data.js';
+import { quitBar, endText, counts, staleBadge, askResign, askEnd } from './gameend.js';
 import { LEVELS, newRaceState, newSolo, sdLoad, sdSave, fmtMs, filledCount, todayKey } from './sudoku.js';
 
 export const GAME_NAMES = { pk: 'Piškvorky', ld: 'Lodě', px: 'Pexeso', sd: 'Sudoku' };
@@ -156,12 +157,12 @@ export function renderHub(root, { with: withName = '', tab = null, dmThreadId, t
     root.querySelector('[data-sub]').textContent = onTurn ? `jsi na tahu v ${onTurn} ${onTurn === 1 ? 'hře' : 'hrách'}` : 'piškvorky, lodě, pexeso, sudoku';
     if (tab === 'sd') return drawSd(mine);
     const list = mine.filter((g) => g.type === tab && !g.finished).sort((a, b) => (b.updatedAt || '') > (a.updatedAt || '') ? 1 : -1);
-    const done = mine.filter((g) => g.type === tab && g.finished);
+    const done = mine.filter((g) => g.type === tab && g.finished && counts(g));
     const w = done.filter((g) => g.winner && norm(g.winner) === norm(me)).length, d = done.filter((g) => !g.winner).length, l = done.length - w - d;
     const aiG = ai[tab];
     const status = (g) => {
-      if (g.type === 'ld' && g.phase === 'place') return (g.fleets || {})[me] ? 'čeká na soupeře' : 'rozmísti lodě';
-      return norm(g.turn) === norm(me) ? 'jsi na tahu' : 'čeká';
+      if (g.type === 'ld' && g.phase === 'place') return (g.fleets || {})[me] ? 'čeká na soupeře' + staleBadge(g, me) : 'rozmísti lodě';
+      return norm(g.turn) === norm(me) ? 'jsi na tahu' : 'čeká' + staleBadge(g, me);
     };
     body.innerHTML = `
       <div class="gtabs">${['pk', 'ld', 'px', 'sd'].map((k) => `<button class="${tab === k ? 'on' : ''}" data-gt="${k}"><i>${gameIcon(k, 28)}</i>${GAME_NAMES[k]}</button>`).join('')}</div>
@@ -180,7 +181,7 @@ export function renderHub(root, { with: withName = '', tab = null, dmThreadId, t
   // Sudoku: závody, hra o samotě, sudoku dne.
   const drawSd = (mine) => {
     const races = mine.filter((g) => g.type === 'sd' && !g.finished).sort((a, b) => (b.updatedAt || '') > (a.updatedAt || '') ? 1 : -1);
-    const done = mine.filter((g) => g.type === 'sd' && g.finished);
+    const done = mine.filter((g) => g.type === 'sd' && g.finished && counts(g));
     const wins = done.filter((g) => g.winner && norm(g.winner) === norm(me)).length;
     const loc = sdLoad(), solo = loc.solo, st = loc.stats || { solved: 0, best: {} };
     const daily = loc.daily && loc.daily.date === todayKey() ? loc.daily : null;
@@ -188,7 +189,7 @@ export function renderHub(root, { with: withName = '', tab = null, dmThreadId, t
     const raceRow = (g) => {
       const o = other(g, me), ms = (g.st || {})[me] || {}, os = (g.st || {})[o] || {};
       const my = !ms.done;
-      const line = ms.done ? `hotovo za ${fmtMs(ms.total)} · čeká se na soupeře` : `${lvName(g.level)} · ty ${filledCount(ms.cells || g.puzzle)}/81 · ${esc(o)} ${os.done ? 'hotovo' : filledCount(os.cells || g.puzzle) + '/81'}`;
+      const line = ms.done ? `hotovo za ${fmtMs(ms.total)} · čeká se na soupeře${staleBadge(g, me)}` : `${lvName(g.level)} · ty ${filledCount(ms.cells || g.puzzle)}/81 · ${esc(o)} ${os.done ? 'hotovo' : filledCount(os.cells || g.puzzle) + '/81'}`;
       return `<a class="row" href="#/sudoku/${encodeURIComponent(g.id)}">${avatar(o, 36)}<div style="flex:1;min-width:0"><div class="t">Závod s ${esc(o)}</div><div class="s">${line}</div></div><span class="pill ${my ? 'hot' : ''}">${my ? 'hraj!' : 'čeká'}</span></a>`;
     };
     const soloRow = solo && !solo.done ? `<a class="row" href="#/sudoku/sam"><span class="av" style="width:36px;height:36px;background:var(--surface);">${gameIcon('solo', 22)}</span><div style="flex:1;min-width:0"><div class="t">Sám</div><div class="s">${lvName(solo.level)} · ${fmtMs(solo.ms)} · ${filledCount(solo.cells)}/81</div></div><span class="pill hot">pokračuj</span></a>` : '';
@@ -278,7 +279,7 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
   }
   function endBox() {
     if (!g.finished) return '';
-    const t = !g.winner ? 'Remíza 🤝' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi! 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(nameLabel(g.winner))}`;
+    const t = endText(g, me) || (!g.winner ? 'Remíza 🤝' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi! 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(nameLabel(g.winner))}`);
     return `<div class="gend"><b>${t}</b><button class="btn primary block" data-again>${isAi ? 'Hrát znovu' : 'Odveta'}</button></div>`;
   }
   function players(extra = '') {
@@ -289,6 +290,7 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
     if (!g) { body.innerHTML = '<div class="empty">Hra nenalezena.</div>'; return; }
     header();
     if (g.type === 'pk') drawPk(); else if (g.type === 'ld') drawLd(); else drawPx();
+    if (!g.finished) body.insertAdjacentHTML('beforeend', quitBar(g, me, { ai: isAi }));
   }
 
   // ----- piškvorky -----
@@ -500,6 +502,8 @@ export function renderGame(root, { id, aiType = null, dmThreadId }) {
     if (c && g.type === 'pk') { const i = +c.dataset.c; if (myTurn() && !busy && g.board[i] === '.') pkGo(i); return; }
     const s = e.target.closest('[data-s]'); if (s && g.type === 'ld') return ldShoot(+s.dataset.s);
     const p = e.target.closest('[data-p]'); if (p && g.type === 'px') { if (isAi) pxMemory.set(+p.dataset.p, g.deck[+p.dataset.p]); return pxFlip(+p.dataset.p); }
+    if (e.target.closest('[data-gresign]')) { if (g.finished) return; const p = await askResign(g, me, isAi); if (p) { pkPick = -1; pkStop(); await save(p); } return; }
+    if (e.target.closest('[data-gend]')) { if (g.finished || isAi) return; const p = await askEnd(g, me); if (p) { pkPick = -1; pkStop(); await save(p); } return; }
     if (e.target.closest('[data-shuffle]')) { sel = randomFleet(); draw(); return; }
     if (e.target.closest('[data-ready]')) {
       const fleets = { ...(g.fleets || {}), [me]: sel };
@@ -553,7 +557,7 @@ export function gameCardHtml(game, g, me) {
   let line = 'Hra se načítá…', title = `${GAME_ICONS[type] || '🎮'} ${name}`, btn = 'Otevřít hru';
   if (g) {
     const o = other(g, me);
-    if (g.finished) { title += ' – konec'; line = !g.winner ? 'Remíza' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(nameLabel(g.winner))}`; }
+    if (g.finished) { title += ' – konec'; line = endText(g, me) || (!g.winner ? 'Remíza' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(nameLabel(g.winner))}`); }
     else if (type === 'ld' && g.phase === 'place') { title += ' – výzva'; line = (g.fleets || {})[me] ? `Čeká se, až ${esc(o)} rozmístí lodě` : 'Rozmísti flotilu a hra začne'; if (!(g.fleets || {})[me]) btn = 'Přijmout výzvu'; }
     else {
       if (g.moves) title += type === 'px' ? ` · ${(g.scores || {})[g.players[0]] || 0} : ${(g.scores || {})[g.players[1]] || 0}` : ` · tah ${g.moves}`;
@@ -565,7 +569,7 @@ export function gameCardHtml(game, g, me) {
     title = `🔢 Sudoku${g && g.level && LEVELS[g.level] ? ' · ' + LEVELS[g.level].name.toLowerCase() : ''}`; btn = 'Hrát';
     if (g) {
       const o = other(g, me), ms = (g.st || {})[me] || {};
-      if (g.finished) { title += ' – konec'; line = !g.winner ? 'Remíza' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(nameLabel(g.winner))}`; btn = 'Výsledky'; }
+      if (g.finished) { title += ' – konec'; line = endText(g, me) || (!g.winner ? 'Remíza' : norm(g.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi 🏆` : `${gx(g.winner, 'Vyhrál', 'Vyhrála')} ${esc(nameLabel(g.winner))}`); btn = 'Výsledky'; }
       else if (ms.done) { line = `Tvůj čas ${fmtMs(ms.total)} · čeká se na ${esc(o)}`; btn = 'Otevřít'; }
       else { title += ' – závod'; line = 'Stejné zadání, vyhraje rychlejší'; }
     }

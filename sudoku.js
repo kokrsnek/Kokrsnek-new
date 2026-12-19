@@ -11,6 +11,7 @@ import { esc, icon } from './util.js';
 import { avatar, toast, spinner } from './ui.js';
 import { myName } from './auth.js';
 import { gx, nameLabel } from './config.js';
+import { quitBar, endText, askResign, askEnd } from './gameend.js';
 
 export const LEVELS = { l: { name: 'Lehké', clues: 40 }, m: { name: 'Střední', clues: 32 }, h: { name: 'Těžké', clues: 26 } };
 const PENALTY = 30000;
@@ -209,8 +210,10 @@ export function renderSudoku(root, { mode, id = null }) {
     return `<div class="sdb">${h}</div>`;
   }
 
+  // Závod skončil vzdáním / ukončením dřív, než jsem dořešil.
+  const over = () => mode === 'race' && game && game.finished && S && !S.done;
   function padHtml() {
-    if (S.done) return '';
+    if (S.done || over()) return '';
     const cnt = new Array(10).fill(0); for (const c of S.cells) cnt[+c]++;
     const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => { const left = 9 - cnt[d]; return `<button data-d="${d}" class="${left <= 0 ? 'dn' : ''}">${d}<small>${left <= 0 ? '✓' : left}</small></button>`; }).join('');
     return `<div class="sdpad">${keys}</div>
@@ -220,6 +223,7 @@ export function renderSudoku(root, { mode, id = null }) {
   }
 
   function endHtml() {
+    if (over()) return `<div class="gend"><b>${endText(game, me) || 'Závod skončil'}</b><button class="btn primary block" data-again>Odveta</button></div>`;
     if (!S.done) return '';
     const pen = S.wrong ? ` · ${chybyText(S.wrong)} (+${fmtMs(S.wrong * PENALTY)})` : ' · bez chyby 🎯';
     let res = `<div class="sdres"><span>Tvůj čas</span><b>${fmtMs(S.total)}</b><small>${fmtMs(S.ms)}${pen}</small></div>`;
@@ -227,8 +231,8 @@ export function renderSudoku(root, { mode, id = null }) {
       const o = opp(), os = (game.st || {})[o] || {};
       let head;
       if (!game.finished) head = `Hotovo! Čeká se, až ${esc(o)} dořeší.`;
-      else head = !game.winner ? 'Remíza 🤝' : norm(game.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi! 🏆` : `${gx(game.winner, 'Vyhrál', 'Vyhrála')} ${esc(nameLabel(game.winner))}`;
-      if (game.finished) res += `<div class="sdres"><span>${esc(o)}</span><b>${fmtMs(os.total)}</b><small>${fmtMs(os.ms)}${os.wrong ? ` · ${chybyText(os.wrong)}` : ' · bez chyby'}</small></div>`;
+      else head = endText(game, me) || (!game.winner ? 'Remíza 🤝' : norm(game.winner) === norm(me) ? `${gx(me, 'Vyhrál', 'Vyhrála')} jsi! 🏆` : `${gx(game.winner, 'Vyhrál', 'Vyhrála')} ${esc(nameLabel(game.winner))}`);
+      if (game.finished && os.done) res += `<div class="sdres"><span>${esc(o)}</span><b>${fmtMs(os.total)}</b><small>${fmtMs(os.ms)}${os.wrong ? ` · ${chybyText(os.wrong)}` : ' · bez chyby'}</small></div>`;
       return `<div class="gend"><b>${head}</b><div class="sdress">${res}</div>${game.finished ? '<button class="btn primary block" data-again>Odveta</button>' : ''}</div>`;
     }
     if (mode === 'daily') return `<div class="gend"><b>Sudoku dne vyřešeno ✅</b><div class="sdress">${res}</div>${boardTimes()}</div>`;
@@ -245,13 +249,14 @@ export function renderSudoku(root, { mode, id = null }) {
     if (!P || !S) { body.innerHTML = '<div class="empty">Hra nenalezena.</div>'; return; }
     header();
     const dailyInfo = mode === 'daily' && !S.done ? `<div class="gcap">${dayTimes.length ? `Dnes už vyřešili: ${dayTimes.map((t) => esc(nameLabel(t.name))).join(', ')}` : 'Dnes zatím nikdo z party.'}</div>` : '';
-    body.innerHTML = raceBars() + boardHtml() + padHtml() + dailyInfo + endHtml();
+    if (over()) stopClock();
+    body.innerHTML = raceBars() + boardHtml() + padHtml() + dailyInfo + endHtml() + (mode === 'race' && game && !game.finished ? quitBar(game, me) : '');
     tick();
   }
 
   // ----- tahy -----
   const pushUndo = () => { undo.push({ cells: S.cells, notes: notes.slice() }); if (undo.length > 200) undo.shift(); };
-  const editable = (i) => i >= 0 && P.puzzle[i] === '0' && !S.done;
+  const editable = (i) => i >= 0 && P.puzzle[i] === '0' && !S.done && !over();
   function setCell(i, v) {
     S.cells = S.cells.slice(0, i) + v + S.cells.slice(i + 1);
     if (v !== '0') { notes[i] = 0; for (const p of PEERS[i]) notes[p] &= ~(1 << +v); }
@@ -292,6 +297,15 @@ export function renderSudoku(root, { mode, id = null }) {
 
   body.addEventListener('click', async (e) => {
     if (!S) return;
+    const rz = e.target.closest('[data-gresign]'), en = e.target.closest('[data-gend]');
+    if ((rz || en) && mode === 'race' && game && !game.finished) {
+      const p = rz ? await askResign(game, me) : await askEnd(game, me);
+      if (p) {
+        if (rz && !S.done) { stopClock(); persist(true); }
+        updateDoc(doc(db, 'v2_games', id), { ...p, updatedAt: new Date().toISOString() }).catch((x) => { console.error(x); toast('Nepodařilo se uložit.'); });
+      }
+      return;
+    }
     const c = e.target.closest('[data-i]');
     if (c) { if (S.done) return; sel = +c.dataset.i; draw(); return; }
     const d = e.target.closest('[data-d]'); if (d) return input(+d.dataset.d);
