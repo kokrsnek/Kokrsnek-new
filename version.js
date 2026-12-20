@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.19',
+    date: '20. 12. 2026',
+    items: ['Hry: tlačítka Vzdát a Ukončit mají nové ikony (vlajka a stopky).']
+  },
+  {
     version: '3.18',
     date: '19. 12. 2026',
     items: ['Hry: pod každou hrou je „🏳️ Vzdát“ (soupeř vyhrává).', 'Hry: když soupeř 3 dny nehraje, jde hru „⏹ Ukončit“ a vyhrává ten, kdo táhl naposledy. V seznamu her je u takové hry „⏳ dny bez tahu“.', 'Sudoku závod: když máš dořešeno a soupeř 3 dny ne, ukončením vyhráváš ty.', 'Den před vypršením lhůty přijde upozornění, že je rozehraná hra a při nečinnosti můžeš prohrát.']

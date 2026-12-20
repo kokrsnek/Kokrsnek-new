@@ -1680,5 +1680,5 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 /* Hry: Vzdát / Ukončit pod hrací plochou */
 .gquit{margin:22px 0 8px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .gquit-b{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.gquit-b .btn{min-width:130px;font-size:14px;padding:9px 16px}
+.gquit-b .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:130px;font-size:14px;padding:9px 16px}
 .gquit-n{font-size:12.5px;color:var(--muted);text-align:center;max-width:320px;line-height:1.45}
