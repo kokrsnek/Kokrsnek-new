@@ -24,7 +24,7 @@ import { renderHub, renderGame } from './games.js';
 import { renderSudoku } from './sudoku.js';
 import * as profil from './profil.js';
 import * as fotky from './fotky.js';
-import { askPushOnInstall } from './pushui.js';
+import { askPushOnInstall, watchPushAsk } from './pushui.js';
 import { installPlus } from './plus.js';
 import { startPresence } from './presence.js';
 import { startWeatherEffect } from './weather.js';
@@ -157,6 +157,7 @@ function route(force = false) {
     fotky.watchNewAlbums();
     startBadges();
     askPushOnInstall();
+    watchPushAsk();   // správce požádal o zapnutí oznámení
     // Aktuálnost vlastního check-inu: kdo je dál než 1 km od místa, už tam není.
     kde.checkMyCheckin();
     // Nabídka vlastního check-inu na známém místě, pak čerstvé check-iny ostatních (≤ 2 h).

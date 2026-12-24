@@ -10,6 +10,7 @@ import { weatherDiag, recheckWeather, demoWeather } from './weather.js';
 import { CHANGELOG, VERSION } from './version.js';
 import { showIntro } from './intro.js';
 import { shareSheet, qrIcon } from './qrshare.js';
+import { requestPushFor } from './pushui.js';
 import { personOf, savePersonFor, renamePerson, others, saveOther, deleteOther } from './lide.js';
 import { maybeOfferCheckin } from './kde.js';
 import { watchVisits, visitLog, visitText, visitBell, lastSeenText } from './presence.js';
@@ -336,6 +337,7 @@ function memberSheet(m, approved, visit) {
     <div class="memhead">${avatar(m.name, 56)}<div style="min-width:0"><h3 data-nm>${esc(nameLabel(m.name))}</h3>
       <div class="sub" style="overflow-wrap:anywhere">${esc(m.email || '')}${m.createdAt ? ' · v partě od ' + esc(fmtStamp(m.createdAt)) : ''}</div></div></div>
     ${visit ? `<div class="memvis"><b class="${visit.ver === VERSION ? 'ok' : 'old'}">v${esc(visit.ver)}</b> · ${esc(visitText(visit))}${visitBell(visit) ? ` · <span class="vbell" title="notifikace zapnuté">${mono('bell', 15)}</span>` : ''} · ${esc(lastSeenText(visit.at).replace('naposledy aktivní', gx(m.name, 'naposledy otevřel', 'naposledy otevřela')))}</div>` : ''}
+    ${m.status === 'approved' && !self && !visitBell(visit) ? `<div class="mempush"><button class="btn block" data-pushask>${mono('bell', 16)} Požádat o zapnutí oznámení</button>${m.pushAsk && m.pushAsk.at ? `<div class="sub">Naposledy požádáno ${esc(fmtStamp(m.pushAsk.at))}</div>` : ''}</div>` : ''}
     <details class="memhist" data-hist><summary>Historie přístupů</summary><div data-histlist><div class="sub">Načítám…</div></div></details>
     <div class="memlbl">Uložené jméno <small>(pod ním se vede docházka, chaty a odznaky)</small></div>
     ${m.status === 'approved' ? `<div class="memname"><span class="chip on">${avatar(name, 24)}<span data-curname>${esc(nameLabel(name))}</span></span><button class="link" data-showg>Změnit jméno</button></div>` : ''}
@@ -392,6 +394,7 @@ function memberSheet(m, approved, visit) {
       } catch (err) { toast('Nepovedlo se uložit.'); }
       return;
     }
+    if (e.target.closest('[data-pushask]')) { if (await requestPushFor(m.name, m.id)) close(); return; }
     if (e.target.closest('[data-prof]')) { close(); location.hash = '#/profil/' + encodeURIComponent(m.name); return; }
     if (e.target.closest('[data-rm]')) {
       close();

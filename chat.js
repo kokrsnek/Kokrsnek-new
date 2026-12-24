@@ -18,6 +18,7 @@ import { watchPolls, pollRows, newPollSheet } from './polls.js';
 import { gameCardHtml } from './games.js';
 import { where } from './firebase.js';
 import { pullSearch, nq } from './pullsearch.js';
+import { askPushFor } from './pushui.js';
 
 export const PARTY_THREAD = 'parta-vsichni';
 const TEST_THREAD = 'test';
@@ -370,6 +371,8 @@ export function renderList(root) {
   box.addEventListener('touchcancel', end);
 
   box.addEventListener('click', async (e) => {
+    const ap = e.target.closest('[data-askpush]');
+    if (ap && isAdmin()) { e.preventDefault(); e.stopPropagation(); askPushFor(ap.dataset.askpush); return; }
     if (e.target.closest('[data-newpoll]')) { e.preventDefault(); newPollSheet(); return; }
     const front = e.target.closest('.swfront');
     if (front && (moved || front.parentElement.classList.contains('open'))) {
@@ -397,7 +400,7 @@ export function renderList(root) {
   const unsubV = isAdmin() ? watchVisits((v) => { ntf = {}; Object.values(v).forEach((x) => { if (x && x.name) ntf[x.name] = visitBell(x) ? 'on' : 'off'; }); if (alive) draw(); }) : null;
   const ntfIcon = (n) => !ntf[n] ? '' : ntf[n] === 'on'
     ? `<i class="ntfst on" title="Upozornění zapnutá" role="img" aria-label="upozornění zapnutá">${mono('bell', 13)}</i>`
-    : `<i class="ntfst off" title="Upozornění vypnutá" role="img" aria-label="upozornění vypnutá">${mono('bellx', 13)}</i>`;
+    : `<i class="ntfst off" title="Upozornění vypnutá – klepni a požádej o zapnutí" role="button" aria-label="upozornění vypnutá, požádat o zapnutí" data-askpush="${esc(n)}">${mono('bellx', 13)}</i>`;
   const presTick = setInterval(() => { if (alive) draw(); }, 30000);
 
   // Poslední zpráva v každém vlákně (Celá parta a test živě, soukromá jednorázově).

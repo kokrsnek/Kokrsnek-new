@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.22',
+    date: '24. 12. 2026',
+    items: ['Správce může člena bez oznámení požádat o jejich zapnutí (přeškrtnutý zvoneček v Chatu nebo karta člena v Partě). Člen při příštím otevření uvidí okno s tlačítkem Zapnout.']
+  },
+  {
     version: '3.21',
     date: '24. 12. 2026',
     items: ['Narozeniny: oslavenec dostane v 8:00 upozornění „Dnes máš narozeniny 🎂 Připrav pro kamarády lahev 🍾“.']
