@@ -28,7 +28,7 @@ const PUSH = [
   ['Náčelníci', [
     ['mayorNew', '🪶', 'Jsi nový náčelník'], ['mayorLost', '😱', 'Sesazení'], ['mayorThreat', '⚠️', 'Někdo tě dotahuje'], ['mayorMonth', '📜', 'Měsíční zpráva']]],
   ['Ostatní', [
-    ['game', '🎮', 'Jsi na tahu'], ['gameResign', '🏳️', 'Soupeř se vzdal'], ['gameEnd', '⏹', 'Hra ukončena'], ['gameWarn', '⏳', 'Hra brzy vyprší'], ['quiz', '🏆', 'Překonán v kvízu'], ['birthday', '🎂', 'Narozeniny'], ['bdWish', '💌', 'Přání v 8:00'],
+    ['game', '🎮', 'Jsi na tahu'], ['gameResign', '🏳️', 'Soupeř se vzdal'], ['gameEnd', '⏹', 'Hra ukončena'], ['gameWarn', '⏳', 'Hra brzy vyprší'], ['quiz', '🏆', 'Překonán v kvízu'], ['birthday', '🎂', 'Narozeniny'], ['birthdaySelf', '🍾', 'Oslavenec v 8:00'], ['bdWish', '💌', 'Přání v 8:00'],
     ['member', '🐌', 'Žádost o přijetí'], ['wrapped', '🎁', 'KoKrŠNeK roku'], ['all', '🧪', '3 ukázky + odznaky']]]
 ];
 

@@ -32,7 +32,7 @@ export const PARTY_PEOPLE = [
   {name:'Dagmar', day:null, month:null, nick:'Dagmar', app:null},
   {name:'Pavel', day:null, month:null, nick:'Bormenovi', app:null, list:'Bormen'},
   {name:'Vladimír', day:null, month:null, nick:'Rosomákovi', app:null, list:'Rosomák'},
-  {name:'Aleš', day:24, month:12, nick:'Ájisovi', app:null, list:'Ája'},
+  {name:'Aleš', day:24, month:12, nick:'Ájisovi', app:'Aja', list:'Ája'},
   {name:'Lukáš', day:null, month:null, nick:'manželovi Jany Gazdové', app:null, list:'Manžel Jany Gazdové'},
   {name:'Jana', day:null, month:null, nick:'manželce Lukáše Konečného', app:null, list:'Manželka Lukáše Konečného'},
   {name:'Vojtěch', day:null, month:null, nick:'Těchovi', app:null, list:'Těch'},
