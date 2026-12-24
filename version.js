@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.20',
+    date: '24. 12. 2026',
+    items: ['Check-in se otevře hned po zjištění polohy, místa v okolí se doplní, až dorazí. Hledání míst se předem „zahřeje“, takže je rychlejší.']
+  },
+  {
     version: '3.19',
     date: '20. 12. 2026',
     items: ['Hry: tlačítka Vzdát a Ukončit mají nové ikony (vlajka a stopky).']

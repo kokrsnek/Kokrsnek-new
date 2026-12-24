@@ -136,7 +136,17 @@ function pickOnMap(start, home) {
 const gplace = (c) => `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}`;
 const gmaps = (c) => c.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.place || '')}`;
 
+// Zahřátí: stáhne knihovnu serverových funkcí a probudí nearbyPlaces, ať je check-in hned (nejvýš 1× za 10 min).
+let warmedAt = 0;
+function warmNearby() {
+  if (Date.now() - warmedAt < 600000) return;
+  warmedAt = Date.now();
+  callFunction('nearbyPlaces', { ping: 1 }).catch(() => {});
+}
+setTimeout(warmNearby, 4000);   // i po startu – check-in jde otevřít i z plusu na jiné záložce
+
 export function render(root, { tab = 'feed', openNew = false, place = '' }) {
+  warmNearby();
   if (place && KNOWN_PLACES[place]) { const [lat, lng] = KNOWN_PLACES[place].split(',').map(Number); wantPlace = { lat, lng, key: place }; }
   const me = myName();
   let real = [], test = [], limited = [], week = [], comments = {}, open = new Set(), map = null, markers = null, alive = true;
@@ -934,14 +944,19 @@ export function newCheckin() {
     if (!navigator.geolocation) return res(null);
     navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res(null), { timeout: 8000, maximumAge: 60000 });
   });
+  // Nic pomalého neblokuje formulář: místa v okolí se doplní, až dorazí; ostatní má časový limit.
+  const upTo = (p, ms, dflt) => Promise.race([Promise.resolve(p).catch(() => dflt), new Promise((r) => setTimeout(() => r(dflt), ms))]);
   (async () => {
     const coords = await getPos();
-    const [nb, here] = await Promise.all([coords ? nearby(coords) : { list: [], guess: '' }, coords ? eventHere(coords) : null]);
-    const favs = await favP;
     if (cancelled) return;
-    const guess = await knownGuess(coords);
+    const nbP = coords ? nearby(coords).then((nb) => nb.list) : Promise.resolve([]);
+    const [here, favs, guess] = await Promise.all([
+      coords ? upTo(eventHere(coords), 2000, null) : null,
+      upTo(favP, 2500, []),
+      upTo(knownGuess(coords), 3000, '')
+    ]);
     if (cancelled) return;
-    renderForm(scr, me, coords, nb.list, guess, favs, here);
+    renderForm(scr, me, coords, nbP, guess, favs, here);
   })();
 }
 
@@ -1013,6 +1028,9 @@ const shortPlace = (p) => String(p || '').split(',')[0].trim().slice(0, 80);
 
 function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
   let picked = null;
+  // sugs může být i příslib – pak se místa v okolí doplní, až je server vrátí.
+  const sugsP = sugs && typeof sugs.then === 'function' ? sugs : null;
+  if (sugsP) sugs = [];
   const sugRow = (s, i) => `<button type="button" class="cisug" data-i="${i}"><b>${esc(s.name)}</b>${s.vicinity ? `<span>${esc(s.vicinity)}</span>` : ''}</button>`;
   const fmtD = (m) => m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
   const going = here ? (cachedAttendance(here.ev.id)?.going || []).length : 0;
@@ -1037,7 +1055,7 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     ${LIVE ? `<button type="button" class="civissel" data-vis ${guess ? '' : 'hidden'}><span class="ic" data-visi>${icon('people', 18)}</span><span class="t">Kdo uvidí</span><b data-visl>Celá parta</b>${icon('next', 16)}</button>` : ''}
     <div data-sugbox ${guess ? 'hidden' : ''}>
     ${favs.length ? `<div class="cilbl">Tvoje místa</div><div class="chips cifav">${favs.map((n) => `<button type="button" class="chip" data-fav="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
-    <div data-nearby>${nearbyHtml(sugs)}</div>
+    <div data-nearby>${sugsP ? '<div class="cilbl">Místa v okolí</div><div class="note" style="text-align:left;margin-bottom:12px">Hledám místa v okolí…</div>' : nearbyHtml(sugs)}</div>
     </div>
     ${!coords ? '<div class="note" style="text-align:left;margin-bottom:12px">Polohu se nepodařilo zjistit — místo napiš ručně.</div>' : ''}
     ${trChips('')}
@@ -1059,6 +1077,12 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     if (mb) mb.onclick = () => { $('[data-more]').hidden = false; mb.remove(); };
   };
   bindSugs();
+  if (sugsP) sugsP.then((list) => {
+    if (!scr.isConnected || moved) return;   // mezitím posunutý špendlík má vlastní hledání
+    sugs = list || [];
+    $('[data-nearby]').innerHTML = nearbyHtml(sugs);
+    bindSugs();
+  });
   const getPhotos = bindPhotos($, []);
   const close = () => scr.remove();
   $('[data-x]').onclick = close;
