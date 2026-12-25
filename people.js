@@ -7,7 +7,7 @@ export const PARTY_PEOPLE = [
   {name:'Michal', day:30, month:12, nick:'Miškovi', app:null, list:'Miška'},
   {name:'Michal', day:25, month:2, nick:'Majklovi', app:'Majkl'},
   {name:'Markéta', day:19, month:9, nick:'Markétě', app:null},
-  {name:'Doubravka', day:29, month:1, nick:'Doubravce', app:null},
+  {name:'Doubravka', day:29, month:1, nick:'Doubravce', app:'Doubi'},
   {name:'Alexej', day:30, month:6, nick:'Alexovi', app:'Alex'},
   {name:'Jana', day:30, month:12, nick:'Maleně', app:null, list:'Malena'},
   {name:'Petr', day:30, month:1, nick:'Pecákovi', app:'Pecak'},
