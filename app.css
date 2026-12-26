@@ -1707,3 +1707,8 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .wlcard .wl-ics{align-self:flex-start;margin-top:auto;font-size:13px;font-weight:600;color:var(--accent-text);background:none;border:none;padding:4px 0}
 /* Karta s místem a soubory zmizí, když v ní nic není (datum je teď v lístku). */
 .info:not(:has(> :not([style*="display:none"]))){display:none}
+/* Sudoku: plné ikony nástrojů (sada B) */
+.sdtools button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;white-space:nowrap}
+.sdtools button b{display:flex;height:28px;align-items:center;justify-content:center}
+.sdtools button.on b{color:var(--accent-text)}
+.sdtools .sdbadge{position:absolute;top:2px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--accent-text);color:var(--on-accent,#fff);font-size:10px;font-style:normal;font-weight:700;line-height:16px;text-align:center}

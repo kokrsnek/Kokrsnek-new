@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.25',
+    date: '26. 12. 2026',
+    items: ['Sudoku: nové sjednocené plné ikony nástrojů, nápověda má počet v odznaku a popisky jsou na jeden řádek.']
+  },
+  {
     version: '3.24',
     date: '26. 12. 2026',
     items: ['Sudoku: nové tlačítko „Vymazat vše“ smaže všechny zapsané číslice i poznámky (s potvrzením, jde vrátit přes Zpět).']

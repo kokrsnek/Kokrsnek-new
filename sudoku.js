@@ -13,6 +13,16 @@ import { myName } from './auth.js';
 import { gx, nameLabel } from './config.js';
 import { quitBar, endText, askResign, askEnd } from './gameend.js';
 
+// Ikony nástrojů sudoku (plná sada „B“). Výřezy přes masku, ať sedí na každém pozadí.
+const sdi = (inner) => `<b><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg></b>`;
+const SDI = {
+  undo: sdi('<path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>'),
+  erase: sdi('<mask id="sdm-e"><rect width="24" height="24" fill="#fff"/><path d="M17 9.5l-5 5M12 9.5l5 5" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></mask><path mask="url(#sdm-e)" d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" fill="currentColor"/>'),
+  notes: sdi('<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7.5 18.5 3 21l2.5-4.5z" fill="currentColor"/><path d="M12 20.5h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'),
+  hint: sdi('<path d="M12 2a7 7 0 0 0-4.2 12.6c.6.4.9 1 .9 1.7v.2h6.6v-.2c0-.7.3-1.3.9-1.7A7 7 0 0 0 12 2z" fill="currentColor"/><path d="M9 19h6M10 22h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'),
+  clear: sdi('<mask id="sdm-c"><rect width="24" height="24" fill="#fff"/><path d="M10 11v6M14 11v6" stroke="#000" stroke-width="2" stroke-linecap="round"/></mask><path mask="url(#sdm-c)" d="M5 7h14l-1.2 13.2A2 2 0 0 1 15.8 22H8.2a2 2 0 0 1-2-1.8z" fill="currentColor"/><path d="M3 5h18M9 5V3h6v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
+};
+
 export const LEVELS = { l: { name: 'Lehké', clues: 40 }, m: { name: 'Střední', clues: 32 }, h: { name: 'Těžké', clues: 26 } };
 const PENALTY = 30000;
 const norm = (s) => String(s || '').normalize('NFC').trim();
@@ -217,8 +227,8 @@ export function renderSudoku(root, { mode, id = null }) {
     const cnt = new Array(10).fill(0); for (const c of S.cells) cnt[+c]++;
     const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => { const left = 9 - cnt[d]; return `<button data-d="${d}" class="${left <= 0 ? 'dn' : ''}">${d}<small>${left <= 0 ? '✓' : left}</small></button>`; }).join('');
     return `<div class="sdpad">${keys}</div>
-      <div class="sdtools"><button data-t="undo"><b>↶</b>Zpět</button><button data-t="erase"><b>⌫</b>Smazat</button>
-      <button data-t="notes" class="${notesMode ? 'on' : ''}"><b>✎</b>Poznámky</button><button data-t="hint" ${S.hint ? 'class="used"' : ''}><b>💡</b>Nápověda (${S.hint ? 0 : 1})</button><button data-t="clear"><b>🗑</b>Vymazat vše</button></div>
+      <div class="sdtools"><button data-t="undo">${SDI.undo}Zpět</button><button data-t="erase">${SDI.erase}Smazat</button>
+      <button data-t="notes" class="${notesMode ? 'on' : ''}">${SDI.notes}Poznámky</button><button data-t="hint" ${S.hint ? 'class="used"' : ''} aria-label="Nápověda${S.hint ? ' (použitá)' : ', zbývá 1'}">${SDI.hint}${S.hint ? '' : '<i class="sdbadge">1</i>'}Nápověda</button><button data-t="clear">${SDI.clear}Vymazat</button></div>
       <div class="gcap">${mode === 'race' ? 'Oba máte stejné zadání. Chyby se ukážou až na konci, každá přidá 30 s.' : 'Chyby se ukážou až po vyplnění celé mřížky, každá přidá 30 s.'}</div>`;
   }
 
