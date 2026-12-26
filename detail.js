@@ -99,19 +99,19 @@ function mountDetail(host, ev, live) {
           <div data-att>${spinner()}</div>
         </div>
 
-        <div data-itemsec>
-          <div class="h2"><span>${past ? 'Přinesli' : 'Co přinést'}</span><span class="sub" data-itemcount></span></div>
-          <div data-items>${spinner()}</div>
-        </div>
-
-        <div data-hist></div>
-
         <div class="h2"><span>Komentáře</span><span class="sub" data-comcount></span></div>
         <div data-coms>${spinner()}</div>
         ${`<form class="inrow" data-comform style="margin-top:6px">
           <input class="input" name="t" placeholder="Napiš komentář" aria-label="Komentář" autocomplete="off" maxlength="2000">
           <button class="ibtn" style="background:var(--accent);border:none;color:var(--on-accent);width:48px;height:48px" aria-label="Odeslat">${icon('next', 22, 2.4)}</button>
         </form>`}
+
+        <div data-itemsec>
+          <div class="h2"><span>${past ? 'Přinesli' : 'Co přinést'}</span><span class="sub" data-itemcount></span></div>
+          <div data-items>${spinner()}</div>
+        </div>
+
+        <div data-hist></div>
       </div>
     </div>`;
 
