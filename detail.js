@@ -1,5 +1,5 @@
 // Detail akce: informace, docházka, co přinést, album, soubory, komentáře.
-import { esc, icon, mapUrl, fmtWhen, fmtLongDate, fmtTime, sameDay, relDays, fmtStamp } from './util.js';
+import { esc, icon, mapUrl, fmtWhen, fmtLongDate, fmtTime, sameDay, relDays, fmtStamp, DAYS_FULL, MONTHS_GEN } from './util.js';
 import { avatar, toast, confirmDanger, spinner, choose, faces } from './ui.js';
 import { myName, isAdmin } from './auth.js';
 import {
@@ -79,14 +79,21 @@ function mountDetail(host, ev, live) {
       <div class="scroll" style="padding-top:18px">
         <div class="eyebrow ${past ? '' : 'live'}" style="color:${past ? 'var(--muted)' : ''}">${past ? 'Proběhlo · ' + esc(relDays(ev.start)) : esc(relDays(ev.start))}${ev.isTest ? ' · testovací akce' : ''}</div>
         <h1 class="title" style="margin:6px 0 14px">${esc(ev.title)}</h1>
+        <div class="whenlike">
+          <div class="calt" role="img" aria-label="${esc(fmtLongDate(ev.start) + (ev.start.getFullYear() !== new Date().getFullYear() ? ' ' + ev.start.getFullYear() : '') + ', ' + ticketTime(ev))}">
+            <div class="calt-d">${esc(DAYS_FULL[ev.start.getDay()])}</div>
+            <div class="calt-n">${ev.start.getDate()}</div>
+            <div class="calt-m">${esc(MONTHS_GEN[ev.start.getMonth()])}${ev.start.getFullYear() !== new Date().getFullYear() ? ' ' + ev.start.getFullYear() : ''}</div>
+            <div class="calt-t">${esc(ticketTime(ev))}</div>
+          </div>
+          <div data-likes class="wl-likes"></div>
+        </div>
         <div class="info">
-          <div>${icon('calendar')}<div class="k"><b>${esc(fmtLongDate(ev.start))}${ev.start.getFullYear() !== new Date().getFullYear() ? ' ' + ev.start.getFullYear() : ''}</b><span>${esc(whenLine(ev))}</span></div>${past ? '' : '<button class="link" data-ics>Do kalendáře</button>'}</div>
           ${ev.place ? `<div data-placerow>${icon('pin')}<div class="k"><b>${esc(ev.place)}</b></div><a href="${esc(ev.gps ? `https://www.google.com/maps/dir/?api=1&destination=${ev.gps.lat},${ev.gps.lng}` : mapUrl(ev.place))}" target="_blank" rel="noopener">Navigovat</a></div>` : ''}
           <div data-albumrow style="display:none"></div>
           ${(ev.driveFiles || []).map((f) => `<a class="rowlink" href="${esc(f.url)}" target="_blank" rel="noopener">${icon('file')}<div class="k"><b>${esc(f.title)}</b></div>${icon('next', 18)}</a>`).join('')}
         </div>
         <div data-wx></div>
-        <div data-likes></div>
         ${past ? `<div class="two moneyrow" data-money style="margin-top:12px"><button class="btn" data-pay>${icon('wallet', 20)}<span>Příspěvek</span></button><button class="btn" data-exp hidden>${icon('receipt', 20)}<span>Náklady</span></button></div>` : ''}
         ${descText(ev) ? `<div class="card" style="margin-top:12px;padding:14px;font-size:14px;line-height:1.5;color:var(--ink2);overflow-wrap:anywhere">${linkify(descText(ev))}</div>` : ''}
 
@@ -199,6 +206,10 @@ function mountDetail(host, ev, live) {
       else if (r.action === 'copy') { try { await navigator.clipboard.writeText(c.text); toast('Zkopírováno'); } catch (x) { /* nic */ } }
     });
     host.querySelector('[data-likes]').addEventListener('click', (e) => {
+      if (e.target.closest('[data-ics]')) {   // „Do kalendáře“ je v kartě s lajky
+        shareIcs(icsFor(ev), (ev.title || 'akce').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40) + '.ics', ev.title);
+        return;
+      }
       const b = e.target.closest('[data-like]');
       if (!b) return;
       toggleLike(ev).catch(() => toast('Lajk se nepodařilo uložit.'));
@@ -236,10 +247,6 @@ function mountDetail(host, ev, live) {
       }
     };
 
-    const icsBtn = host.querySelector('[data-ics]');
-    if (icsBtn) icsBtn.onclick = () => {
-      shareIcs(icsFor(ev), (ev.title || 'akce').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40) + '.ics', ev.title);
-    };
     host.querySelector('[data-share]').onclick = async () => {
       const text = `${ev.title}\n${fmtWhen(ev)}${ev.place ? '\n' + ev.place : ''}`;
       try {
@@ -263,6 +270,16 @@ function mountDetail(host, ev, live) {
     unsubs.push(watchAttendance(ev, (a) => { att = a; drawAtt(); }));
     unsubs.push(watchComments(ev, (c) => { comments = c; drawComs(); }));
     unsubs.push(watchItems(ev, (i) => { items = i; drawItems(); }));
+  }
+
+  // Čas do kalendářního lístku: krátce, ať se vejde pod datum.
+  function ticketTime(e) {
+    if (e.allDay) {
+      const last = new Date(e.end.getTime() - 1);
+      return sameDay(e.start, last) || last < e.start ? 'celý den' : `do ${last.getDate()}. ${last.getMonth() + 1}.`;
+    }
+    if (!sameDay(e.start, e.end)) return `${fmtTime(e.start)} · do ${e.end.getDate()}. ${e.end.getMonth() + 1}.`;
+    return `${fmtTime(e.start)}${e.end > e.start ? '–' + fmtTime(e.end) : ''}`;
   }
 
   function whenLine(e) {
@@ -327,10 +344,11 @@ function mountDetail(host, ev, live) {
     const others = l.filter((x) => x !== myName());
     const who = n ? (on ? ['ty', ...others] : others) : [];
     const sub = who.length ? who.slice(0, 3).map(nameLabel).join(', ') + (who.length > 3 ? ` a další ${who.length - 3}` : '') : 'Dej srdíčko jako první';
-    box.innerHTML = `<div class="likesec">
-      <div class="lbig${on ? ' on' : ''}">${on ? '❤️' : '🤍'}</div>
-      <div class="tx"><b>${esc(title)}</b>${n > 3 ? `<div style="margin-top:5px">${faces(l, 6)}</div>` : `<span>${esc(sub)}</span>`}</div>
-      <button class="likebtn${on ? ' on' : ''}" data-like>${on ? '❤️ Líbí se mi' : '🤍 Líbí se mi'}</button>
+    box.innerHTML = `<div class="wlcard">
+      <div class="wl-top"><b>${esc(title)}</b>
+        <button class="wl-heart${on ? ' on' : ''}" data-like aria-pressed="${on}" aria-label="${on ? 'Líbí se mi – zrušit' : 'Líbí se mi'}">${on ? '❤️' : '🤍'}</button></div>
+      <div class="wl-who">${n ? faces(who.map((x) => (x === 'ty' ? myName() : x)), 4) : ''}<span>${esc(sub)}</span></div>
+      ${past ? '' : '<button class="link wl-ics" data-ics>Do kalendáře</button>'}
     </div>`;
   }
 

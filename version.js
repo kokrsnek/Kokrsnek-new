@@ -5,7 +5,7 @@ export const CHANGELOG = [
   {
     version: '3.23',
     date: '26. 12. 2026',
-    items: ['Detail akce: komentáře jsou hned pod „Kdo jde“, pak „Co přinést“ a historie akce až na konci.']
+    items: ['Detail akce: datum je jako kalendářní lístek a vedle něj lajky se srdíčkem a „Do kalendáře“.', 'Detail akce: komentáře jsou hned pod „Kdo jde“, pak „Co přinést“ a historie akce až na konci.']
   },
   {
     version: '3.22',

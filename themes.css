@@ -949,3 +949,6 @@ html[data-theme="regata"],[data-theme="regata"] body{background:#F4F7FB}
 [data-theme="hlidka"] .screen:has(.tabbar) > .top{margin-top:0;background:#1D2B4F;-webkit-backdrop-filter:none;backdrop-filter:none}
 [data-theme="neon"] .screen:has(.tabbar) > .top{top:calc(var(--safe-top) + 58px);margin-top:0;padding-top:6px}
 [data-theme="znaceni"] .screen:has(.tabbar) > .top{top:calc(var(--safe-top) + 6px);margin-top:6px;padding-top:9px;background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -12px 0 0 var(--bg)}
+/* Detail akce – lístek a lajky v tématech s vlastním rámečkem karet */
+[data-theme="komiks"] .calt,[data-theme="komiks"] .wlcard{border:3px solid #111!important;box-shadow:5px 5px 0 #111}
+[data-theme="western"] .calt,[data-theme="western"] .wlcard{border:2px solid #5A2E12}
