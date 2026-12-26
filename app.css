@@ -794,7 +794,7 @@ button.link{background:none;border:0;padding:6px 2px;font:inherit;font-size:14px
 .sdpad button{background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:inherit;font-weight:800;font-size:21px;padding:7px 0 4px;line-height:1.1}
 .sdpad button small{display:block;font-size:11px;color:var(--muted);font-weight:600}
 .sdpad button.dn{opacity:.35}
-.sdtools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px auto 0;max-width:440px}
+.sdtools{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px auto 0;max-width:440px}
 .sdtools button{background:transparent;border:1px solid transparent;border-radius:14px;color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:6px 0}
 .sdtools button b{display:block;font-size:20px;color:var(--ink);line-height:1.2}
 .sdtools button.on{background:var(--accent-soft);border-color:var(--accent-hi);color:var(--accent-text)}

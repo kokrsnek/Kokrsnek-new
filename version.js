@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.24',
+    date: '26. 12. 2026',
+    items: ['Sudoku: nové tlačítko „Vymazat vše“ smaže všechny zapsané číslice i poznámky (s potvrzením, jde vrátit přes Zpět).']
+  },
+  {
     version: '3.23',
     date: '26. 12. 2026',
     items: ['Detail akce: datum je jako kalendářní lístek a vedle něj lajky se srdíčkem a „Do kalendáře“.', 'Detail akce: komentáře jsou hned pod „Kdo jde“, pak „Co přinést“ a historie akce až na konci.']

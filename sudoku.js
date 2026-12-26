@@ -8,7 +8,7 @@
 // Hra o samotě a rozehrané sudoku dne žijí jen v telefonu (localStorage).
 import { db, collection, doc, onSnapshot, updateDoc, setDoc } from './firebase.js';
 import { esc, icon } from './util.js';
-import { avatar, toast, spinner } from './ui.js';
+import { avatar, toast, spinner, choose } from './ui.js';
 import { myName } from './auth.js';
 import { gx, nameLabel } from './config.js';
 import { quitBar, endText, askResign, askEnd } from './gameend.js';
@@ -218,7 +218,7 @@ export function renderSudoku(root, { mode, id = null }) {
     const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => { const left = 9 - cnt[d]; return `<button data-d="${d}" class="${left <= 0 ? 'dn' : ''}">${d}<small>${left <= 0 ? '✓' : left}</small></button>`; }).join('');
     return `<div class="sdpad">${keys}</div>
       <div class="sdtools"><button data-t="undo"><b>↶</b>Zpět</button><button data-t="erase"><b>⌫</b>Smazat</button>
-      <button data-t="notes" class="${notesMode ? 'on' : ''}"><b>✎</b>Poznámky</button><button data-t="hint" ${S.hint ? 'class="used"' : ''}><b>💡</b>Nápověda (${S.hint ? 0 : 1})</button></div>
+      <button data-t="notes" class="${notesMode ? 'on' : ''}"><b>✎</b>Poznámky</button><button data-t="hint" ${S.hint ? 'class="used"' : ''}><b>💡</b>Nápověda (${S.hint ? 0 : 1})</button><button data-t="clear"><b>🗑</b>Vymazat vše</button></div>
       <div class="gcap">${mode === 'race' ? 'Oba máte stejné zadání. Chyby se ukážou až na konci, každá přidá 30 s.' : 'Chyby se ukážou až po vyplnění celé mřížky, každá přidá 30 s.'}</div>`;
   }
 
@@ -318,6 +318,19 @@ export function renderSudoku(root, { mode, id = null }) {
         if (!editable(sel)) return;
         if (S.cells[sel] === '0' && !notes[sel]) return;
         pushUndo(); if (S.cells[sel] !== '0') setCell(sel, '0'); else notes[sel] = 0; persist(); draw(); return;
+      }
+      if (k === 'clear') {
+        // Vymaže všechny zapsané číslice i poznámky (zadání zůstane). Jde vrátit přes Zpět; čas běží dál.
+        let any = notes.some((x) => x);
+        for (let j = 0; j < 81 && !any; j++) if (P.puzzle[j] === '0' && S.cells[j] !== '0') any = true;
+        if (!any) return toast('Mřížka je prázdná, není co mazat.');
+        const v = await choose({ title: 'Opravdu vymazat?', text: 'Smažou se všechny číslice a poznámky, které jsi zapsal(a). Zadání zůstane a čas běží dál. Vrátit to jde tlačítkem Zpět.',
+          buttons: [{ label: 'Vymazat vše', value: true, kind: 'no' }, { label: 'Nechat', value: false }] });
+        if (v !== true || S.done) return;
+        pushUndo();
+        S.cells = P.puzzle;
+        notes = new Array(81).fill(0);
+        persist(); draw(); return;
       }
       if (k === 'hint') {
         if (S.hint) return toast(`Nápovědu už jsi v téhle hře ${gx(me, 'použil', 'použila')}.`);
