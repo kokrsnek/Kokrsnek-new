@@ -3,7 +3,7 @@
 // check-iny, reakce a komentáře zapisují jen do v2_checkins (test).
 import { emo, emojiSheet } from './emoji.js';
 import { esc, icon, fmtTime, toDate, dayDiff, sameDay, DAYS_FULL } from './util.js';
-import { tabbar, avatar, toast, spinner, confirmDanger, faces, setFocus, topButton } from './ui.js';
+import { tabbar, avatar, toast, spinner, confirmDanger, faces, setFocus, topButton, choose } from './ui.js';
 import { myName, session } from './auth.js';
 import { isOffline, addPending } from './offline.js';
 import { TEST_MODE, MAPY_API_KEY, CHAT_LIVE, nameLabel } from './config.js';
@@ -58,9 +58,13 @@ function when(at) {
   return `${d.getDate()}. ${d.getMonth() + 1}.${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}`;
 }
 const isToday = (c) => { const d = toDate(c.at); return d && sameDay(d, new Date()); };
-// Aktuálnost check-inu: platí, dokud autor neudělá nový check-in nebo dokud
-// neotevře aplikaci dál než 500 m od místa (pak se zapíše endedAt). Pojistka: max. 24 h.
-const MAX_ACTIVE = 24 * 3600 * 1000;
+// Aktuálnost check-inu: platí, dokud autor neudělá nový check-in nebo neotevře KoKrŠNeK
+// dál než 500 m od místa (zapíše se endedAt), jinak 3 h od check-inu. Půl hodiny před koncem
+// přijde autorovi „Jsi tu ještě?“; Ano prodlouží o další 3 h (pole until).
+const MAX_ACTIVE = 24 * 3600 * 1000;   // jen pro zobrazení „odešel v …“
+const LIVE_MS = 3 * 3600 * 1000;
+export const liveUntil = (c) => { const u = toDate(c.until); if (u) return u.getTime(); const t = toDate(c.at); return t ? t.getTime() + LIVE_MS : 0; };
+const ciLive = (c) => !c.endedAt && Date.now() < liveUntil(c);
 // Okruh „jsi na místě“ pro všechno kolem polohy (předvyplnění, nabídka check-inu,
 // automatická účast, Jsi na akci?, konec check-inu po odchodu).
 const NEAR_M = 500;
@@ -70,9 +74,8 @@ const getPos = (maxAge = 60000) => new Promise((res) => {
   navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res(null), { timeout: 8000, maximumAge: maxAge });
 });
 function isActive(c, list) {
-  if (c.endedAt) return false;
+  if (!ciLive(c)) return false;
   const t = toDate(c.at);
-  if (!t || Date.now() - t.getTime() > MAX_ACTIVE) return false;
   // „Jsem na místě“ u akce platí jen v den check-inu a dokud akce neskončila
   if (c._kind === 'ev') { const ev = c.ev; if (!sameDay(t, new Date()) || (ev && ev.end <= new Date())) return false; }
   return !list.some((x) => x !== c && x.user === c.user && (toDate(x.at)?.getTime() || 0) > t.getTime());
@@ -578,7 +581,7 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
         const here = list.filter((c) => distM(c.co, { lat, lng }) <= NEAR_M);
         const lastBy = new Map();
         list.forEach((c) => { if (!lastBy.has(c.user)) lastBy.set(c.user, c); });   // poslední check-in každého
-        const now = [...lastBy.values()].filter((c) => !c.endedAt && Date.now() - (toDate(c.at)?.getTime() || 0) < MAX_ACTIVE && distM(c.co, { lat, lng }) <= NEAR_M).map((c) => c.user);
+        const now = [...lastBy.values()].filter((c) => ciLive(c) && distM(c.co, { lat, lng }) <= NEAR_M).map((c) => c.user);
         const cnt = {};
         here.forEach((c) => { cnt[c.user] = (cnt[c.user] || 0) + 1; });
         const top = Object.entries(cnt).sort((x, y) => y[1] - x[1])[0];
@@ -809,7 +812,7 @@ export function renderDetail(root, { id }) {
     if (!alive) return;
     if (!c) return;
     const mine = c.user === me, w = canWriteCi(c);
-    const active = !c.endedAt && Date.now() - (toDate(c.at)?.getTime() || 0) < MAX_ACTIVE && !later;
+    const active = ciLive(c) && !later;
     const ended = toDate(c.endedAt);
     const emCount = {};
     Object.values(c.emojis || {}).forEach((e) => { emCount[e] = (emCount[e] || 0) + 1; });
@@ -865,7 +868,7 @@ export function renderDetail(root, { id }) {
       if (first) {
         // Aktuálnost: novější check-in stejného člověka ho ukončil (stačí zjistit jednou).
         const t = toDate(c.at);
-        if (t && Date.now() - t.getTime() < MAX_ACTIVE && !c.endedAt) {
+        if (t && ciLive(c)) {
           getDocs(col === LIMC ? myLimited(me) : query(collection(db, col), where('at', '>=', t.toISOString()))).then((s) => {
             later = s.docs.some((x) => x.id !== c.id && x.data().user === c.user && x.data().at > c.at); draw();
           }).catch(() => {});
@@ -1245,12 +1248,48 @@ export async function checkMyCheckin() {
   try {
     const mine = (await myCheckinDocs(me)).map((d) => ({ ref: d.ref, ...d.data() })).sort((a, b) => (toDate(b.at)?.getTime() || 0) - (toDate(a.at)?.getTime() || 0));
     const c = mine[0];
-    if (!c || c.endedAt || c.lat == null || c.lng == null) return;
-    if (Date.now() - (toDate(c.at)?.getTime() || 0) > MAX_ACTIVE) return;
+    if (!c || !ciLive(c) || c.lat == null || c.lng == null) return;
     const pos = await getPos(120000);
     if (!pos) return;
-    if (distM(pos, { lat: +c.lat, lng: +c.lng }) > NEAR_M) await updateDoc(c.ref, { endedAt: new Date().toISOString(), endedWhy: 'pryc' });
+    if (distM(pos, { lat: +c.lat, lng: +c.lng }) > NEAR_M) { await updateDoc(c.ref, { endedAt: new Date().toISOString(), endedWhy: 'pryc' }); return; }
+    // Na místě a do konce zbývá míň než půl hodiny → zeptat se rovnou (i bez upozornění).
+    const left = liveUntil(c) - Date.now();
+    const key = 'kk2StillAsked';
+    if (left < 30 * 60000 && localStorage.getItem(key) !== c.ref.id + '|' + liveUntil(c)) {
+      try { localStorage.setItem(key, c.ref.id + '|' + liveUntil(c)); } catch (x) { /* nic */ }
+      askStillHere(null, { ref: c.ref, c });
+    }
   } catch (e) { console.error('Aktuálnost check-inu:', e); }
+}
+
+// „Jsi tu ještě?“ – z upozornění (#/kde/jsi/<id>) nebo při otevření těsně před koncem.
+export async function askStillHere(id, pre = null) {
+  const me = myName();
+  if (!me) return;
+  let ref = pre && pre.ref, c = pre && pre.c;
+  try {
+    if (!c) {
+      for (const col of LIVE ? ['placeCheckins', LIMC] : ['v2_checkins']) {
+        const r = doc(db, col, id);
+        const sn = await getDoc(r).catch(() => null);
+        if (sn && sn.exists()) { ref = r; c = sn.data(); break; }
+      }
+    }
+    if (!c || c.user !== me) return;
+    if (!ciLive(c)) { toast('Tenhle check-in už skončil.'); return; }
+    const end = new Date(liveUntil(c));
+    const v = await choose({ title: `Jsi ještě ${c.place ? 'v místě ' + c.place : 'na místě'}?`,
+      text: `Check-in jinak skončí v ${fmtTime(end)}. „Ano“ ho prodlouží o další 3 hodiny.`,
+      buttons: [{ label: 'Ano, jsem tu', value: 'yes', kind: 'primary' }, { label: 'Ne, už jsem odešel', value: 'no' }] });
+    if (v === 'yes') {
+      const until = new Date(Math.max(liveUntil(c), Date.now()) + LIVE_MS).toISOString();
+      await updateDoc(ref, { until, remindedFor: null });
+      toast(`Check-in platí do ${fmtTime(new Date(until))}`);
+    } else if (v === 'no') {
+      await updateDoc(ref, { endedAt: new Date().toISOString(), endedWhy: 'odesel' });
+      toast('Check-in ukončen');
+    }
+  } catch (e) { console.error('Jsi tu ještě:', e); toast('Nepodařilo se uložit.'); }
 }
 
 // ---------- Kdo uvidí check-in: Celá parta / Jen já / Vybraní (+ uložené skupiny) ----------
@@ -1452,7 +1491,7 @@ export async function maybeOfferCheckin(force = false) {
     // už tam mám aktuální check-in?
     const mine = (await myCheckinDocs(me)).map((d) => d.data()).sort((a, b) => (toDate(b.at)?.getTime() || 0) - (toDate(a.at)?.getTime() || 0));
     const c = mine[0];
-    if (!force && c && !c.endedAt && Date.now() - (toDate(c.at)?.getTime() || 0) < MAX_ACTIVE
+    if (!force && c && ciLive(c)
       && (c.lat == null || distM(pos, { lat: +c.lat, lng: +c.lng }) <= NEAR_M)) return;
     if (document.hidden || document.querySelector('.ciform, .ciofr, .cimapfs, .backdrop')) return;
     const done = () => { try { localStorage.setItem(key, dayKey()); } catch (e) { /* nic */ } };

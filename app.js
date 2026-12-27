@@ -100,6 +100,7 @@ const ROUTES = [
   [/^\/kde\/novy$/, () => kde.render(root, { tab: 'feed', openNew: true })],
   // z notifikace: otevřít Feed a sjet na konkrétní check-in
   [/^\/kde\/c\/([^/]+)$/, (m) => kde.renderDetail(root, { id: decodeURIComponent(m[1]) })],
+  [/^\/kde\/jsi\/([^/]+)$/, (m) => { kde.render(root, { tab: 'feed' }); setTimeout(() => kde.askStillHere(decodeURIComponent(m[1])), 600); }],
   [/^\/chat$/, () => chat.renderList(root)],
   [/^\/chat-fotky$/, () => chat.renderPhotos(root)],
   [/^\/chat\/([^/]+)$/, (m) => chat.renderThread(root, { id: decodeURIComponent(m[1]) })],

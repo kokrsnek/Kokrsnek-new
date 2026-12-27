@@ -1,7 +1,7 @@
 // Service worker nové aplikace: soubory aplikace se berou ze sítě a při
 // výpadku z mezipaměti, takže se aplikace otevře i offline. Data řeší
 // Firestore sám (offline mezipaměť v prohlížeči).
-const CACHE = 'kokrsnek-3.25';
+const CACHE = 'kokrsnek-3.26';
 const SHELL = [
   './', 'index.html', 'manifest.json', 'app.css', 'themes.css',
   'app.js', 'config.js', 'firebase.js', 'util.js', 'ui.js', 'namedays.js',
@@ -72,6 +72,7 @@ function bumpBadge() {
 
 function targetHash(d) {
   if (!d) return '';
+  if (d.stillCi) return '#/kde/jsi/' + encodeURIComponent(d.stillCi);
   if (d.gameId) return '#/hra/' + encodeURIComponent(d.gameId);
   if (d.eventId) return '#/akce/' + encodeURIComponent(d.eventId);
   if (d.bringKey) return '#/akce/' + encodeURIComponent(d.bringKey);

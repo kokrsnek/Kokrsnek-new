@@ -62,6 +62,7 @@ export async function refreshPush() {
     const m = await messaging();
     m.onMessage(m.getMessaging(app), (p) => {
       const d = p.data || {};
+      if (d.stillCi && d.stillCi !== 'test') { import('./kde.js').then((k) => k.askStillHere(d.stillCi)).catch(() => {}); return; }   // KoKrŠNeK je otevřený → zeptat se rovnou
       try { new Notification(d.title || 'KoKrŠNeK', { body: d.body || '', icon: 'icon-192.png' }); } catch (e) { /* nic */ }
     });
   } catch (e) { /* nevadí */ }
