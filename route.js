@@ -131,12 +131,17 @@ export function routeHtml(ev, withMap = true) {
     ${profileSvg(r)}</div>`;
 }
 
-export async function drawRouteMap(box, ev) {
+// Mapa trasy (kronika i hlavička detailu akce) s přehráváním. cover: hlavička detailu
+// (bez legendy, bez posouvání, s údaji o trase ve spodní liště).
+export async function drawRouteMap(box, ev, { cover = false } = {}) {
   const r = ev.route; if (!box || !r) return;
   const pts = points(r); if (pts.length < 2) return;
   let L; try { L = await loadLeaflet(); } catch (e) { return; }
   if (!box.isConnected) return;
-  const map = L.map(box, { zoomControl: false, attributionControl: false, dragging: true, scrollWheelZoom: false, tap: false });
+  const mapEl = document.createElement('div');
+  mapEl.className = 'rp-map';
+  box.appendChild(mapEl);
+  const map = L.map(mapEl, { zoomControl: false, attributionControl: false, dragging: !cover, touchZoom: !cover, doubleClickZoom: !cover, boxZoom: false, keyboard: false, scrollWheelZoom: false, tap: false });
   if (MAPY_API_KEY) L.tileLayer(`https://api.mapy.com/v1/maptiles/outdoor/256/{z}/{x}/{y}?apikey=${encodeURIComponent(MAPY_API_KEY)}`, { maxZoom: 19 }).addTo(map);
   else L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
   const ll = pts.map((p) => [p.lat, p.lng]);
@@ -149,7 +154,9 @@ export async function drawRouteMap(box, ev) {
   (r.stops || []).forEach((s, i) => dot(s, 'st', String(i + 1)));
   dot(pts[0], 'a', 'S', 100);
   dot(tgt && dist(end, tgt) > 150 ? tgt : end, 'b', '🏁', 100);
-  map.fitBounds(all, { padding: [18, 18] });
+  map.fitBounds(all, cover ? { paddingTopLeft: [24, 70], paddingBottomRight: [24, 74] } : { padding: [18, 18] });
+  addPlayer(L, map, box, ev, pts, cover);
+  if (cover) return;
   const legend = (r.stops || []).map((s, i) => `<span><i>${i + 1}</i>${esc(s.name || 'zastávka')} ${hm(new Date(s.at))} · ${s.min} min</span>`).join('');
   if (legend) box.insertAdjacentHTML('afterend', `<div class="kz-rleg">${legend}${tgt && dist(end, tgt) > 150 ? `<span><i class="d"></i>dál pěšky – ${esc(PLACE_NAMES[ev.routeTo] || ev.routeTo)}</span>` : ''}</div>`);
 }
@@ -234,3 +241,79 @@ export function sketchStory(box, ev) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
   window.addEventListener('resize', draw, { passive: true });
 }
+
+// ---------- Přehrávání trasy: čára se postupně kreslí, tečka ukazuje čas a kilometry ----------
+function addPlayer(L, map, box, ev, pts, cover) {
+  const r = ev.route;
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i - 1], pts[i]));
+  const total = cum[cum.length - 1] || 1;
+  const t0 = r.t0 ? Date.parse(r.t0) : null, t1 = r.t1 ? Date.parse(r.t1) : null;
+  // Zastávky: index nejbližšího bodu trasy, ať se na nich přehrávání chvíli zastaví.
+  const stops = (r.stops || []).map((s) => { let bi = 0, bd = Infinity; pts.forEach((p, i) => { const d = dist(p, s); if (d < bd) { bd = d; bi = i; } }); return { i: bi, name: s.name || 'zastávka', at: s.at ? Date.parse(s.at) : null }; }).sort((a, b) => a.i - b.i);
+  // Čas v bodě: lineárně mezi zastávkami (u zastávky známe přesný čas), jinak podle vzdálenosti.
+  const marks = [{ d: 0, t: t0 }, ...stops.filter((s) => s.at).map((s) => ({ d: cum[s.i], t: s.at })), { d: total, t: t1 }].filter((m) => m.t);
+  const timeAt = (d) => {
+    if (marks.length < 2) return null;
+    for (let k = 1; k < marks.length; k++) if (d <= marks[k].d || k === marks.length - 1) { const a = marks[k - 1], b = marks[k]; return a.t + (b.t - a.t) * Math.min(1, Math.max(0, (d - a.d) / ((b.d - a.d) || 1))); }
+    return null;
+  };
+  // Při přehrávání se nepřejetá část ztlumí bílým závojem, přejetá se kreslí sytě.
+  const veil = L.polyline(pts.map((q) => [q.lat, q.lng]), { color: '#ffffff', weight: 5, opacity: 0.7 });
+  const done = L.polyline([], { color: '#e2572b', weight: 5, opacity: 1 });
+  const dot = L.marker([pts[0].lat, pts[0].lng], { icon: L.divIcon({ className: 'rp-dot', html: '<i></i>', iconSize: [20, 20], iconAnchor: [10, 10] }), zIndexOffset: 500, interactive: false });
+  const km = (d) => (Math.round(d / 100) / 10).toFixed(1).replace('.', ',');
+  const fmt = (ms) => { const d = new Date(ms); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const dur = r.t0 && r.t1 ? (() => { const m = Math.round((Date.parse(r.t1) - Date.parse(r.t0)) / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`; })() : '';
+  box.insertAdjacentHTML('beforeend', `<div class="rp-bar">
+    <button type="button" class="rp-btn" data-rpbtn aria-label="Přehrát trasu">${PLAY_IC}</button>
+    <span class="rp-chip" data-rpkm>${km(total)} km</span>${r.up ? `<span class="rp-chip">↑ ${r.up} m</span>` : ''}${dur ? `<span class="rp-chip" data-rpt>${dur}</span>` : ''}
+  </div><div class="rp-tip" data-rptip hidden></div>`);
+  const btn = box.querySelector('[data-rpbtn]'), tip = box.querySelector('[data-rptip]');
+  const kmChip = box.querySelector('[data-rpkm]'), tChip = box.querySelector('[data-rpt]');
+  const SPEED = Math.max(8000, Math.min(16000, total * 1.1));   // délka přehrávání v ms
+  let raf = 0, pos = 0, playing = false, last = 0, hold = 0, stopIx = 0;
+  const show = (d) => {
+    let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
+    const a = pts[i - 1], b = pts[i], f = Math.min(1, Math.max(0, (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1)));
+    const p = [a.lat + (b.lat - a.lat) * f, a.lng + (b.lng - a.lng) * f];
+    done.setLatLngs([...pts.slice(0, i).map((q) => [q.lat, q.lng]), p]);
+    dot.setLatLng(p);
+    const t = timeAt(d);
+    kmChip.textContent = `${km(d)} km`;
+    if (tChip && t) tChip.textContent = fmt(t);
+    // bublina nad tečkou
+    const xy = map.latLngToContainerPoint(p);
+    tip.style.left = xy.x + 'px'; tip.style.top = xy.y + 'px';
+  };
+  const reset = () => {
+    playing = false; cancelAnimationFrame(raf); btn.innerHTML = PLAY_IC; btn.setAttribute('aria-label', 'Přehrát trasu');
+    kmChip.textContent = `${km(total)} km`; if (tChip) tChip.textContent = dur; tip.hidden = true;
+  };
+  const step = (now) => {
+    if (!playing) return;
+    const dt = Math.min(64, now - (last || now)); last = now;
+    if (hold > 0) { hold -= dt; if (hold <= 0) tip.hidden = true; }
+    else {
+      pos = Math.min(total, pos + total * dt / SPEED);
+      const s = stops[stopIx];
+      if (s && pos >= cum[s.i]) { pos = cum[s.i]; stopIx++; hold = 1100; tip.textContent = s.name + (s.at ? ' · ' + fmt(s.at) : ''); tip.hidden = false; }
+    }
+    show(pos);
+    if (pos >= total && hold <= 0) { playing = false; btn.innerHTML = AGAIN_IC; btn.setAttribute('aria-label', 'Přehrát znovu'); setTimeout(() => { if (!playing) { done.setLatLngs([]); map.removeLayer(veil); map.removeLayer(done); map.removeLayer(dot); reset(); btn.innerHTML = AGAIN_IC; } }, 2500); return; }
+    raf = requestAnimationFrame(step);
+  };
+  btn.onclick = (e) => {
+    if (e) e.stopPropagation();   // jinak by klepnutí doběhlo i do hlavičky a přehrávání hned zastavilo
+    if (playing) { playing = false; cancelAnimationFrame(raf); btn.innerHTML = PLAY_IC; btn.setAttribute('aria-label', 'Pokračovat'); return; }
+    if (pos >= total || !map.hasLayer(dot)) { pos = 0; stopIx = 0; hold = 0; veil.addTo(map); done.addTo(map); dot.addTo(map); }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { pos = total; show(pos); btn.innerHTML = AGAIN_IC; return; }
+    playing = true; last = 0; btn.innerHTML = PAUSE_IC; btn.setAttribute('aria-label', 'Pozastavit');
+    raf = requestAnimationFrame(step);
+  };
+  map.on('move zoom', () => { if (map.hasLayer(dot)) show(pos); });
+  if (cover) box.addEventListener('click', (e) => { if (e.target.closest('.rp-bar, .ibtn')) return; btn.click(); });
+}
+const PLAY_IC = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
+const PAUSE_IC = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1.5" fill="currentColor"/></svg>';
+const AGAIN_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>';

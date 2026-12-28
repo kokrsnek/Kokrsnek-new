@@ -20,6 +20,7 @@ import { showMap, prefetchMap } from './map.js';
 import { coverArt } from './coverart.js';
 import { fillHistory } from './history.js';
 import { fillKronika } from './kronika.js';
+import { drawRouteMap } from './route.js';
 import { EDGE } from './nav.js';
 
 const linkify = (t) => esc(t).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u.length > 40 ? u.slice(0, 38) + '…' : u}</a>`).replace(/\n/g, '<br>');
@@ -62,19 +63,21 @@ function mountDetail(host, ev, live) {
     // Správce upravuje všechny akce (i převzaté z Google Kalendáře).
     const mine = (ev.isTest && ev.createdBy === myName()) || isAdmin();
     const enterCls = live && enterFrom ? (enterFrom > 0 ? ' det-in-r' : ' det-in-l') : '';
+    // Akce s trasou z GPX: v hlavičce je místo obrázku mapa trasy s přehráváním.
+    const hasRoute = !!(ev.route && ev.route.pts);
     if (live) enterFrom = 0;
     host.innerHTML = `<div class="screen${enterCls}" style="padding-top:0">
-      <div class="cover" data-cover>
+      <div class="cover${hasRoute ? ' croute' : ''}" data-cover>
         <a class="ibtn l" href="#/akce" aria-label="Zpět">${icon('back')}</a>
         <div class="rr">
           <button class="ibtn" data-share aria-label="Sdílet">${icon('share')}</button>
           ${mine ? `<a class="ibtn" href="#/upravit/${encodeURIComponent(ev.id)}" aria-label="Upravit">${icon('edit')}</a>` : ''}
         </div>
-        ${coverArt(ev)}
+        ${hasRoute ? '<div class="rplay" data-rplay></div>' : `${coverArt(ev)}
         <img class="coverimg" data-coverimg alt="" hidden>
-        <span data-covertext>${icon('calendar', 44, 1.5)}</span>
-        ${live ? `<button class="ibtn coverbtn" data-coverbtn aria-label="Fotka v hlavičce">${icon('photo', 20)}</button><input type="file" accept="image/*" data-coverfile hidden>` : ''}
-        <img class="coverlogo" src="logo-badge.png" alt="">
+        <span data-covertext>${icon('calendar', 44, 1.5)}</span>`}
+        ${live ? `<button class="ibtn coverbtn" data-coverbtn aria-label="Fotka v hlavičce"${hasRoute ? ' hidden' : ''}>${icon('photo', 20)}</button><input type="file" accept="image/*" data-coverfile hidden>` : ''}
+        ${hasRoute ? '' : '<img class="coverlogo" src="logo-badge.png" alt="">'}
       </div>
       <div class="scroll" style="padding-top:18px">
         <div class="eyebrow ${past ? '' : 'live'}" style="color:${past ? 'var(--muted)' : ''}">${past ? 'Proběhlo · ' + esc(relDays(ev.start)) : esc(relDays(ev.start))}${ev.isTest ? ' · testovací akce' : ''}</div>
@@ -247,6 +250,8 @@ function mountDetail(host, ev, live) {
       }
     };
 
+    if (hasRoute) drawRouteMap(host.querySelector('[data-rplay]'), ev, { cover: true });
+
     host.querySelector('[data-share]').onclick = async () => {
       const text = `${ev.title}\n${fmtWhen(ev)}${ev.place ? '\n' + ev.place : ''}`;
       try {
@@ -304,6 +309,11 @@ function mountDetail(host, ev, live) {
       row.style.display = '';
       row.innerHTML = `${icon('photo')}<div class="k"><b>Album fotek</b><span>zatím není</span></div><button class="link" data-addalbum>Přidat album</button>`;
       row.querySelector('[data-addalbum]').onclick = () => albumFlow(ev);
+      return;
+    }
+    if (host.querySelector('[data-rplay]')) {   // v hlavičce je trasa → album jako řádek
+      row.style.display = '';
+      row.innerHTML = `${icon('photo')}<div class="k"><b>Album fotek</b><span>fotky z akce</span></div><a class="link" href="${esc(album)}" target="_blank" rel="noopener">Otevřít album</a>`;
       return;
     }
     // Album se otevírá klepnutím na obrázek nahoře (celá plocha), řádek v seznamu není potřeba.
