@@ -10,7 +10,7 @@
 // takže se stará aplikace ani notifikace ničeho nedotknou.
 import {
   db, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc,
-  query, orderBy, onSnapshot, writeBatch, serverTimestamp, Timestamp, deleteField
+  query, orderBy, onSnapshot, writeBatch, serverTimestamp, Timestamp, deleteField, where, limit, callFunction
 } from './firebase.js';
 import { TEST_MODE, GOOGLE_API_KEY, GOOGLE_CALENDAR_ID } from './config.js';
 import { toDate } from './util.js';
@@ -308,6 +308,43 @@ export async function loadAlbum(ev) {
     albumCache.set(ev.id, u);
     return u;
   } catch (e) { return ''; }
+}
+
+// ---------- náhledy alba (albumPreviews/{id}: { url, photos[], count, at }) ----------
+// Server (funkce albumPreview) je stáhne ze sdíleného alba Google Fotek a drží 12 h.
+// Když album nic nevrátí, zkusí se fotky z check-inů u akce.
+const previewCache = new Map();
+export const cachedAlbumPreview = (id) => previewCache.get(id);
+export async function loadAlbumPreview(ev, onUpdate) {
+  let cur = previewCache.get(ev.id) || null;
+  try {
+    const s = await getDoc(doc(db, 'albumPreviews', ev.id));
+    if (s.exists()) {
+      const d = s.data();
+      cur = { photos: d.photos || [], count: d.count || 0 };
+      const url = ev.photoAlbumApp || ev.photoAlbum || '';
+      const stale = !d.at || Date.now() - d.at > 12 * 3600e3 || (url && d.url !== url);
+      if (!stale && cur.photos.length) { previewCache.set(ev.id, cur); return cur; }
+    }
+  } catch (e) { /* nic */ }
+  if (cur && cur.photos.length) previewCache.set(ev.id, cur);
+  // Obnova na serveru — výsledek přijde přes onUpdate (první vykreslení nečeká).
+  const fresh = callFunction('albumPreview', { eventId: ev.id }).then((r) => r && r.photos ? { photos: r.photos, count: r.count || r.photos.length } : null).catch(() => null)
+    .then(async (r) => {
+      if (r && r.photos.length) return r;
+      const ci = await checkinPhotos(ev.id);
+      return ci.length ? { photos: ci.slice(0, 4), count: ci.length, ci: true } : (cur || { photos: [], count: 0 });
+    })
+    .then((r) => { previewCache.set(ev.id, r); if (onUpdate) onUpdate(r); return r; });
+  return cur && cur.photos.length ? cur : fresh;
+}
+async function checkinPhotos(id) {
+  try {
+    const s = await getDocs(query(collection(db, 'placeCheckins'), where('eventId', '==', id), limit(40)));
+    const out = [];
+    s.forEach((d) => { const x = d.data(); [x.photo, ...(x.morePhotos || [])].filter(Boolean).forEach((p) => out.push(p)); });
+    return out;
+  } catch (e) { return []; }
 }
 
 // ---------- fotka v hlavičce akce (v2_covers/{id}: { img: dataURL }) ----------

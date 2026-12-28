@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.31',
+    date: '28. 12. 2026',
+    items: ['U proběhlé akce jsou album a počasí vedle sebe: album ukazuje náhledy prvních fotek z Google Fotek a počet dalších, počasí velkou teplotu.', 'Když album náhledy nevrátí, ukážou se fotky z check-inů u akce.']
+  },
+  {
     version: '3.30',
     date: '28. 12. 2026',
     items: ['Přehrávání trasy na konci ukáže i název cíle a čas příchodu; cíl je i v legendě pod mapou.', 'Na hlavičce s mapou trasy už nesvítí tlačítko pro fotku.']

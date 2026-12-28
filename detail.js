@@ -4,7 +4,7 @@ import { avatar, toast, confirmDanger, spinner, choose, faces } from './ui.js';
 import { myName, isAdmin } from './auth.js';
 import {
   watchEvents, findEvent, events, isPast, canWrite, watchAttendance, watchComments, addComment,
-  deleteComment, watchItems, addItem, toggleItem, loadAlbum, icsFor, shareIcs, prefetchEvent, neighboursOf, cachedAlbum,
+  deleteComment, watchItems, addItem, toggleItem, loadAlbum, loadAlbumPreview, cachedAlbumPreview, icsFor, shareIcs, prefetchEvent, neighboursOf, cachedAlbum,
   cachedAttendance, cachedComments, cachedItems,
   cachedCover, loadCover, setCover, removeCover, shrinkPhoto, watchLikes, cachedLikes, toggleLike, reactComment, saveAttendees, watchEventCheckins, toggleEventCheckin, deleteItem
 } from './store.js';
@@ -55,6 +55,7 @@ export function render(root, { id }) {
 // tlačítka, swipe); jinak náhled pro swipe z předem načtených dat.
 function mountDetail(host, ev, live) {
   let att = null, comments = null, items = null, album = null;
+  let wxPast = null, prev = cachedAlbumPreview(ev.id) || null, prevAsked = !live;   // dlaždice album + počasí
   const unsubs = [];
 
   function shell() {
@@ -96,6 +97,7 @@ function mountDetail(host, ev, live) {
           <div data-albumrow style="display:none"></div>
           ${(ev.driveFiles || []).map((f) => `<a class="rowlink" href="${esc(f.url)}" target="_blank" rel="noopener">${icon('file')}<div class="k"><b>${esc(f.title)}</b></div>${icon('next', 18)}</a>`).join('')}
         </div>
+        <div data-alwx></div>
         <div data-wx></div>
         ${past ? `<div class="two moneyrow" data-money style="margin-top:12px"><button class="btn" data-pay>${icon('wallet', 20)}<span>Příspěvek</span></button><button class="btn" data-exp hidden>${icon('receipt', 20)}<span>Náklady</span></button></div>` : ''}
         ${descText(ev) ? `<div class="card" style="margin-top:12px;padding:14px;font-size:14px;line-height:1.5;color:var(--ink2);overflow-wrap:anywhere">${linkify(descText(ev))}</div>` : ''}
@@ -301,9 +303,46 @@ function mountDetail(host, ev, live) {
     if (img) { el.src = img; el.hidden = false; } else { el.hidden = true; el.removeAttribute('src'); }
   }
 
+  // Proběhlá akce s albem i počasím: dvě dlaždice vedle sebe — vlevo náhledy fotek, vpravo počasí.
+  function drawAlwx() {
+    const box = host.querySelector('[data-alwx]');
+    if (!box) return false;
+    if (!(album && wxPast && ev.start <= new Date())) { box.innerHTML = ''; return false; }
+    if (!prevAsked) {
+      prevAsked = true;
+      const upd = (r) => { if (r) { prev = r; drawAlwx(); } };
+      loadAlbumPreview(ev, upd).then(upd).catch(() => {});
+    }
+    const ph = (prev && prev.photos) || [], n = (prev && prev.count) || ph.length;
+    const more = n >= 100 ? '100+' : n > 4 ? '+' + (n - 3) : '';
+    const tiles = ph.length >= 4 ? ph.slice(0, 4).map((u, i) => `<span class="alw-ph"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('err')">${i === 3 && more ? `<b>${more}</b>` : ''}</span>`).join('')
+      : ph.length ? `<span class="alw-ph one"><img src="${esc(ph[0])}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('err')">${n > 1 ? `<b>+${n - 1}</b>` : ''}</span>` : '';
+    const w = wxPast;
+    box.innerHTML = `<div class="alwx">
+      <a class="alw-album${tiles ? ' hasph' : ''}" href="${esc(album)}" target="_blank" rel="noopener" aria-label="Otevřít album fotek${n ? ' (' + n + ' fotek)' : ''}">
+        ${tiles ? `<span class="alw-grid${ph.length < 4 ? ' g1' : ''}">${tiles}</span><span class="alw-pill">${icon('photo', 16)}Album</span>`
+          : `<span class="alw-ic">${icon('photo', 22)}</span><b>Album fotek</b><span class="alw-go">Otevřít ›</span>`}
+      </a>
+      <div class="alw-wx">
+        <div class="alw-hd"><span>Počasí</span><span class="alw-wi" aria-hidden="true">${w.icon}</span></div>
+        <div class="alw-t">${esc(tempRange(w).replace(' °C', '°'))}</div>
+        <div class="alw-s">${esc(w.desc.toLowerCase())} · ${w.mm > 0 ? String(w.mm).replace('.', ',') + ' mm' : 'bez srážek'}</div>
+      </div>
+    </div>`;
+    host.querySelectorAll('[data-wxrow]').forEach((x) => x.remove());
+    const row = host.querySelector('[data-albumrow]');
+    if (row) row.style.display = 'none';
+    return true;
+  }
+
   function drawAlbum() {
     const row = host.querySelector('[data-albumrow]');
     if (!row) return;
+    if (album && drawAlwx()) {
+      const ct = host.querySelector('[data-covertext]');
+      if (ct && !host.querySelector('[data-rplay]')) ct.innerHTML = `<a class="coverlink" href="${esc(album)}" target="_blank" rel="noopener"><span class="coveric">${icon('photo', 40, 1.5)}</span><span class="coverlbl">Otevřít album</span></a>`;
+      return;
+    }
     if (!album) {
       if (!canAddAlbum(ev) || ev.start > new Date()) return;
       row.style.display = '';
@@ -330,6 +369,8 @@ function mountDetail(host, ev, live) {
     const range = tempRange(w);
     if (w.past) {
       box.innerHTML = '';
+      wxPast = w;
+      if (drawAlwx()) return;
       host.querySelector('.info')?.insertAdjacentHTML('beforeend', `<div data-wxrow><span class="wxic">${w.icon}</span><div class="k"><b>Počasí bylo ${range}</b><span>${w.mm > 0 ? String(w.mm).replace('.', ',') + ' mm srážek' : 'bez srážek'} · ${esc(w.desc.toLowerCase())}</span></div></div>`);
       return;
     }
