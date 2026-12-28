@@ -540,27 +540,28 @@ async function renderPages(title, evs, tab) {
       const sk = ev.route ? sketch(ev) : null;
       const at = new Map();
       if (sk) sk.marks.forEach((m, i) => { const n = paras.length; const kk = i === 0 ? 0 : i === sk.marks.length - 1 ? n - 1 : Math.min(n - 2, Math.max(1, Math.round(m.p[1] * (n - 1)))); if (!at.has(kk)) at.set(kk, []); at.get(kk).push(i); });
-      const rows = [], cs = [], mk = [], sideBot = { l: -1, r: -1 };
+      const rows = [], cs = [], mk = [], sideBot = { l: { pg: -1, y: -1 }, r: { pg: -1, y: -1 } };   // spodek posledního ostrůvku na každé straně (po stránkách)
       const rec = () => rows.push({ page: pages.length - 1, y });
       const W = PW - 2 * M;
       paras.forEach((p, pi) => {
         snap(); if (y + 2 * ROW > PH - 110) { newPage(); snap(); }
         (at.get(pi) || []).forEach((i) => {
           const m = sk.marks[i], side = m.p[0] < 0.5 ? 'l' : 'r', pg = pages.length - 1;
-          const top = Math.max(y, sideBot[side] > 0 && sideBot.pg === pg ? sideBot[side] : y);
+          const top = Math.max(y, sideBot[side].pg === pg ? sideBot[side].y : y);
           cx.font = `bold 32px ${C.font}`; const lw = Math.max(cx.measureText(m.name).width, 90);
           const x0 = side === 'l' ? M : PW - M - (64 + 10 + lw), x1 = x0 + 64 + 10 + lw;
           floats.push({ page: pg, side, x0, x1, top, bot: top + 2 * ROW });
-          sideBot[side] = top + 2 * ROW; sideBot.pg = pg;
+          sideBot[side] = { pg, y: top + 2 * ROW };
           const dx = side === 'l' ? x0 + 32 : x1 - 32;
           mk.push({ i, page: pg, dx, dy: top + ROW, m, side, lw });
           cs[i] = [(dx - M) / W, rows.length + (top - y) / ROW + 1];
         });
         paraGrid(p, 39, { rec });
       });
+      ['l', 'r'].forEach((sd) => { if (sideBot[sd].pg === pages.length - 1) y = Math.max(y, sideBot[sd].y); });   // pod poslední ostrůvek
       if (sk && rows.length) {
         const f = sketchMapper(sk, cs);
-        const toXY = ([fx, fs]) => { const r = Math.max(0, Math.min(rows.length - 1, Math.floor(fs))); const row = rows[r]; return { page: row.page, x: M + fx * W, y: row.y + (fs - r) * ROW }; };
+        const toXY = ([fx, fs]) => { fs = Math.max(0, Math.min(rows.length, fs)); const r = Math.max(0, Math.min(rows.length - 1, Math.floor(fs))); const row = rows[r]; return { page: row.page, x: M + fx * W, y: row.y + Math.min(1, fs - r) * ROW }; };   // čára nikdy pod poslední řádek textu
         const strokeOn = (ptsXY, dash) => {   // po stránkách, „pod“ text (násobení barev)
           let cur = null;
           const go = () => { if (!cur || cur.l.length < 2) return; const c = pages[cur.page].getContext('2d'); c.save(); c.globalCompositeOperation = 'multiply'; c.strokeStyle = 'rgba(63,138,58,.5)'; c.lineWidth = dash ? 7 : 10; c.lineCap = c.lineJoin = 'round'; if (dash) c.setLineDash([16, 14]); c.beginPath(); cur.l.forEach((q, j) => (j ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.stroke(); c.restore(); };

@@ -5,7 +5,7 @@ export const CHANGELOG = [
   {
     version: '3.37',
     date: '28. 12. 2026',
-    items: ['PDF kroniky je připravené na oboustranný tisk: u hřbetu je širší okraj – liché stránky vlevo, sudé vpravo. V sešitovém zápisu se podle toho přesouvá i děrování a červená linka.']
+    items: ['PDF kroniky je připravené na oboustranný tisk: u hřbetu je širší okraj – liché stránky vlevo, sudé vpravo. V sešitovém zápisu se podle toho přesouvá i děrování a červená linka.', 'Zelená trasa v PDF zápisu končí v cíli nad tabulkou trasy a fotkami; zastávky na pravé straně už neskáčou na konec stránky.']
   },
   {
     version: '3.36',
