@@ -1,7 +1,7 @@
 // Parta: můj účet, schvalování členů, import akcí, odhlášení.
 import { esc, icon, fmtStamp, cake, mono } from './util.js';
 import { tabbar, avatar, toast, choose, confirmDanger, spinner, avatarImage } from './ui.js';
-import { session, isAdmin, logout, watchMembers, approveMember, setRole, removeMember, changeMyLabel, setMemberLabel } from './auth.js';
+import { session, isAdmin, isRealAdmin, viewAsMember, setViewAsMember, logout, watchMembers, approveMember, setRole, removeMember, changeMyLabel, setMemberLabel } from './auth.js';
 import { importCalendar, events, watchEvents, setMyAvatar } from './store.js';
 import { TEST_MODE, PARTY_NAMES, LIVE, nameLabel, gx, MEMBER_LABELS } from './config.js';
 import { db, doc, updateDoc, callFunction } from './firebase.js';
@@ -30,11 +30,12 @@ function labelProblem(v, own) {
 
 export function render(root) {
   const admin = isAdmin();
+  const realAdmin = isRealAdmin();
   const me = session.member;
   let members = null;
 
   root.innerHTML = `<div class="screen">
-    <div class="top"><a class="ibtn" href="#/akce" aria-label="Zpět">${icon('back')}</a><div style="flex:1;min-width:0"><div class="h1">Parta</div><div class="sub">${admin ? 'Jsi správce' : 'Člen party'}</div></div><a class="ibtn" style="color:inherit" href="#/prirucka" aria-label="Příručka k aplikaci" title="Příručka">${mono('book', 24)}</a><button class="ibtn" data-qr aria-label="QR kód aplikace">${qrIcon}</button></div>
+    <div class="top"><a class="ibtn" href="#/akce" aria-label="Zpět">${icon('back')}</a><div style="flex:1;min-width:0"><div class="h1">Parta</div><div class="sub">${admin ? 'Jsi správce' : realAdmin ? 'Jsi správce · zobrazení jako člen' : 'Člen party'}</div></div><a class="ibtn" style="color:inherit" href="#/prirucka" aria-label="Příručka k aplikaci" title="Příručka">${mono('book', 24)}</a><button class="ibtn" data-qr aria-label="QR kód aplikace">${qrIcon}</button></div>
     <div class="scroll">
       <div class="card" style="display:flex;align-items:center;gap:14px">
         <button class="avbtn" data-avatar aria-label="Profilová fotka">${avatar(me.name, 52)}<span class="avcam">${icon('photo', 13, 2.4)}</span></button><input type="file" accept="image/*" data-avfile hidden>
@@ -47,8 +48,10 @@ export function render(root) {
       <div class="section-h">Notifikace</div>
       <button class="btn block" data-push style="justify-content:space-between"><span style="display:inline-flex;gap:8px;align-items:center">${icon('bell', 18)}Notifikace v tomhle telefonu</span><b data-pushstate>${isPushOn() ? 'zapnuté' : 'vypnuté'}</b></button>
       <div class="note" style="margin-top:8px">Lajky, Jdu, komentáře, zprávy v chatu, hry, nová alba… Když máš zapnuté obě aplikace, chodí upozornění jen do nové.</div>
-      ${admin ? `<div class="section-h">Pro správce</div>
-      ${testLabHtml()}
+      ${realAdmin ? `<div class="section-h">Pro správce</div>
+      <button class="btn block" data-asmember style="justify-content:space-between"><span style="display:inline-flex;gap:8px;align-items:center">${icon('users', 18)}Zobrazit KoKrŠNeK jako člen</span><b>${viewAsMember() ? 'zapnuto' : 'vypnuto'}</b></button>
+      <div class="note" style="margin-top:8px">Uvidíš všechno tak, jak to vidí běžný člen, bez správcovských tlačítek. Platí jen v tomhle zařízení, vypnout to jde tady.</div>` : ''}
+      ${admin ? `<div style="height:12px"></div>${testLabHtml()}
       <button class="btn block" data-ciofr style="margin-top:10px;justify-content:flex-start;gap:8px">📍 Nabídka check-inu podle skutečné polohy</button>
       <a class="btn block" href="#/kronika/akce/ukazka" style="margin-top:10px;justify-content:flex-start;gap:8px">📖 Ukázková kronika (Mikuláš s trasou)</a>` : ''}
 
@@ -135,6 +138,13 @@ export function render(root) {
     olderBtn.setAttribute('aria-expanded', String(!list.hidden));
   };
 
+  const asm = root.querySelector('[data-asmember]');
+  if (asm) asm.onclick = () => {
+    const on = !viewAsMember();
+    setViewAsMember(on);
+    toast(on ? 'Teď vidíš KoKrŠNeK jako člen' : 'Zpět v zobrazení správce');
+    setTimeout(() => location.reload(), 600);   // ať se přepnou i ostatní obrazovky
+  };
   root.querySelector('[data-out]').onclick = async () => {
     const v = await choose({ title: 'Odhlásit se?', buttons: [{ label: 'Odhlásit', value: true, kind: 'no' }, { label: 'Zrušit', value: false }] });
     if (v) logout();

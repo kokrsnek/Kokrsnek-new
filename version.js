@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.29',
+    date: '28. 12. 2026',
+    items: ['Správce si v Partě může zapnout „Zobrazit KoKrŠNeK jako člen“ a vidět vše bez správcovských tlačítek (jen v tom zařízení).']
+  },
+  {
     version: '3.28',
     date: '28. 12. 2026',
     items: ['Akce s trasou z GPX mají v hlavičce místo obrázku mapu trasy s kilometry, stoupáním a časem.', 'Tlačítkem ▶ (nebo klepnutím na mapu) se trasa přehraje: čára se postupně kreslí, tečka ukazuje kilometry a čas a na zastávkách se zastaví s názvem. Přehrávat jde i mapu v kronice.']

@@ -23,7 +23,13 @@ export const isAdminEmail = (user) =>
   ADMIN_EMAILS.map((e) => e.toLowerCase()).includes(user.email.toLowerCase());
 
 export const isApproved = () => session.member?.status === 'approved';
-export const isAdmin = () => isApproved() && session.member?.role === 'admin';
+export const isRealAdmin = () => isApproved() && session.member?.role === 'admin';
+// Správce si může v Partě přepnout „Zobrazit jako člen“: KoKrŠNeK se pak chová, jako by nebyl
+// správce (jen zobrazení v tomhle zařízení; oprávnění v databázi zůstávají).
+const VIEW_KEY = 'kk2ViewAsMember';
+export const viewAsMember = () => { try { return localStorage.getItem(VIEW_KEY) === '1'; } catch (e) { return false; } };
+export function setViewAsMember(on) { try { if (on) localStorage.setItem(VIEW_KEY, '1'); else localStorage.removeItem(VIEW_KEY); } catch (e) { /* nic */ } }
+export const isAdmin = () => isRealAdmin() && !viewAsMember();
 export const myName = () => session.member?.name || '';
 
 let memberUnsub = null;
