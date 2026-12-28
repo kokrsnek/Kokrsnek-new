@@ -181,6 +181,8 @@ export function kronikaStory(ev, k) {
 }
 // Původní zápis v prostém textu pro úpravu (tučné → **…**).
 const plainPara = (h) => h.replace(/<b>(.*?)<\/b>/g, '**$1**').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+// Aktuální zápis (upravený nebo automatický) jako prostý text pro ruční úpravu.
+const storyPlain = (ev, k) => (k.custom && k.custom.paras && k.custom.paras.length ? k.custom.paras : autoStory(ev, k).map(plainPara)).join('\n\n');
 function autoStory(ev, k) {
   const P = [];
   const d = ev.start;
@@ -329,18 +331,27 @@ function notesSheet(ev, k, redraw) {
   bd.className = 'backdrop'; bd.dataset.knotes = '1';
   const has = !!(k.custom && k.custom.paras && k.custom.paras.length);
   bd.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="kn-h"><div class="grab"></div>
-    <h3 id="kn-h">Poznámky do kroniky</h3>
+    <h3 id="kn-h">Úprava kroniky</h3>
+    <div class="seg kn-tabs"><button type="button" data-kn-tab="ai" class="on">Podle poznámek</button><button type="button" data-kn-tab="txt">Upravit text</button></div>
+    <div data-kn-pane="txt" hidden>
+      <label class="sr" for="kn-x">Text zápisu</label>
+      <textarea id="kn-x" class="input" rows="14" maxlength="20000" style="width:100%;box-sizing:border-box;resize:vertical;line-height:1.45">${esc(storyPlain(ev, k))}</textarea>
+      <p class="sub" style="margin:6px 0 0">Odstavce odděl prázdným řádkem, tučně napiš jako **jméno**.</p>
+      <div class="two" style="margin-top:14px"><button class="btn" data-kn-close>Zavřít</button><button class="btn primary" data-kn-save>Uložit text</button></div>
+    </div>
+    <div data-kn-pane="ai">
     <div class="kn-styles" role="radiogroup" aria-label="Styl zápisu">${KN_STYLES.map((x) => `<button type="button" role="radio" data-kn-st="${x.id}">${x.ic}${x.name}</button>`).join('')}</div>
     <label class="sr" for="kn-t">Poznámky</label>
     <textarea id="kn-t" class="input" rows="7" maxlength="4000" style="width:100%;box-sizing:border-box;resize:vertical;line-height:1.45" placeholder="Např. U Hastrmana Bazi spadl do potoka, Pif vyhrál soutěž v hodu špekáčkem…">${esc((k.custom && k.custom.notes) || '')}</textarea>
     <div class="kn-sample"><b>Ukázka stylu</b><span data-kn-sample></span></div>
     ${has ? `<p class="sub" style="margin:8px 0 0">Teď se ukazuje upravený zápis${k.custom.by ? ` (${esc(k.custom.by)})` : ''}.</p>` : ''}
     <div class="two" style="margin-top:14px"><button class="btn" data-kn-close>Zavřít</button><button class="btn primary" data-kn-go>Upravit zápis</button></div>
+    </div>
     ${has ? '<button class="btn block" data-kn-reset style="margin-top:10px">Vrátit původní zápis</button>' : ''}
   </div>`;
   bd.addEventListener('click', (e) => { if (e.target === bd) bd.remove(); });
   document.body.appendChild(bd);
-  const ta = bd.querySelector('textarea'), go = bd.querySelector('[data-kn-go]');
+  const ta = bd.querySelector('#kn-t'), go = bd.querySelector('[data-kn-go]');
   let style = (k.custom && k.custom.style) || (() => { try { return localStorage.getItem('kk2KronStyle') || 'T'; } catch (e) { return 'T'; } })();
   const setStyle = (st) => {
     style = st;
@@ -349,13 +360,28 @@ function notesSheet(ev, k, redraw) {
   };
   bd.querySelectorAll('[data-kn-st]').forEach((b) => { b.onclick = () => { setStyle(b.dataset.knSt); try { localStorage.setItem('kk2KronStyle', style); } catch (e) { /* nic */ } }; });
   setStyle(style);
-  bd.querySelector('[data-kn-close]').onclick = () => bd.remove();
+  bd.querySelectorAll('[data-kn-close]').forEach((b) => { b.onclick = () => bd.remove(); });
+  bd.querySelectorAll('[data-kn-tab]').forEach((b) => { b.onclick = () => {
+    bd.querySelectorAll('[data-kn-tab]').forEach((x) => x.classList.toggle('on', x === b));
+    bd.querySelectorAll('[data-kn-pane]').forEach((p) => { p.hidden = p.dataset.knPane !== b.dataset.knTab; });
+  }; });
+  const tx = bd.querySelector('#kn-x'), sv = bd.querySelector('[data-kn-save]');
+  sv.onclick = async () => {
+    const paras = tx.value.replace(/\r/g, '').split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+    if (!paras.length) { toast('Zápis je prázdný.'); tx.focus(); return; }
+    sv.disabled = true; sv.textContent = 'Ukládám…';
+    try {
+      const r = await callFunction('kronikaRewrite', { eventId: ev.id, manual: true, paras });
+      k.custom = { ...(k.custom || {}), paras: r.paras || paras, manual: true, at: Date.now() };
+      bd.remove(); redraw(); toast('Text kroniky je uložený.');
+    } catch (e) { sv.disabled = false; sv.textContent = 'Uložit text'; toast('Nepodařilo se uložit, zkus to znovu.'); }
+  };
   go.onclick = async () => {
     const notes = ta.value.trim();
     if (!notes) { toast('Napiš nejdřív poznámky.'); ta.focus(); return; }
     go.disabled = true; go.textContent = 'Přepisuju…';
     try {
-      const r = await callFunction('kronikaRewrite', { eventId: ev.id, notes, style, base: autoStory(ev, k).map(plainPara) });
+      const r = await callFunction('kronikaRewrite', { eventId: ev.id, notes, style, base: k.custom && k.custom.manual && k.custom.paras ? k.custom.paras : autoStory(ev, k).map(plainPara) });   // ruční úpravy se při přepisu zachovají
       k.custom = { notes, style, paras: r.paras || [], by: '', at: Date.now() };
       bd.remove(); redraw(); toast('Kronika je upravená.');
     } catch (e) {

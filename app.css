@@ -1754,3 +1754,4 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .kn-sample{margin-top:12px;background:var(--card);border:1.5px dashed var(--line2,var(--line));border-radius:18px;padding:10px 14px;display:flex;flex-direction:column;gap:3px}
 .kn-sample b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .kn-sample span{font-size:14px;line-height:1.45;font-style:italic;color:var(--ink2)}
+.seg.kn-tabs{margin:4px 0 14px}
