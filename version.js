@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.27',
+    date: '28. 12. 2026',
+    items: ['Nová a upravovaná akce: u pole Místo je našeptávač míst z Mapy.com (podniky, obce, ulice i adresy).']
+  },
+  {
     version: '3.26',
     date: '27. 12. 2026',
     items: ['Check-in je „právě tady“ 3 hodiny (dřív 24). Skončí dřív, když uděláš nový nebo otevřeš KoKrŠNeK dál než 500 m od místa.', 'Půl hodiny před koncem přijde „Jsi tu ještě?“ – Ano prodlouží check-in o další 3 hodiny, Ne ho ukončí.']

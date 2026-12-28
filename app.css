@@ -1712,3 +1712,4 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .sdtools button b{display:flex;height:28px;align-items:center;justify-content:center}
 .sdtools button.on b{color:var(--accent-text)}
 .sdtools .sdbadge{position:absolute;top:2px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--accent-text);color:var(--on-accent,#fff);font-size:10px;font-style:normal;font-weight:700;line-height:16px;text-align:center}
+.field .cimapy{margin:8px 0 0}

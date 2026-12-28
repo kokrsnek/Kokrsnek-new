@@ -3,7 +3,7 @@ import { esc, icon, pad2 } from './util.js';
 import { toast, confirmDanger, spinner } from './ui.js';
 import { myName, isAdmin } from './auth.js';
 import { watchEvents, findEvent, events, saveEvent, deleteEvent } from './store.js';
-import { TEST_MODE, LIVE } from './config.js';
+import { TEST_MODE, LIVE, MAPY_API_KEY } from './config.js';
 import { parseGpx, nameStops, PLACE_NAMES } from './route.js';
 
 const dStr = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -37,7 +37,7 @@ export function render(root, { id }) {
           <label>Začátek <span style="display:flex;gap:6px"><input type="date" name="sd" value="${dStr(s)}"><input type="time" name="st" value="${tStr(s)}" data-time></span></label>
           <label>Konec <span style="display:flex;gap:6px"><input type="date" name="ed" value="${dStr(endDay)}"><input type="time" name="et" value="${tStr(e)}" data-time></span></label>
         </div>
-        <div class="field"><label for="f-place">Místo</label><input id="f-place" class="input" name="place" maxlength="200" value="${esc(ev?.place || '')}" placeholder="Adresa nebo název místa"></div>
+        <div class="field"><label for="f-place">Místo</label><input id="f-place" class="input" name="place" maxlength="200" value="${esc(ev?.place || '')}" placeholder="Adresa nebo název místa" autocomplete="off"><div class="cimapy" data-plsug hidden></div></div>
         <div class="field"><label for="f-desc">Popis</label><textarea id="f-desc" class="input" name="description" rows="4" maxlength="4000" placeholder="Co, jak, kdo co bere…">${esc(ev?.description || '')}</textarea></div>
         <div class="field"><label for="f-album">Odkaz na album fotek</label><input id="f-album" class="input" name="photoAlbum" type="url" inputmode="url" value="${esc(ev?.photoAlbum || '')}" placeholder="https://photos.app.goo.gl/…"></div>
         ${isAdmin() ? `<details class="kzadm"${ev && (ev.program || ev.route || ev.gps) ? ' open' : ''}><summary>Kronika a trasa <small>jen správce</small></summary>
@@ -52,6 +52,7 @@ export function render(root, { id }) {
       </form>
     </div>`;
     const form = root.querySelector('form');
+    placeSuggest(form.place, root.querySelector('[data-plsug]'), form.gps);
     const err = root.querySelector('.err');
     const syncTimes = () => root.querySelectorAll('[data-time]').forEach((t) => { t.style.display = form.allDay.checked ? 'none' : ''; });
     // Přepnutí akce „0:00 – 0:00 dalšího dne“ na celodenní: konec je ten předchozí den, ne další.
@@ -171,4 +172,42 @@ export function render(root, { id }) {
     draw(ev);
   });
   return unsub;
+}
+
+// Našeptávač míst z Mapy.com pod polem „Místo“. Výběr doplní „Název, Obec“;
+// správci, který nemá vyplněné GPS, doplní i souřadnice (přesná mapa a počasí).
+function placeSuggest(input, box, gpsInput) {
+  if (!input || !box || !MAPY_API_KEY) return;
+  let t = 0, ctl = null, items = [];
+  const hide = () => { box.hidden = true; box.innerHTML = ''; };
+  const ask = async (q) => {
+    if (ctl) ctl.abort();
+    ctl = new AbortController();
+    const p = new URLSearchParams({ query: q, lang: 'cs', limit: '6', apikey: MAPY_API_KEY });
+    ['poi', 'regional.municipality', 'regional.municipality_part', 'regional.street', 'regional.address'].forEach((x) => p.append('type', x));
+    try {
+      const r = await fetch('https://api.mapy.com/v1/suggest?' + p, { signal: ctl.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      if (input.value.trim() !== q) return;
+      items = (j.items || []).filter((x) => x.name).map((x) => ({ name: x.name, loc: x.location || '', type: x.type || '', lat: x.position && x.position.lat, lng: x.position && x.position.lon }));
+      if (!items.length) { hide(); return; }
+      box.innerHTML = `<div class="cisugs">${items.map((x, i) => `<button type="button" class="cisug" data-pi="${i}"><b>${esc(x.name)}</b>${x.loc ? `<span>${esc(x.loc)}</span>` : ''}</button>`).join('')}</div><div class="cimapysrc">Návrhy z Mapy.com</div>`;
+      box.hidden = false;
+      box.querySelectorAll('[data-pi]').forEach((b) => { b.onclick = () => {
+        const x = items[+b.dataset.pi];
+        const town = (x.loc.split(',')[0] || '').trim();
+        input.value = x.type.startsWith('regional.municipality') || !town || x.name.includes(town) ? x.name : `${x.name}, ${town}`;
+        if (gpsInput && !gpsInput.value.trim() && x.lat != null) gpsInput.value = `${x.lat.toFixed(5)}, ${x.lng.toFixed(5)}`;
+        hide();
+      }; });
+    } catch (e) { if (e.name !== 'AbortError') { console.warn('Mapy.com našeptávač:', e); hide(); } }
+  };
+  input.addEventListener('input', () => {
+    clearTimeout(t);
+    const q = input.value.trim();
+    if (q.length < 2) { hide(); return; }
+    t = setTimeout(() => ask(q), 300);
+  });
+  input.addEventListener('blur', () => setTimeout(hide, 250));
 }
