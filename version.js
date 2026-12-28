@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.37',
+    date: '28. 12. 2026',
+    items: ['PDF kroniky je připravené na oboustranný tisk: u hřbetu je širší okraj – liché stránky vlevo, sudé vpravo. V sešitovém zápisu se podle toho přesouvá i děrování a červená linka.']
+  },
+  {
     version: '3.36',
     date: '28. 12. 2026',
     items: ['Bublina s názvem zastávky při přehrávání trasy už neuteče mimo mapu – u okraje se přitiskne dovnitř, nahoře se ukáže pod tečkou.']

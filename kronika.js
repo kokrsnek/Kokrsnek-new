@@ -401,7 +401,8 @@ export function renderYear(root, { year }) {
 }
 
 // ---------- PDF: vykreslí se v telefonu do obrázků A4 a zabalí do PDF (bez tisku – ten připnutá aplikace na iPhonu neumí) ----------
-const PW = 1240, PH = 1754, M = 96;   // A4 při 150 dpi
+// A4 při 150 dpi. GUT = navíc u hřbetu pro oboustranný tisk: liché stránky mají širší levý okraj, sudé pravý.
+const PAGE_W = 1240, PH = 1754, M = 96, GUT = 56;
 const loadImg = (src) => new Promise((res) => {
   if (!src) return res(null);
   const im = new Image(); if (!src.startsWith('data:')) im.crossOrigin = 'anonymous';
@@ -421,16 +422,12 @@ async function renderPages(title, evs, tab) {
   if (A) { try { await Promise.all([document.fonts.load("40px 'KK Caveat'"), document.fonts.load("bold 40px 'KK Caveat'"), document.fonts.load("bold 40px 'KK Amatic'")]); } catch (e) { /* záložní písmo */ } }
   const C = A ? { bg: '#fffdf6', ink: '#1e2f4a', mute: '#2f5d8a', acc: '#7a2e12', font: "'KK Caveat', cursive", title: "'KK Amatic', cursive", k: 1.3 }
               : { bg: '#ffffff', ink: '#0b3a48', mute: '#4d7486', acc: '#0b5c73', font: 'Poppins, system-ui, sans-serif', title: 'Poppins, system-ui, sans-serif', k: 1 };
+  // Obsah se kreslí na průhledné plátno užší o GUT; papír (linky, děrování, okraj) a posun
+  // ke hřbetu se doplní až na konci podle toho, jestli je stránka lichá nebo sudá.
+  const PW = PAGE_W - GUT;
   const pages = []; let cv, cx, y;
   const newPage = () => {
     cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; cx = cv.getContext('2d');
-    cx.fillStyle = C.bg; cx.fillRect(0, 0, PW, PH);
-    if (A) {   // linkovaný sešit: modré linky, červený okraj, děrování
-      cx.strokeStyle = '#c9dcea'; cx.lineWidth = 2;
-      for (let ly = 140; ly < PH - 90; ly += 54) { cx.beginPath(); cx.moveTo(0, ly); cx.lineTo(PW, ly); cx.stroke(); }
-      cx.strokeStyle = '#e8a0a0'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(M - 22, 0); cx.lineTo(M - 22, PH); cx.stroke();
-      cx.fillStyle = '#e3e9ec'; for (let hy = 120; hy < PH - 80; hy += 130) { cx.beginPath(); cx.arc(36, hy, 13, 0, 7); cx.fill(); }
-    }
     cx.fillStyle = C.mute; cx.font = `22px ${C.font}`; cx.textAlign = 'center';
     cx.fillText(`KoKrŠNeK · ${title} · ${pages.length + 1}`, PW / 2, PH - 56); cx.textAlign = 'left';
     pages.push(cv); y = M;
@@ -601,7 +598,20 @@ async function renderPages(title, evs, tab) {
       cx.fillStyle = '#b23a2a'; cx.textAlign = 'center'; cx.font = `bold 26px ${C.font}`; cx.fillText('T.O.', 0, -8); cx.fillText('KoKrŠNeK', 0, 20); cx.font = `bold 20px ${C.font}`; cx.fillText(String(ev.start.getFullYear()), 0, 44); cx.restore();
     }
   }
-  return pages;
+  return pages.map((src, i) => {
+    const odd = i % 2 === 0;   // 1., 3., … stránka = pravá strana dvoustrany, hřbet vlevo
+    const out = document.createElement('canvas'); out.width = PAGE_W; out.height = PH; const c = out.getContext('2d');
+    c.fillStyle = C.bg; c.fillRect(0, 0, PAGE_W, PH);
+    if (A) {   // linkovaný sešit: modré linky, červený okraj a děrování u hřbetu
+      c.strokeStyle = '#c9dcea'; c.lineWidth = 2;
+      for (let ly = 140; ly < PH - 90; ly += 54) { c.beginPath(); c.moveTo(0, ly); c.lineTo(PAGE_W, ly); c.stroke(); }
+      const rx = odd ? GUT + M - 22 : PAGE_W - GUT - M + 22, hx = odd ? 36 : PAGE_W - 36;
+      c.strokeStyle = '#e8a0a0'; c.lineWidth = 3; c.beginPath(); c.moveTo(rx, 0); c.lineTo(rx, PH); c.stroke();
+      c.fillStyle = '#e3e9ec'; for (let hy = 120; hy < PH - 80; hy += 130) { c.beginPath(); c.arc(hx, hy, 13, 0, 7); c.fill(); }
+    }
+    c.drawImage(src, odd ? GUT : 0, 0);
+    return out;
+  });
 }
 
 // Ruční PDF: každá stránka = jeden JPEG (DCTDecode).
@@ -618,7 +628,7 @@ async function pagesToPdf(pages) {
     const p = 3 + i * 3, c = p + 1, im = p + 2, cs = `q 595.28 0 0 841.89 0 0 cm /I Do Q`;
     obj(p); push(`${p} 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${im} 0 R>>>>/Contents ${c} 0 R>>endobj\n`);
     obj(c); push(`${c} 0 obj<</Length ${cs.length}>>stream\n${cs}\nendstream endobj\n`);
-    obj(im); push(`${im} 0 obj<</Type/XObject/Subtype/Image/Width ${PW}/Height ${PH}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpgs[i].length}>>stream\n`); push(jpgs[i]); push('\nendstream endobj\n');
+    obj(im); push(`${im} 0 obj<</Type/XObject/Subtype/Image/Width ${PAGE_W}/Height ${PH}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpgs[i].length}>>stream\n`); push(jpgs[i]); push('\nendstream endobj\n');
   });
   const total = 3 + n * 3, xref = len;
   push(`xref\n0 ${total}\n0000000000 65535 f \n${Array.from({ length: total - 1 }, (_, i) => String(offs[i + 1]).padStart(10, '0') + ' 00000 n \n').join('')}trailer<</Size ${total}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`);
