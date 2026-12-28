@@ -1747,3 +1747,10 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .kz-rmap .rp-chip{font-size:12px;padding:5px 9px}
 .rp-tip{position:absolute;z-index:501;transform:translate(-50%,calc(-100% - 14px));background:#0e3b4a;color:#fff;font:600 12px/1.2 Poppins,system-ui,sans-serif;border-radius:10px;padding:4px 9px;white-space:nowrap;pointer-events:none}
 .rp-dot i{display:block;width:12px;height:12px;margin:0;border-radius:50%;background:#fff;border:4px solid #e2572b;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+/* Kronika – výběr stylu přepisu v poznámkách správce */
+.kn-styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 12px}
+.kn-styles button{height:44px;padding:0 6px;border-radius:22px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:13.5px;white-space:nowrap;min-width:0;font-weight:600;background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.kn-styles button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.kn-sample{margin-top:12px;background:var(--card);border:1.5px dashed var(--line2,var(--line));border-radius:18px;padding:10px 14px;display:flex;flex-direction:column;gap:3px}
+.kn-sample b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kn-sample span{font-size:14px;line-height:1.45;font-style:italic;color:var(--ink2)}

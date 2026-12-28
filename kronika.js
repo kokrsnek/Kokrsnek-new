@@ -317,6 +317,11 @@ export function renderEvent(root, { id }) {
   if (nb) nb.onclick = () => { if (k) notesSheet(ev, k, () => { if (root.isConnected) draw(); }); };
 }
 
+const KN_STYLES = [
+  { id: 'N', name: 'Normální', ic: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 6h14M5 11h14M5 16h9"/></svg>', sample: 'U Hastrmana jsme rozdělali dva ohně a opékali špekáčky. Oběd byl v Lysicích na bufetě.' },
+  { id: 'T', name: 'Trampský', ic: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2 3 4 4.5 4 7.5a4 4 0 0 1-8 0C8 8.5 10 7 12 3z"/><path d="M4 20l16-4M4 16l16 4"/></svg>', sample: 'U Hastrmana zaplály hned dva ohně a špekáčky se točily na klacku. V Lysicích jsme dali řízek, jak se na poutníky sluší.' },
+  { id: 'V', name: 'Vtipný', ic: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14a4.5 4.5 0 0 0 8 0M9 9.5h.01M15 9.5h.01"/></svg>', sample: 'U Hastrmana hořely dva ohně – jeden na špekáčky, druhý na ty, co přišli pozdě. V Lysicích řízek: se salátem pro svědomí, s hranolkama pro radost.' }
+];
 // Správce: poznámky, podle kterých Gemini (funkce kronikaRewrite) přepíše vygenerovaný zápis.
 function notesSheet(ev, k, redraw) {
   document.querySelectorAll('.backdrop[data-knotes]').forEach((x) => x.remove());
@@ -325,9 +330,10 @@ function notesSheet(ev, k, redraw) {
   const has = !!(k.custom && k.custom.paras && k.custom.paras.length);
   bd.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="kn-h"><div class="grab"></div>
     <h3 id="kn-h">Poznámky do kroniky</h3>
-    <p class="sub" style="margin:0 0 10px">Napiš, co doplnit nebo opravit – třeba kdo co vyhrál, co se stalo cestou, kdo nedorazil. Zápis se podle toho přepíše a uvidí ho všichni.</p>
+    <div class="kn-styles" role="radiogroup" aria-label="Styl zápisu">${KN_STYLES.map((x) => `<button type="button" role="radio" data-kn-st="${x.id}">${x.ic}${x.name}</button>`).join('')}</div>
     <label class="sr" for="kn-t">Poznámky</label>
     <textarea id="kn-t" class="input" rows="7" maxlength="4000" style="width:100%;box-sizing:border-box;resize:vertical;line-height:1.45" placeholder="Např. U Hastrmana Bazi spadl do potoka, Pif vyhrál soutěž v hodu špekáčkem…">${esc((k.custom && k.custom.notes) || '')}</textarea>
+    <div class="kn-sample"><b>Ukázka stylu</b><span data-kn-sample></span></div>
     ${has ? `<p class="sub" style="margin:8px 0 0">Teď se ukazuje upravený zápis${k.custom.by ? ` (${esc(k.custom.by)})` : ''}.</p>` : ''}
     <div class="two" style="margin-top:14px"><button class="btn" data-kn-close>Zavřít</button><button class="btn primary" data-kn-go>Upravit zápis</button></div>
     ${has ? '<button class="btn block" data-kn-reset style="margin-top:10px">Vrátit původní zápis</button>' : ''}
@@ -335,14 +341,22 @@ function notesSheet(ev, k, redraw) {
   bd.addEventListener('click', (e) => { if (e.target === bd) bd.remove(); });
   document.body.appendChild(bd);
   const ta = bd.querySelector('textarea'), go = bd.querySelector('[data-kn-go]');
+  let style = (k.custom && k.custom.style) || (() => { try { return localStorage.getItem('kk2KronStyle') || 'T'; } catch (e) { return 'T'; } })();
+  const setStyle = (st) => {
+    style = st;
+    bd.querySelectorAll('[data-kn-st]').forEach((b) => { const on = b.dataset.knSt === st; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+    bd.querySelector('[data-kn-sample]').textContent = KN_STYLES.find((x) => x.id === st).sample;
+  };
+  bd.querySelectorAll('[data-kn-st]').forEach((b) => { b.onclick = () => { setStyle(b.dataset.knSt); try { localStorage.setItem('kk2KronStyle', style); } catch (e) { /* nic */ } }; });
+  setStyle(style);
   bd.querySelector('[data-kn-close]').onclick = () => bd.remove();
   go.onclick = async () => {
     const notes = ta.value.trim();
     if (!notes) { toast('Napiš nejdřív poznámky.'); ta.focus(); return; }
     go.disabled = true; go.textContent = 'Přepisuju…';
     try {
-      const r = await callFunction('kronikaRewrite', { eventId: ev.id, notes, base: autoStory(ev, k).map(plainPara) });
-      k.custom = { notes, paras: r.paras || [], by: '', at: Date.now() };
+      const r = await callFunction('kronikaRewrite', { eventId: ev.id, notes, style, base: autoStory(ev, k).map(plainPara) });
+      k.custom = { notes, style, paras: r.paras || [], by: '', at: Date.now() };
       bd.remove(); redraw(); toast('Kronika je upravená.');
     } catch (e) {
       go.disabled = false; go.textContent = 'Upravit zápis';

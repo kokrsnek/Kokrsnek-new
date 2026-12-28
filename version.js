@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.35',
+    date: '28. 12. 2026',
+    items: ['V poznámkách do kroniky si správce vybere styl přepisu – Normální, Trampský nebo Vtipný – s ukázkou, jak bude zápis znít.']
+  },
+  {
     version: '3.34',
     date: '28. 12. 2026',
     items: ['Správce má v Kronice tužku: napíše poznámky (co doplnit nebo opravit) a zápis se podle nich přepíše. Upravený zápis vidí všichni i v PDF a jde vrátit původní.']
