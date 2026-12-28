@@ -286,7 +286,12 @@ function addPlayer(L, map, box, ev, pts, cover) {
     if (tChip && t) tChip.textContent = fmt(t);
     // bublina nad tečkou
     const xy = map.latLngToContainerPoint(p);
-    tip.style.left = xy.x + 'px'; tip.style.top = xy.y + 'px';
+    // Bublina nesmí utéct mimo mapu: vodorovně ji přitlačí k okraji, nahoře se překlopí pod tečku.
+    const W = box.clientWidth, tw = tip.offsetWidth, th = tip.offsetHeight;
+    const cx = tw ? Math.max(tw / 2 + 6, Math.min(W - tw / 2 - 6, xy.x)) : xy.x;
+    const below = th && xy.y - th - 14 < 6;
+    tip.style.left = cx + 'px'; tip.style.top = xy.y + 'px';
+    tip.style.transform = below ? 'translate(-50%, 14px)' : '';
   };
   const reset = () => {
     playing = false; cancelAnimationFrame(raf); btn.innerHTML = PLAY_IC; btn.setAttribute('aria-label', 'Přehrát trasu');

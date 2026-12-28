@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.36',
+    date: '28. 12. 2026',
+    items: ['Bublina s názvem zastávky při přehrávání trasy už neuteče mimo mapu – u okraje se přitiskne dovnitř, nahoře se ukáže pod tečkou.']
+  },
+  {
     version: '3.35',
     date: '28. 12. 2026',
     items: ['V poznámkách do kroniky si správce vybere styl přepisu – Normální, Trampský nebo Vtipný – s ukázkou, jak bude zápis znít.']
