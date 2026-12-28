@@ -3,12 +3,12 @@
 // Roční kronika (#/kronika/ROK) dá všechny proběhlé akce roku za sebou. Obojí jde uložit jako PDF
 // (tisková stránka + window.print → „Uložit jako PDF“). Všechno se spočítá z dat, která už máme, nic se neukládá.
 import { nameLabel } from './config.js';
-import { db, collection, query, where, getDocs } from './firebase.js';
+import { db, collection, query, where, getDocs, doc, getDoc, callFunction } from './firebase.js';
 import { esc, mono, icon, placeCoords } from './util.js';
 import { DEMO } from './kronika-demo.js';
 import { routeSentence, routeHtml, programHtml, programLines, drawRouteMap, drawRouteCanvas, sketch, sketchMapper, sketchStory } from './route.js';
 import { trampify, TRAMP } from './ikony.js';
-import { faces, avatar } from './ui.js';
+import { faces, avatar, toast } from './ui.js';
 import { events, cachedAttendance, loadAttendance, cachedAlbum, loadAlbum, watchComments, watchItems } from './store.js';
 import { pastEditions, ordinalOf } from './history.js';
 import { isAdmin } from './auth.js';
@@ -59,8 +59,9 @@ export function kronikaData(ev) {
     cachedAlbum(ev) !== undefined ? Promise.resolve(cachedAlbum(ev)) : loadAlbum(ev).catch(() => ''),
     checkinsDuring(ev),
     once(watchComments, ev).catch(() => []),
-    once(watchItems, ev).catch(() => [])
-  ]).then(([att, msgs, album, cis, comments, items]) => build(ev, att, msgs, album, cis, comments, items));
+    once(watchItems, ev).catch(() => []),
+    getDoc(doc(db, 'v2_kronika', ev.id)).then((s) => (s.exists() ? s.data() : null)).catch(() => null)
+  ]).then(([att, msgs, album, cis, comments, items, custom]) => ({ ...build(ev, att, msgs, album, cis, comments, items), custom }));
   cache.set(ev.id, p);
   return p;
 }
@@ -172,7 +173,15 @@ const numF = (n) => (n === 1 ? 'jedna' : n === 2 ? 'dvě' : NUM[n] || String(n))
 const numM = (n) => (n === 2 ? 'dva' : NUM[n] || String(n));
 const capF = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// Zápis upravený správcem podle poznámek (v2_kronika/{id}.paras, tučně jako **…**) má přednost.
+const mdPara = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 export function kronikaStory(ev, k) {
+  if (k.custom && k.custom.paras && k.custom.paras.length) return k.custom.paras.map(mdPara);
+  return autoStory(ev, k);
+}
+// Původní zápis v prostém textu pro úpravu (tučné → **…**).
+const plainPara = (h) => h.replace(/<b>(.*?)<\/b>/g, '**$1**').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+function autoStory(ev, k) {
   const P = [];
   const d = ev.start;
   // Kdo přišel
@@ -289,7 +298,7 @@ const TAB_KEY = 'kk2KronTab';
 export function renderEvent(root, { id }) {
   const ev = id === 'ukazka' && isAdmin() ? DEMO_EV : events.list.find((e) => e.id === id);
   let tab = 'A'; try { tab = localStorage.getItem(TAB_KEY) || 'A'; } catch (e) { /* nic */ }
-  root.innerHTML = `<div class="screen kzscr"><div class="top"><a class="ibtn" href="${id === 'ukazka' ? '#/parta' : '#/akce/' + encodeURIComponent(id)}" data-back aria-label="Zpět">${icon('back')}</a><div style="flex:1;min-width:0"><div class="h1">Kronika</div></div></div>
+  root.innerHTML = `<div class="screen kzscr"><div class="top"><a class="ibtn" href="${id === 'ukazka' ? '#/parta' : '#/akce/' + encodeURIComponent(id)}" data-back aria-label="Zpět">${icon('back')}</a><div style="flex:1;min-width:0"><div class="h1">Kronika</div></div>${ev && !ev.demo && isAdmin() ? `<button class="ibtn" data-knotes aria-label="Poznámky do kroniky">${icon('edit')}</button>` : ''}</div>
     <div class="seg kz-tabs"><button data-kt="A">Zápis</button><button data-kt="B">Článek</button></div>
     <div data-kbody><div class="empty">${ev ? 'Píšu kroniku…' : 'Akce nenalezena.'}</div></div>
     ${ev ? `<div class="kz-btns"><button class="btn primary" data-kpdf>${icon('download', 18)} Uložit PDF</button>${ev.demo ? '' : `<a class="btn" href="#/kronika/${ev.start.getFullYear()}">${mono('book', 18)} Rok ${ev.start.getFullYear()} ›</a>`}</div>` : ''}</div>`;
@@ -304,6 +313,49 @@ export function renderEvent(root, { id }) {
   draw();
   kronikaData(ev).then((x) => { k = x; if (root.isConnected) draw(); });
   root.querySelector('[data-kpdf]').onclick = () => savePdf(`Kronika – ${ev.title}`, [ev], tab);
+  const nb = root.querySelector('[data-knotes]');
+  if (nb) nb.onclick = () => { if (k) notesSheet(ev, k, () => { if (root.isConnected) draw(); }); };
+}
+
+// Správce: poznámky, podle kterých Gemini (funkce kronikaRewrite) přepíše vygenerovaný zápis.
+function notesSheet(ev, k, redraw) {
+  document.querySelectorAll('.backdrop[data-knotes]').forEach((x) => x.remove());
+  const bd = document.createElement('div');
+  bd.className = 'backdrop'; bd.dataset.knotes = '1';
+  const has = !!(k.custom && k.custom.paras && k.custom.paras.length);
+  bd.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="kn-h"><div class="grab"></div>
+    <h3 id="kn-h">Poznámky do kroniky</h3>
+    <p class="sub" style="margin:0 0 10px">Napiš, co doplnit nebo opravit – třeba kdo co vyhrál, co se stalo cestou, kdo nedorazil. Zápis se podle toho přepíše a uvidí ho všichni.</p>
+    <label class="sr" for="kn-t">Poznámky</label>
+    <textarea id="kn-t" class="input" rows="7" maxlength="4000" style="width:100%;box-sizing:border-box;resize:vertical;line-height:1.45" placeholder="Např. U Hastrmana Bazi spadl do potoka, Pif vyhrál soutěž v hodu špekáčkem…">${esc((k.custom && k.custom.notes) || '')}</textarea>
+    ${has ? `<p class="sub" style="margin:8px 0 0">Teď se ukazuje upravený zápis${k.custom.by ? ` (${esc(k.custom.by)})` : ''}.</p>` : ''}
+    <div class="two" style="margin-top:14px"><button class="btn" data-kn-close>Zavřít</button><button class="btn primary" data-kn-go>Upravit zápis</button></div>
+    ${has ? '<button class="btn block" data-kn-reset style="margin-top:10px">Vrátit původní zápis</button>' : ''}
+  </div>`;
+  bd.addEventListener('click', (e) => { if (e.target === bd) bd.remove(); });
+  document.body.appendChild(bd);
+  const ta = bd.querySelector('textarea'), go = bd.querySelector('[data-kn-go]');
+  bd.querySelector('[data-kn-close]').onclick = () => bd.remove();
+  go.onclick = async () => {
+    const notes = ta.value.trim();
+    if (!notes) { toast('Napiš nejdřív poznámky.'); ta.focus(); return; }
+    go.disabled = true; go.textContent = 'Přepisuju…';
+    try {
+      const r = await callFunction('kronikaRewrite', { eventId: ev.id, notes, base: autoStory(ev, k).map(plainPara) });
+      k.custom = { notes, paras: r.paras || [], by: '', at: Date.now() };
+      bd.remove(); redraw(); toast('Kronika je upravená.');
+    } catch (e) {
+      go.disabled = false; go.textContent = 'Upravit zápis';
+      toast('Kroniku se nepodařilo upravit, zkus to znovu.');
+    }
+  };
+  const rs = bd.querySelector('[data-kn-reset]');
+  if (rs) rs.onclick = async () => {
+    rs.disabled = true;
+    try { await callFunction('kronikaRewrite', { eventId: ev.id, reset: true }); k.custom = null; bd.remove(); redraw(); toast('Vrácen původní zápis.'); }
+    catch (e) { rs.disabled = false; toast('Nepodařilo se, zkus to znovu.'); }
+  };
+  setTimeout(() => ta.focus(), 50);
 }
 
 // ---------- roční kronika ----------
