@@ -327,6 +327,7 @@ body{overflow-x:hidden}
 .cover.hasphoto .coverlbl{background:rgba(20,20,24,.65);color:#fff;padding:7px 14px;border-radius:100px;font-weight:700;font-size:13px}
 .cover .coverlogo{position:absolute;right:12px;bottom:8px;width:92px;z-index:2;pointer-events:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.45))}
 .cover .ibtn.coverbtn{top:auto;bottom:14px;left:16px}
+.cover .ibtn.coverbtn[hidden]{display:none}
 
 /* Vygenerovaná ilustrace v hlavičce (když akce nemá fotku) */
 .cover .coverart{position:absolute;inset:0;width:100%;height:100%;z-index:0}

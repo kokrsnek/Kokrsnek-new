@@ -158,7 +158,8 @@ export async function drawRouteMap(box, ev, { cover = false } = {}) {
   addPlayer(L, map, box, ev, pts, cover);
   if (cover) return;
   const legend = (r.stops || []).map((s, i) => `<span><i>${i + 1}</i>${esc(s.name || 'zastávka')} ${hm(new Date(s.at))} · ${s.min} min</span>`).join('');
-  if (legend) box.insertAdjacentHTML('afterend', `<div class="kz-rleg">${legend}${tgt && dist(end, tgt) > 150 ? `<span><i class="d"></i>dál pěšky – ${esc(PLACE_NAMES[ev.routeTo] || ev.routeTo)}</span>` : ''}</div>`);
+  const fin = r.endName && !(tgt && dist(end, tgt) > 150) ? `<span><i>🏁</i>${esc(r.endName)}${r.t1 ? ' ' + hm(new Date(r.t1)) : ''}</span>` : '';
+  if (legend) box.insertAdjacentHTML('afterend', `<div class="kz-rleg">${legend}${fin}${tgt && dist(end, tgt) > 150 ? `<span><i class="d"></i>dál pěšky – ${esc(PLACE_NAMES[ev.routeTo] || ev.routeTo)}</span>` : ''}</div>`);
 }
 
 // Kresba trasy pro PDF (bez mapových dlaždic – jen čára na papíře).
@@ -272,7 +273,7 @@ function addPlayer(L, map, box, ev, pts, cover) {
   const btn = box.querySelector('[data-rpbtn]'), tip = box.querySelector('[data-rptip]');
   const kmChip = box.querySelector('[data-rpkm]'), tChip = box.querySelector('[data-rpt]');
   const SPEED = Math.max(8000, Math.min(16000, total * 1.1));   // délka přehrávání v ms
-  let raf = 0, pos = 0, playing = false, last = 0, hold = 0, stopIx = 0;
+  let raf = 0, pos = 0, playing = false, last = 0, hold = 0, stopIx = 0, finTip = false;
   const show = (d) => {
     let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
     const a = pts[i - 1], b = pts[i], f = Math.min(1, Math.max(0, (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1)));
@@ -300,13 +301,14 @@ function addPlayer(L, map, box, ev, pts, cover) {
       if (s && pos >= cum[s.i]) { pos = cum[s.i]; stopIx++; hold = 1100; tip.textContent = s.name + (s.at ? ' · ' + fmt(s.at) : ''); tip.hidden = false; }
     }
     show(pos);
+    if (pos >= total && hold <= 0 && !finTip) { finTip = true; hold = 1800; tip.textContent = '🏁 ' + (r.endName || 'cíl') + (t1 ? ' · ' + fmt(t1) : ''); tip.hidden = false; }
     if (pos >= total && hold <= 0) { playing = false; btn.innerHTML = AGAIN_IC; btn.setAttribute('aria-label', 'Přehrát znovu'); setTimeout(() => { if (!playing) { done.setLatLngs([]); map.removeLayer(veil); map.removeLayer(done); map.removeLayer(dot); reset(); btn.innerHTML = AGAIN_IC; } }, 2500); return; }
     raf = requestAnimationFrame(step);
   };
   btn.onclick = (e) => {
     if (e) e.stopPropagation();   // jinak by klepnutí doběhlo i do hlavičky a přehrávání hned zastavilo
     if (playing) { playing = false; cancelAnimationFrame(raf); btn.innerHTML = PLAY_IC; btn.setAttribute('aria-label', 'Pokračovat'); return; }
-    if (pos >= total || !map.hasLayer(dot)) { pos = 0; stopIx = 0; hold = 0; veil.addTo(map); done.addTo(map); dot.addTo(map); }
+    if (pos >= total || !map.hasLayer(dot)) { pos = 0; stopIx = 0; hold = 0; finTip = false; veil.addTo(map); done.addTo(map); dot.addTo(map); }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { pos = total; show(pos); btn.innerHTML = AGAIN_IC; return; }
     playing = true; last = 0; btn.innerHTML = PAUSE_IC; btn.setAttribute('aria-label', 'Pozastavit');
     raf = requestAnimationFrame(step);

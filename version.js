@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.30',
+    date: '28. 12. 2026',
+    items: ['Přehrávání trasy na konci ukáže i název cíle a čas příchodu; cíl je i v legendě pod mapou.', 'Na hlavičce s mapou trasy už nesvítí tlačítko pro fotku.']
+  },
+  {
     version: '3.29',
     date: '28. 12. 2026',
     items: ['Správce si v Partě může zapnout „Zobrazit KoKrŠNeK jako člen“ a vidět vše bez správcovských tlačítek (jen v tom zařízení).']
