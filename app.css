@@ -1724,10 +1724,11 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .alw-wx{padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
 .alw-hd{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .alw-wi{font-size:22px;letter-spacing:0}
-.alw-t{font-size:30px;font-weight:700;line-height:1;letter-spacing:0;color:var(--ink)}
+.alw-t{font-size:30px;font-weight:700;line-height:1;letter-spacing:0;color:var(--ink);white-space:nowrap}
+.alw-t.long{font-size:22px}
 .alw-s{font-size:13px;color:var(--ink2);line-height:1.3}
 /* Karta s místem a soubory zmizí, když v ní nic není (datum je teď v lístku). */
-.info:not(:has(> :not([style*="display:none"]))){display:none}
+.info:not(:has(> :not([style*="display:none"]):not([style*="display: none"]))){display:none}
 /* Sudoku: plné ikony nástrojů (sada B) */
 .sdtools button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;white-space:nowrap}
 .sdtools button b{display:flex;height:28px;align-items:center;justify-content:center}

@@ -325,7 +325,7 @@ function mountDetail(host, ev, live) {
       </a>
       <div class="alw-wx">
         <div class="alw-hd"><span>Počasí</span><span class="alw-wi" aria-hidden="true">${w.icon}</span></div>
-        <div class="alw-t">${esc(tempRange(w).replace(' °C', '°'))}</div>
+        ${(() => { const t = tempRange(w).replace(' °C', '°'); return `<div class="alw-t${t.length > 6 ? ' long' : ''}">${esc(t)}</div>`; })()}
         <div class="alw-s">${esc(w.desc.toLowerCase())} · ${w.mm > 0 ? String(w.mm).replace('.', ',') + ' mm' : 'bez srážek'}</div>
       </div>
     </div>`;

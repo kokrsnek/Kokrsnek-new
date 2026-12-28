@@ -157,7 +157,8 @@ export async function drawRouteMap(box, ev, { cover = false } = {}) {
   map.fitBounds(all, cover ? { paddingTopLeft: [24, 70], paddingBottomRight: [24, 74] } : { padding: [18, 18] });
   addPlayer(L, map, box, ev, pts, cover);
   if (cover) return;
-  const legend = (r.stops || []).map((s, i) => `<span><i>${i + 1}</i>${esc(s.name || 'zastávka')} ${hm(new Date(s.at))} · ${s.min} min</span>`).join('');
+  const legend = (r.startName ? `<span><i>S</i>${esc(r.startName)}${r.t0 ? ' ' + hm(new Date(r.t0)) : ''}</span>` : '')
+    + (r.stops || []).map((s, i) => `<span><i>${i + 1}</i>${esc(s.name || 'zastávka')} ${hm(new Date(s.at))}${s.min ? ` · ${s.min} min` : ''}</span>`).join('');
   const fin = r.endName && !(tgt && dist(end, tgt) > 150) ? `<span><i>🏁</i>${esc(r.endName)}${r.t1 ? ' ' + hm(new Date(r.t1)) : ''}</span>` : '';
   if (legend) box.insertAdjacentHTML('afterend', `<div class="kz-rleg">${legend}${fin}${tgt && dist(end, tgt) > 150 ? `<span><i class="d"></i>dál pěšky – ${esc(PLACE_NAMES[ev.routeTo] || ev.routeTo)}</span>` : ''}</div>`);
 }
@@ -308,7 +309,10 @@ function addPlayer(L, map, box, ev, pts, cover) {
   btn.onclick = (e) => {
     if (e) e.stopPropagation();   // jinak by klepnutí doběhlo i do hlavičky a přehrávání hned zastavilo
     if (playing) { playing = false; cancelAnimationFrame(raf); btn.innerHTML = PLAY_IC; btn.setAttribute('aria-label', 'Pokračovat'); return; }
-    if (pos >= total || !map.hasLayer(dot)) { pos = 0; stopIx = 0; hold = 0; finTip = false; veil.addTo(map); done.addTo(map); dot.addTo(map); }
+    if (pos >= total || !map.hasLayer(dot)) {
+      pos = 0; stopIx = 0; hold = 0; finTip = false; veil.addTo(map); done.addTo(map); dot.addTo(map);
+      if (r.startName) { show(0); hold = 1100; tip.textContent = r.startName + (t0 ? ' · ' + fmt(t0) : ''); tip.hidden = false; }
+    }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { pos = total; show(pos); btn.innerHTML = AGAIN_IC; return; }
     playing = true; last = 0; btn.innerHTML = PAUSE_IC; btn.setAttribute('aria-label', 'Pozastavit');
     raf = requestAnimationFrame(step);
