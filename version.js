@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.33',
+    date: '28. 12. 2026',
+    items: ['V kronice (sešit) už popisky zastávek nepřerušují čáru trasy ani linky papíru a název zastávky se nezalomí.']
+  },
+  {
     version: '3.32',
     date: '28. 12. 2026',
     items: ['Přehrávání trasy začíná bublinou s názvem startu; start je i v legendě pod mapou.', 'Delší rozsah teplot (např. −4 až −2°) se v dlaždici počasí nezalomí.', 'Nad albem a počasím už nezůstává prázdná čára.']
