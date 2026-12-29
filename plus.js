@@ -29,7 +29,7 @@ function openMenu() {
   m.innerHTML = `
     ${adm ? `<button role="menuitem" data-a="akce"><span class="ic" style="background:#2F7A56">${icon('calendar', 24)}</span><span><b>Přidat akci</b><span class="s">nová akce pro partu</span></span></button>` : ''}
     ${adm ? `<button role="menuitem" data-a="navrhy"><span class="ic" style="background:#D19A1F">${icon('bulb', 24)}</span><span><b>Návrhy akcí</b><span class="s">${document.documentElement.dataset.navrhy ? `čeká ${document.documentElement.dataset.navrhy} – schval nebo zamítni` : 'nápady od členů party'}</span></span></button>`
-      : `<button role="menuitem" data-a="navrh"><span class="ic" style="background:#D19A1F">${icon('bulb', 24)}</span><span><b>Navrhni akci</b><span class="s">správce ji schválí a přidá do kalendáře</span></span></button>`}
+      : `<button role="menuitem" data-a="navrh"><span class="ic" style="background:#D19A1F">${icon('bulb', 24)}</span><span><b>Navrhni akci</b><span class="s">šerif ji přidá do kalendáře</span></span></button>`}
     <button role="menuitem" data-a="zprava"><span class="ic" style="background:#C08A2E">${icon('chat', 24)}</span><span><b>Zpráva v chatu</b><span class="s">napiš partě nebo jen někomu</span></span></button>
     <button role="menuitem" data-a="checkin"><span class="ic" style="background:#E2664F">${icon('pin', 24)}</span><span><b>Check-in</b><span class="s">dej partě vědět, kde jsi</span></span></button>
     ${adm ? `<button role="menuitem" data-a="album"><span class="ic" style="background:#5B6CB8">${icon('photo', 24)}</span><span><b>Přidat fotoalbum</b><span class="s">odkaz na fotky k proběhlé akci</span></span></button>` : ''}
