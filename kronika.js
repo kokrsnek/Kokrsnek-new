@@ -6,7 +6,7 @@ import { nameLabel } from './config.js';
 import { db, collection, query, where, getDocs, doc, getDoc, callFunction } from './firebase.js';
 import { esc, mono, icon, placeCoords } from './util.js';
 import { DEMO } from './kronika-demo.js';
-import { routeSentence, routeNotes, routeHtml, programHtml, programLines, drawRouteMap, drawRouteCanvas, sketch, sketchMapper, sketchStory } from './route.js';
+import { routeSentence, routeNotes, paraIndex, routeHtml, programHtml, programLines, drawRouteMap, drawRouteCanvas, sketch, sketchMapper, sketchStory } from './route.js';
 import { trampify, TRAMP } from './ikony.js';
 import { faces, avatar, toast } from './ui.js';
 import { events, cachedAttendance, loadAttendance, cachedAlbum, loadAlbum, watchComments, watchItems } from './store.js';
@@ -146,6 +146,14 @@ const vAt = (d) => ([2, 3, 4, 12, 13, 14].includes(d.getHours()) ? 've ' : 'v ')
 const lc = (s) => (s && s.length > 1 && s[1] === s[1].toLowerCase() ? s[0].toLowerCase() + s.slice(1) : s);   // „Svařák“ → „svařák“ uprostřed věty
 const andList = (l) => l.length <= 1 ? l.join('') : l.slice(0, -1).join(', ') + ' a ' + l[l.length - 1];
 export const longDate = (d) => `${DAY_ACC[d.getDay()]} ${d.getDate()}. ${MON_GEN[d.getMonth()]} ${d.getFullYear()}`;
+// Datum akce do hlavičky kroniky: vícedenní jako rozsah („25.–27. září 2026“), jinak den v týdnu a datum.
+export function eventDate(ev) {
+  const s = ev.start, e = ev.end ? new Date(ev.end.getTime() - (ev.allDay ? 86400000 : 1)) : s;
+  if (!e || e.toDateString() === s.toDateString() || e < s) return longDate(s);
+  if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) return `${s.getDate()}.–${e.getDate()}. ${MON_GEN[s.getMonth()]} ${s.getFullYear()}`;
+  if (s.getFullYear() === e.getFullYear()) return `${s.getDate()}. ${MON_GEN[s.getMonth()]} – ${e.getDate()}. ${MON_GEN[e.getMonth()]} ${s.getFullYear()}`;
+  return `${s.getDate()}. ${s.getMonth() + 1}. ${s.getFullYear()} – ${e.getDate()}. ${e.getMonth() + 1}. ${e.getFullYear()}`;
+}
 
 // ---------- vyprávění ----------
 // Rod podle jména: na -a jsou holky, kromě klučičích přezdívek.
@@ -187,10 +195,10 @@ function autoStory(ev, k) {
   const P = [];
   const d = ev.start;
   // Kdo přišel
+  // Úvodní „Sešlo se nás…“ se už nepíše (lidi jsou v hlavičce a v příchodech); zůstává jen ročník.
   const g = k.going;
-  if (g.length === 1) P.push(`${v(g[0], 'Dorazil', 'Dorazila')} jen ${esc(nameLabel(g[0]))}${ev.place ? ` – ${esc(ev.place)}` : ''}.`);
-  else if (g.length) P.push(`Sešlo se nás ${NUM[g.length] || g.length} – ${esc(andList(g.map(nameLabel)))}.${k.ord ? ` Byl to už ${k.ord}. ročník.` : ''}`);
-  else P.push(`${capF(longDate(d))}${ev.place ? ` – ${esc(ev.place)}` : ''}.`);
+  if (k.ord) P.push(`Byl to už ${k.ord}. ročník.`);
+  else if (!g.length) P.push(`${capF(longDate(d))}${ev.place ? ` – ${esc(ev.place)}` : ''}.`);
   // Příchody z check-inů
   if (k.arrivals.length) {
     const a = k.arrivals.slice(0, 5);
@@ -275,7 +283,7 @@ function viewA(ev, k) {
   const rot = [-4, 3, -2, 4, -3, 2];
   return `<div class="kzA">${hero ? `<div class="kz-tph"><img src="${esc(hero)}" alt="" data-zoom></div>` : ''}
     <div class="kz-nb"><div class="kz-holes"></div>
-    <h1>${esc(ev.title)}</h1><p class="kz-nbdt">${longDate(ev.start)}${ev.place ? ` · ${esc(ev.place)}` : ''}</p>
+    <h1>${esc(ev.title)}</h1><p class="kz-nbdt">${eventDate(ev)}${ev.place ? ` · ${esc(ev.place)}` : ''}</p>
     ${programHtml(ev)}
     <div class="kz-story" data-story>${kronikaStory(ev, k).map((p) => `<p>${trampify(p)}</p>`).join('')}</div>
     ${routeHtml(ev, false)}
@@ -288,7 +296,7 @@ function viewB(ev, k) {
   const hero = heroOf(ev, k), pics = allPics(k), story = kronikaStory(ev, k);
   const q = k.best[0];
   const facts = [[ev.route && String(ev.route.km).replace('.', ','), 'km'], [k.going.length, 'lidí'], [k.ciCount, 'check-inů'], [k.brought.length, 'věcí'], [k.coms.length, 'komentářů']].filter((f) => f[0]).slice(0, 4).filter((f) => f[0]);
-  return `<div class="kzB"><div class="kz-hero"${hero ? ` style="background-image:url('${esc(hero)}')"` : ''}><div><b>${esc(ev.title)}</b><small>${longDate(ev.start)}${k.ord ? ` · ${k.ord}. ročník` : ''}${k.going.length ? ' · ' + lidi(k.going.length) : ''}</small></div></div>
+  return `<div class="kzB"><div class="kz-hero"${hero ? ` style="background-image:url('${esc(hero)}')"` : ''}><div><b>${esc(ev.title)}</b><small>${eventDate(ev)}${k.ord ? ` · ${k.ord}. ročník` : ''}${k.going.length ? ' · ' + lidi(k.going.length) : ''}</small></div></div>
     <div class="kz-art">${story.slice(0, 3).map((p) => `<p>${p}</p>`).join('')}
     ${q ? `<blockquote>„${esc(q.text)}“<cite>– ${esc(nameLabel(q.from || ''))}${reactN(q) ? ` · ${reactN(q)}× reakce` : ''}</cite></blockquote>` : ''}
     ${story.slice(3).map((p) => `<p>${p}</p>`).join('')}
@@ -544,10 +552,10 @@ async function renderPages(title, evs, tab) {
     if (A) {
       snap(); if (y + 2 * ROW > PH - 110) { newPage(); snap(); }
       cx.font = `bold 76px ${C.title}`; cx.fillStyle = C.acc; cx.fillText(ev.title, M, y + 2 * ROW - 10); y += 2 * ROW;
-      cx.font = `38px ${C.font}`; cx.fillStyle = C.mute; cx.fillText(`${longDate(ev.start)}${ev.place ? ` · ${ev.place}` : ''}`, M, y + ROW - 7); y += ROW;
+      cx.font = `38px ${C.font}`; cx.fillStyle = C.mute; cx.fillText(`${eventDate(ev)}${ev.place ? ` · ${ev.place}` : ''}`, M, y + ROW - 7); y += ROW;
     } else {
       text(ev.title, 52, { bold: true, lh: 1.35 });
-      text(`${longDate(ev.start)}${k.ord ? ` · ${k.ord}. ročník` : ''}${ev.place ? ` · ${ev.place}` : ''}`, 28, { color: C.mute, lh: 2 });
+      text(`${eventDate(ev)}${k.ord ? ` · ${k.ord}. ročník` : ''}${ev.place ? ` · ${ev.place}` : ''}`, 28, { color: C.mute, lh: 2 });
     }
     const prog = programLines(ev);
     if (A && prog.length) {
@@ -567,7 +575,7 @@ async function renderPages(title, evs, tab) {
       const paras = kronikaStory(ev, k).map((p) => trampify(p, 'token'));
       const sk = ev.route ? sketch(ev) : null;
       const at = new Map();
-      if (sk) sk.marks.forEach((m, i) => { const n = paras.length; const kk = i === 0 ? 0 : i === sk.marks.length - 1 ? n - 1 : Math.min(n - 2, Math.max(1, Math.round(m.p[1] * (n - 1)))); if (!at.has(kk)) at.set(kk, []); at.get(kk).push(i); });
+      if (sk) { const lens = paras.map((p) => p.replace(/<[^>]+>/g, '').length); sk.marks.forEach((m, i) => { const kk = paraIndex(m.p[1], i, sk.marks.length, lens); if (!at.has(kk)) at.set(kk, []); at.get(kk).push(i); }); }
       const rows = [], cs = [], mk = [], sideBot = { l: { pg: -1, y: -1 }, r: { pg: -1, y: -1 } };   // spodek posledního ostrůvku na každé straně (po stránkách)
       const rec = () => rows.push({ page: pages.length - 1, y });
       const W = PW - 2 * M;

@@ -89,13 +89,22 @@ export const points = (route) => (route && route.pts ? route.pts.split(';').map(
 export const routeTarget = (ev) => (ev.routeTo ? placeCoords(ev.routeTo) : null);
 
 // Krátký popis do textu kroniky.
+const DAY_IN = ['v neděli', 'v pondělí', 'v úterý', 've středu', 've čtvrtek', 'v pátek', 'v sobotu'];
+const MON_G = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
 export function routeSentence(ev) {
   const r = ev.route; if (!r) return '';
   const km = String(r.km).replace('.', ',');
   const t0 = r.t0 ? new Date(r.t0) : null, t1 = r.t1 ? new Date(r.t1) : null;
   const v = (d) => ([2, 3, 4, 12, 13, 14].includes(d.getHours()) ? 've ' : 'v ') + hm(d);
-  let s = `Pochod měřil <b>${km} km</b>${r.up ? ` s převýšením ${r.up} m` : ''}`;
-  if (t0 && t1) s += `, vyrazili jsme ${v(t0)} a do cíle došli ${v(t1)}`;
+  const bike = /kol[aoe]|kolov|cykl|bike|vyjížď/i.test(ev.title || '');
+  // Vícedenní akce: kdy se trasa jela/šla („V sobotu 26. září jsme ujeli…“).
+  const multi = ev.start && ev.end && (ev.end - ev.start) > 26 * 3600000;
+  let s;
+  if (multi && t0) {
+    const day = DAY_IN[t0.getDay()];
+    s = `${day[0].toUpperCase() + day.slice(1)} ${t0.getDate()}. ${MON_G[t0.getMonth()]} jsme ${bike ? 'ujeli' : 'ušli'} <b>${km} km</b>${r.up ? ` s převýšením ${r.up} m` : ''}`;
+  } else s = `${bike ? 'Vyjížďka měřila' : 'Pochod měřil'} <b>${km} km</b>${r.up ? ` s převýšením ${r.up} m` : ''}`;
+  if (t0 && t1) s += `, vyrazili jsme ${v(t0)} a do cíle ${bike ? 'dojeli' : 'došli'} ${v(t1)}`;
   s += '.';
   const st = (r.stops || []).filter((x) => x.min >= 15);
   if (st.length) s += ` Zastavili jsme ${st.map((x) => `${x.name ? x.name : 'cestou'}${x.at ? ' ' + v(new Date(x.at)) : ''} (${x.min} min)`).join(', ')}.`;
@@ -206,21 +215,44 @@ export function sketch(ev) {
   const r = ev.route, pts = points(r); if (pts.length < 2) return null;
   const tgt = routeTarget(ev), end = pts[pts.length - 1];
   const extra = tgt && dist(end, tgt) > 150 ? tgt : null;
+  // Svisle = ujetá vzdálenost (start nahoře, cíl dole) – trasa se táhne přes celý zápis a nikdy se nekříží.
+  // Vodorovně = poloha na hlavní ose trasy (kam se trasa „rozprostírá“), takže čára se vlní podle skutečného tvaru.
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i - 1], pts[i]));
+  const tot = cum[cum.length - 1] || 1, yMax = extra ? 0.9 : 1;
   const k = Math.cos(rad(pts[0].lat)), X = (p) => p.lng * k, Y = (p) => -p.lat;
-  const s = pts[0], e = extra || end;
-  const rot = Math.PI / 2 - Math.atan2(Y(e) - Y(s), X(e) - X(s));
-  const Rt = (p) => { const x = X(p) - X(s), y = Y(p) - Y(s); return [x * Math.cos(rot) - y * Math.sin(rot), x * Math.sin(rot) + y * Math.cos(rot)]; };
-  const Q = pts.map(Rt), QE = extra ? Rt(extra) : null, all = QE ? [...Q, QE] : Q;
-  const x0 = Math.min(...all.map((q) => q[0])), x1 = Math.max(...all.map((q) => q[0])), y0 = Math.min(...all.map((q) => q[1])), y1 = Math.max(...all.map((q) => q[1]));
-  const N = (q) => [0.14 + 0.72 * (q[0] - x0) / ((x1 - x0) || 1), (q[1] - y0) / ((y1 - y0) || 1)];
+  const all = extra ? [...pts, extra] : pts;
+  const mx = all.reduce((a, p) => a + X(p), 0) / all.length, my = all.reduce((a, p) => a + Y(p), 0) / all.length;
+  let sxx = 0, syy = 0, sxy = 0; all.forEach((p) => { const dx = X(p) - mx, dy = Y(p) - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
+  const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th);
+  let A = (p) => (X(p) - mx) * ux + (Y(p) - my) * uy;
+  if (A(pts[0]) > 0) { const A0 = A; A = (p) => -A0(p); }   // start ať je vlevo
+  const as = all.map(A), a0 = Math.min(...as), a1 = Math.max(...as);
+  const nx = (p) => 0.14 + 0.72 * (A(p) - a0) / ((a1 - a0) || 1);
+  const at = (i) => [nx(pts[i]), (cum[i] / tot) * yMax];
+  const near = (s) => { let bi = 0, bd = Infinity; pts.forEach((p, i) => { const d = dist(p, s); if (d < bd) { bd = d; bi = i; } }); return bi; };
+  // Čára: zhruba 160 bodů, lehce vyhlazená, ať je to „ručně kreslené“, ne roztřesené.
+  const step = Math.max(1, Math.floor(pts.length / 160)), raw = [];
+  for (let i = 0; i < pts.length; i += step) raw.push(at(i));
+  if (raw.length < 2 || raw[raw.length - 1][1] < yMax) raw.push(at(pts.length - 1));
+  const line = raw.map((q, i) => { if (!i || i === raw.length - 1) return q; const a = raw[i - 1], b = raw[i + 1]; return [(a[0] + 2 * q[0] + b[0]) / 4, q[1]]; });
   const STOP_IC = ['kotlik', 'stan', 'hrnek', 'spekacek'];
   let si = 0;
-  const marks = [{ p: N(Q[0]), name: r.startName || 'start', time: r.t0 ? hm(new Date(r.t0)) : '', ic: 'batoh' }];
-  (r.stops || []).forEach((st) => marks.push({ p: N(Rt(st)), name: st.name || 'zastávka', time: st.at ? hm(new Date(st.at)) : '', ic: /hastrman/i.test(st.name || '') ? 'ohen' : STOP_IC[si++ % STOP_IC.length] }));
-  marks.push(extra ? { p: N(QE), name: PLACE_NAMES[ev.routeTo] || ev.routeTo, time: '', ic: ev.routeTo === 'bouda' ? 'snek' : 'stan' }
-    : { p: N(Q[Q.length - 1]), name: r.endName || 'cíl', time: r.t1 ? hm(new Date(r.t1)) : '', ic: 'stan' });
+  const marks = [{ p: at(0), name: r.startName || 'start', time: r.t0 ? hm(new Date(r.t0)) : '', ic: 'batoh' }];
+  (r.stops || []).forEach((st) => marks.push({ p: at(near(st)), name: st.name || 'zastávka', time: st.at ? hm(new Date(st.at)) : '', ic: /hastrman/i.test(st.name || '') ? 'ohen' : STOP_IC[si++ % STOP_IC.length] }));
+  marks.push(extra ? { p: [nx(extra), 1], name: PLACE_NAMES[ev.routeTo] || ev.routeTo, time: '', ic: ev.routeTo === 'bouda' ? 'snek' : 'stan' }
+    : { p: at(pts.length - 1), name: r.endName || 'cíl', time: r.t1 ? hm(new Date(r.t1)) : '', ic: 'stan' });
   marks.sort((a, b) => a.p[1] - b.p[1]);
-  return { line: Q.map(N), dash: QE ? [N(Q[Q.length - 1]), N(QE)] : null, marks };
+  return { line, dash: extra ? [line[line.length - 1], [nx(extra), 1]] : null, marks };
+}
+// Do kterého odstavce patří zastávka: podle délky textu (ne počtu odstavců), ať jsou zastávky
+// rozprostřené rovnoměrně přes celý zápis. První vždy do prvního, poslední do posledního.
+export function paraIndex(fr, i, nMarks, lens) {
+  const n = lens.length; if (n <= 1) return 0;
+  if (i === 0) return 0;
+  if (i === nMarks - 1) return n - 1;
+  const tot = lens.reduce((a, b) => a + b, 0) || 1; let acc = 0;
+  for (let k = 0; k < n; k++) { acc += lens[k]; if (acc / tot >= fr) return Math.min(n - 1, Math.max(n > 2 ? 1 : 0, k)); }
+  return n - 1;
 }
 // Mapování bodu náčrtu na skutečné kroužky zastávek (cs = [x, y] 0..1 v rámci textu).
 export function sketchMapper(sk, cs) {
@@ -238,7 +270,7 @@ export function sketchStory(box, ev) {
   const ps = [...box.querySelectorAll(':scope > p')]; if (!ps.length) return;
   box.querySelectorAll('.kz-stop').forEach((x) => x.remove());
   sk.marks.forEach((m, i) => {
-    const k = i === 0 ? 0 : i === sk.marks.length - 1 ? ps.length - 1 : Math.min(ps.length - 2, Math.max(1, Math.round(m.p[1] * (ps.length - 1))));
+    const k = paraIndex(m.p[1], i, sk.marks.length, ps.map((p) => p.textContent.length));
     ps[Math.max(0, k)].insertAdjacentHTML('afterbegin', `<span class="kz-stop ${m.p[0] < 0.5 ? 'l' : 'r'}" data-st="${i}"><span class="dot">${tIcon(m.ic, 22)}</span><span class="lb">${esc(m.name)}${m.time ? `<small>${m.time}</small>` : ''}</span></span>`);
   });
   let svg = box.querySelector('.kz-sk');
