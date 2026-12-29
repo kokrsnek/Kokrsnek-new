@@ -1,6 +1,7 @@
 // Trasa akce z GPX: zpracování souboru (u správce v úpravě akce), mapa, výškový profil
 // a program dne do kroniky. Trasa se ukládá zjednodušená přímo do dokumentu akce.
-import { esc, placeCoords, KNOWN_PLACES } from './util.js';
+import { esc, placeCoords, KNOWN_PLACES, looseName } from './util.js';
+import { callFunction } from './firebase.js';
 import { loadLeaflet } from './map.js';
 import { MAPY_API_KEY } from './config.js';
 import { tIcon } from './ikony.js';
@@ -437,7 +438,8 @@ export async function editStops(box, route, onChange) {
           <button type="button" class="se-head" data-pick="${r.k}"><b class="${nm ? '' : 'none'}">${esc(nm || 'bez názvu – klepni')}</b><span>${km(r.i)}</span></button>
           <div class="se-meta">${esc(meta(r))}</div>
           ${open ? `<div class="se-ed">
-            <input class="input" data-name maxlength="40" value="${esc(nm)}" placeholder="${r.start ? 'Název startu' : r.end ? 'Název cíle' : 'Název zastávky'}" aria-label="Název">
+            <input class="input" data-name maxlength="40" value="${esc(nm)}" placeholder="${r.start ? 'Název startu' : r.end ? 'Název cíle' : 'Název zastávky'}" aria-label="Název" autocomplete="off">
+            <div class="se-sug" data-sug aria-live="polite"></div>
             ${r.start || r.end ? '' : `<label class="se-lb" for="se-r">Posunout po trase – na mapě se hýbe s tebou</label><input id="se-r" type="range" min="0" max="1000" value="${Math.round(cum[r.i] / tot * 1000)}" data-move>`}
             <div class="se-btns"><button type="button" class="btn primary" data-pick="${r.k}">Hotovo</button>${r.start || r.end ? '' : '<button type="button" class="btn se-del" data-del aria-label="Smazat zastávku">✕</button>'}</div>
           </div>` : ''}
@@ -445,12 +447,28 @@ export async function editStops(box, route, onChange) {
         </div></div>`;
     }).join('');
     const nmEl = listEl.querySelector('[data-name]');
-    if (nmEl) nmEl.oninput = () => {
-      const v = nmEl.value.trim(), r = R.find((x) => x.k === sel);
-      if (r.start) route.startName = v; else if (r.end) route.endName = v; else r.s.name = v;
-      const b = nmEl.closest('.se-row').querySelector('.se-head b'); b.textContent = v || 'bez názvu – klepni'; b.classList.toggle('none', !v);
-      onChange && onChange();
-    };
+    if (nmEl) {
+      const r = R.find((x) => x.k === sel);
+      const setName = (v) => {
+        if (r.start) route.startName = v; else if (r.end) route.endName = v; else r.s.name = v;
+        const b = nmEl.closest('.se-row').querySelector('.se-head b'); b.textContent = v || 'bez názvu – klepni'; b.classList.toggle('none', !v);
+        onChange && onChange();
+      };
+      nmEl.oninput = () => { setName(nmEl.value.trim()); showSug(); };
+      // Našeptávač: místa do ~500 m od zastávky (hospody, kavárny, památky…), filtruje se podle psaní.
+      const sugEl = listEl.querySelector('[data-sug]');
+      const p = r.start || r.end ? pts[r.i] : r.s;
+      let found = null;
+      const showSug = () => {
+        if (!found) { sugEl.innerHTML = '<span class="se-sl">Hledám místa v okolí…</span>'; return; }
+        const q = looseName(nmEl.value);
+        const l = found.filter((x) => !q || looseName(x.name).includes(q) || looseName(x.vicinity).includes(q)).filter((x) => x.name !== nmEl.value.trim()).slice(0, 6);
+        sugEl.innerHTML = l.length ? `<span class="se-sl">V okolí:</span>${l.map((x) => `<button type="button" class="se-chip" data-sn="${esc(x.name)}">${esc(x.name)}</button>`).join('')}` : (found.length ? '' : '<span class="se-sl">V okolí nic nenašlo – napiš vlastní název.</span>');
+      };
+      sugEl.onclick = (e) => { const c = e.target.closest('[data-sn]'); if (!c) return; nmEl.value = c.dataset.sn; setName(c.dataset.sn); showSug(); };
+      showSug();
+      nearbyFor(p).then((l) => { if (!sugEl.isConnected) return; found = l; showSug(); });
+    }
     const mv = listEl.querySelector('[data-move]');
     if (mv) {
       const k = sel;
@@ -468,6 +486,12 @@ export async function editStops(box, route, onChange) {
     }
   }
   function redraw() { drawList(); drawMarks(); }
+  const nearCache = new Map();
+  function nearbyFor(p) {
+    const key = `${(+p.lat).toFixed(4)},${(+p.lng).toFixed(4)}`;
+    if (!nearCache.has(key)) nearCache.set(key, callFunction('nearbyPlaces', { lat: +p.lat, lng: +p.lng }).then((r) => (r && r.results) || []).catch(() => []));
+    return nearCache.get(key);
+  }
   function pick(k) { sel = sel === k ? -2 : k; redraw(); if (sel > -2) { const el = listEl.querySelector(`.se-row[data-k="${sel}"]`); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
   listEl.addEventListener('click', (e) => {
     const p = e.target.closest('[data-pick]'), a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]');
