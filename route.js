@@ -232,7 +232,16 @@ export function sketch(ev) {
     extra ? { name: PLACE_NAMES[ev.routeTo] || ev.routeTo, time: '', ic: ev.routeTo === 'bouda' ? 'snek' : 'stan' }
       : { name: r.endName || 'cíl', time: r.t1 ? hm(new Date(r.t1)) : '', ic: 'stan' }];
   const n = marks.length;
-  marks.forEach((m, k) => { m.p = [k % 2 ? 0.84 : 0.16, n > 1 ? k / (n - 1) : 0]; });
+  // Strany „náhodně“, ale pro danou trasu vždy stejně: většinou se střídají, občas jdou dvě zastávky po sobě
+  // po stejné straně; odsazení od kraje se mírně liší.
+  let seed = 0; for (const ch of `${r.name || ''}${r.km}${n}`) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  let side = 0, same = 0;
+  marks.forEach((m, k) => {
+    if (k) { const flip = same >= 1 || rnd() < 0.68; if (flip) { side = 1 - side; same = 0; } else same++; }
+    const off = 0.12 + rnd() * 0.14;
+    m.p = [side ? 1 - off : off, n > 1 ? k / (n - 1) : 0];
+  });
   // Čára: mezi sousedními zastávkami „esíčko“ (plynulý přechod ze strany na stranu) s lehkým zvlněním.
   const curve = (a, b) => { const o = []; for (let t = 0; t <= 1.0001; t += 1 / 24) { const e = t * t * (3 - 2 * t); o.push([a[0] + (b[0] - a[0]) * e + 0.02 * Math.sin(t * Math.PI * 2), a[1] + (b[1] - a[1]) * t]); } return o; };
   const upto = extra ? n - 1 : n, line = [];

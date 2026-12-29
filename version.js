@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.48',
+    date: '29. 12. 2026',
+    items: ['Trasa v kronice se klikatí méně pravidelně – občas jdou dvě zastávky po sobě po stejné straně a nejsou vždy úplně u kraje.']
+  },
+  {
     version: '3.47',
     date: '29. 12. 2026',
     items: ['Trasa v kronice: start nahoře, zastávky střídavě vpravo a vlevo rovnoměrně po celém zápisu, čára se mezi nimi klikatí dolů k cíli (web i PDF).', 'Každá zastávka s popisem má v kronice vlastní odstavec a popis rozvede Gemini do pár vět (bez vymýšlení nových faktů).']
