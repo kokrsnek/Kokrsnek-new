@@ -97,7 +97,7 @@ export function routeSentence(ev) {
   if (t0 && t1) s += `, vyrazili jsme ${v(t0)} a do cíle došli ${v(t1)}`;
   s += '.';
   const st = (r.stops || []).filter((x) => x.min >= 15);
-  if (st.length) s += ` Zastavili jsme ${st.map((x) => `${x.name ? x.name : 'cestou'} ${v(new Date(x.at))} (${x.min} min)`).join(', ')}.`;
+  if (st.length) s += ` Zastavili jsme ${st.map((x) => `${x.name ? x.name : 'cestou'}${x.at ? ' ' + v(new Date(x.at)) : ''} (${x.min} min)`).join(', ')}.`;
   if (ev.routeTo) s += ` Na závěr jsme došli ještě ${/bouda/i.test(ev.routeTo) ? 'na Boudu' : 'do cíle – ' + esc(PLACE_NAMES[ev.routeTo] || ev.routeTo)}.`;
   return s;
 }
@@ -158,7 +158,7 @@ export async function drawRouteMap(box, ev, { cover = false } = {}) {
   addPlayer(L, map, box, ev, pts, cover);
   if (cover) return;
   const legend = (r.startName ? `<span><i>S</i>${esc(r.startName)}${r.t0 ? ' ' + hm(new Date(r.t0)) : ''}</span>` : '')
-    + (r.stops || []).map((s, i) => `<span><i>${i + 1}</i>${esc(s.name || 'zastávka')} ${hm(new Date(s.at))}${s.min ? ` · ${s.min} min` : ''}</span>`).join('');
+    + (r.stops || []).map((s, i) => `<span><i>${i + 1}</i>${esc(s.name || 'zastávka')}${s.at ? ' ' + hm(new Date(s.at)) : ''}${s.min ? ` · ${s.min} min` : ''}</span>`).join('');
   const fin = r.endName && !(tgt && dist(end, tgt) > 150) ? `<span><i>🏁</i>${esc(r.endName)}${r.t1 ? ' ' + hm(new Date(r.t1)) : ''}</span>` : '';
   if (legend) box.insertAdjacentHTML('afterend', `<div class="kz-rleg">${legend}${fin}${tgt && dist(end, tgt) > 150 ? `<span><i class="d"></i>dál pěšky – ${esc(PLACE_NAMES[ev.routeTo] || ev.routeTo)}</span>` : ''}</div>`);
 }
@@ -203,7 +203,7 @@ export function sketch(ev) {
   const STOP_IC = ['kotlik', 'stan', 'hrnek', 'spekacek'];
   let si = 0;
   const marks = [{ p: N(Q[0]), name: r.startName || 'start', time: r.t0 ? hm(new Date(r.t0)) : '', ic: 'batoh' }];
-  (r.stops || []).forEach((st) => marks.push({ p: N(Rt(st)), name: st.name || 'zastávka', time: hm(new Date(st.at)), ic: /hastrman/i.test(st.name || '') ? 'ohen' : STOP_IC[si++ % STOP_IC.length] }));
+  (r.stops || []).forEach((st) => marks.push({ p: N(Rt(st)), name: st.name || 'zastávka', time: st.at ? hm(new Date(st.at)) : '', ic: /hastrman/i.test(st.name || '') ? 'ohen' : STOP_IC[si++ % STOP_IC.length] }));
   marks.push(extra ? { p: N(QE), name: PLACE_NAMES[ev.routeTo] || ev.routeTo, time: '', ic: ev.routeTo === 'bouda' ? 'snek' : 'stan' }
     : { p: N(Q[Q.length - 1]), name: r.endName || 'cíl', time: r.t1 ? hm(new Date(r.t1)) : '', ic: 'stan' });
   marks.sort((a, b) => a.p[1] - b.p[1]);
@@ -328,3 +328,119 @@ function addPlayer(L, map, box, ev, pts, cover) {
 const PLAY_IC = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
 const PAUSE_IC = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1.5" fill="currentColor"/></svg>';
 const AGAIN_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>';
+
+// ---------- Úprava zastávek v editoru akce (jen správce) ----------
+// Mapa se zastávkami + časová osa pod ní. Klepnutí na zastávku (v mapě i v ose) ji rozbalí:
+// název, posuvník po trase (značka jede po mapě), smazat. „+ zastávka sem“ vloží novou mezi dvě.
+// Mění přímo předaný objekt trasy (stops, startName, endName); onChange dá vědět, že se má uložit.
+export async function editStops(box, route, onChange) {
+  const pts = points(route); if (!box || pts.length < 2) return;
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i - 1], pts[i]));
+  const tot = cum[cum.length - 1] || 1;
+  const t0 = route.t0 ? Date.parse(route.t0) : NaN, t1 = route.t1 ? Date.parse(route.t1) : NaN;
+  const nearIdx = (s, from = 0) => { let bi = from, bd = Infinity; for (let i = from; i < pts.length; i++) { const d = dist(pts[i], s); if (d < bd) { bd = d; bi = i; } } return bi; };
+  // Pracovní seznam: { s: zastávka z route.stops, i: index bodu trasy }
+  let list = []; let from = 0;
+  (route.stops || []).forEach((s) => { const i = nearIdx(s, from); from = i; list.push({ s, i }); });
+  let sel = -2;   // -1 = start, list.length = cíl, -2 = nic
+  const km = (i) => `km ${(cum[i] / 1000).toFixed(1).replace('.', ',')}`;
+  const writeBack = () => { route.stops = list.map((x) => x.s); onChange && onChange(); };
+  // Čas zastávky po posunu / přidání: podle vzdálenosti mezi sousedy se známým časem.
+  const timeAt = (k) => {
+    const i = list[k].i;
+    const pa = k > 0 ? list[k - 1] : null, nb = k < list.length - 1 ? list[k + 1] : null;
+    const ta = pa ? Date.parse(pa.s.at) + (pa.s.min || 0) * 60000 : t0, ia = pa ? pa.i : 0;
+    const tb = nb ? Date.parse(nb.s.at) : t1, ib = nb ? nb.i : pts.length - 1;
+    if (!isFinite(ta) || !isFinite(tb)) return '';
+    const f = (cum[ib] - cum[ia]) ? (cum[i] - cum[ia]) / (cum[ib] - cum[ia]) : 0;
+    return new Date(ta + Math.max(0, Math.min(1, f)) * (tb - ta)).toISOString();
+  };
+
+  box.innerHTML = `<div class="se-map"></div><div class="se-hint">Klepni na zastávku v mapě nebo v seznamu</div><div class="se-list"></div>`;
+  const listEl = box.querySelector('.se-list');
+  let L = null, map = null, marks = [];
+  try { L = await loadLeaflet(); } catch (e) { /* bez mapy jen seznam */ }
+  if (!box.isConnected) return;
+  if (L) {
+    map = L.map(box.querySelector('.se-map'), { zoomControl: false, attributionControl: false, scrollWheelZoom: false, tap: false });
+    if (MAPY_API_KEY) L.tileLayer(`https://api.mapy.com/v1/maptiles/outdoor/256/{z}/{x}/{y}?apikey=${encodeURIComponent(MAPY_API_KEY)}`, { maxZoom: 19 }).addTo(map);
+    else L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
+    const ll = pts.map((p) => [p.lat, p.lng]);
+    L.polyline(ll, { color: '#ffffff', weight: 7, opacity: 0.9 }).addTo(map);
+    L.polyline(ll, { color: '#e2572b', weight: 4 }).addTo(map);
+    map.fitBounds(ll, { padding: [22, 22] });
+  } else box.querySelector('.se-map').hidden = true;
+
+  const rows = () => [{ k: -1, start: true, i: 0 }, ...list.map((x, k) => ({ k, i: x.i, s: x.s })), { k: list.length, end: true, i: pts.length - 1 }];
+  const badge = (r) => (r.start ? 'S' : r.end ? '🏁' : String(r.k + 1));
+  const nameOf = (r) => (r.start ? route.startName : r.end ? route.endName : r.s.name) || '';
+  const timeOf = (r) => { const t = r.start ? route.t0 : r.end ? route.t1 : r.s.at; return t ? hm(new Date(t)) : ''; };
+  const meta = (r) => [r.start ? 'start' : r.end ? 'cíl' : '', timeOf(r), !r.start && !r.end && r.s.min ? `${r.s.min} min` : ''].filter(Boolean).join(' · ');
+
+  function drawMarks() {
+    if (!map) return;
+    marks.forEach((m) => m.remove()); marks = [];
+    rows().forEach((r) => {
+      const p = pts[r.i];
+      const m = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: `kz-dot ${r.start ? 'a' : r.end ? 'b' : 'st'}${r.k === sel ? ' se-on' : ''}`, html: badge(r), iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: r.k === sel ? 500 : r.start || r.end ? 100 : 0 }).addTo(map);
+      m.on('click', () => pick(r.k));
+      marks.push(m);
+    });
+  }
+  function drawList() {
+    const R = rows();
+    listEl.innerHTML = R.map((r, n) => {
+      const nm = nameOf(r), open = r.k === sel;
+      return `<div class="se-row${open ? ' on' : ''}" data-k="${r.k}">
+        <div class="se-rail"><button type="button" class="se-b ${r.start ? 'a' : r.end ? 'b' : ''}" data-pick="${r.k}" aria-label="Upravit ${badge(r)}">${badge(r)}</button>${n < R.length - 1 ? '<i></i>' : ''}</div>
+        <div class="se-body">
+          <button type="button" class="se-head" data-pick="${r.k}"><b class="${nm ? '' : 'none'}">${esc(nm || 'bez názvu – klepni')}</b><span>${km(r.i)}</span></button>
+          <div class="se-meta">${esc(meta(r))}</div>
+          ${open ? `<div class="se-ed">
+            <input class="input" data-name maxlength="40" value="${esc(nm)}" placeholder="${r.start ? 'Název startu' : r.end ? 'Název cíle' : 'Název zastávky'}" aria-label="Název">
+            ${r.start || r.end ? '' : `<label class="se-lb" for="se-r">Posunout po trase – na mapě se hýbe s tebou</label><input id="se-r" type="range" min="0" max="1000" value="${Math.round(cum[r.i] / tot * 1000)}" data-move>`}
+            <div class="se-btns"><button type="button" class="btn primary" data-pick="${r.k}">Hotovo</button>${r.start || r.end ? '' : '<button type="button" class="btn se-del" data-del aria-label="Smazat zastávku">✕</button>'}</div>
+          </div>` : ''}
+          ${n < R.length - 1 ? `<button type="button" class="se-add" data-add="${r.k}">＋ zastávka sem</button>` : ''}
+        </div></div>`;
+    }).join('');
+    const nmEl = listEl.querySelector('[data-name]');
+    if (nmEl) nmEl.oninput = () => {
+      const v = nmEl.value.trim(), r = R.find((x) => x.k === sel);
+      if (r.start) route.startName = v; else if (r.end) route.endName = v; else r.s.name = v;
+      const b = nmEl.closest('.se-row').querySelector('.se-head b'); b.textContent = v || 'bez názvu – klepni'; b.classList.toggle('none', !v);
+      onChange && onChange();
+    };
+    const mv = listEl.querySelector('[data-move]');
+    if (mv) {
+      const k = sel;
+      mv.oninput = () => {
+        const d = (+mv.value / 1000) * tot; let i = 0; while (i < cum.length - 1 && cum[i + 1] <= d) i++;
+        i = Math.max(1, Math.min(pts.length - 2, i));
+        const x = list[k]; x.i = i; x.s.lat = +pts[i].lat.toFixed(5); x.s.lng = +pts[i].lng.toFixed(5);
+        const at = timeAt(k); if (at) x.s.at = at;
+        const row = mv.closest('.se-row'); row.querySelector('.se-head span').textContent = km(i); row.querySelector('.se-meta').textContent = meta({ k, i, s: x.s });
+        if (marks[k + 1]) marks[k + 1].setLatLng([pts[i].lat, pts[i].lng]);
+      };
+      mv.onchange = () => {   // po puštění: seřadit podle polohy na trase
+        const cur = list[k]; list.sort((a, b) => a.i - b.i); sel = list.indexOf(cur); writeBack(); redraw();
+      };
+    }
+  }
+  function redraw() { drawList(); drawMarks(); }
+  function pick(k) { sel = sel === k ? -2 : k; redraw(); if (sel > -2) { const el = listEl.querySelector(`.se-row[data-k="${sel}"]`); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
+  listEl.addEventListener('click', (e) => {
+    const p = e.target.closest('[data-pick]'), a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]');
+    if (p) { pick(+p.dataset.pick); return; }
+    if (d) { list.splice(sel, 1); sel = -2; writeBack(); redraw(); return; }
+    if (a) {
+      const k = +a.dataset.add, R = rows(), here = R.find((x) => x.k === k), next = R[R.indexOf(here) + 1];
+      const i = Math.max(1, Math.min(pts.length - 2, Math.round((here.i + next.i) / 2)));
+      const s = { lat: +pts[i].lat.toFixed(5), lng: +pts[i].lng.toFixed(5), at: '', min: 0, name: '' };
+      list.splice(k + 1, 0, { s, i }); const at = timeAt(k + 1); if (at) s.at = at; else delete s.at;
+      sel = k + 1; writeBack(); redraw();
+      const inp = listEl.querySelector('[data-name]'); if (inp) inp.focus();
+    }
+  });
+  redraw();
+}

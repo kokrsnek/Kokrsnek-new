@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.41',
+    date: '29. 12. 2026',
+    items: ['Úprava akce: pod nahranou trasou je mapa se zastávkami a časová osa. Šerif přejmenuje start, zastávky i cíl, zastávku posune po trase, smaže nebo přidá novou („+ zastávka sem“).', 'Zastávka bez času se v legendě a kronice ukáže bez času místo chyby.']
+  },
+  {
     version: '3.40',
     date: '29. 12. 2026',
     items: ['Nový text ve formuláři Navrhni akci: „Návrh akce dostane šerif, který ji přidá do kalendáře.“']

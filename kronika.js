@@ -613,7 +613,7 @@ async function renderPages(title, evs, tab) {
       if (!A) { cx.fillStyle = '#eef5f7'; cx.beginPath(); cx.roundRect(M, y, PW - 2 * M, 330, 22); cx.fill(); drawRouteCanvas(cx, ev, M, y, PW - 2 * M, 330, C.ink, '#e2572b'); y += 350; }
       const r = ev.route, t0 = r.t0 && new Date(r.t0), t1 = r.t1 && new Date(r.t1);
       text([`${String(r.km).replace('.', ',')} km`, r.up && `↑ ${r.up} m`, t0 && t1 && `${hm(t0)}–${hm(t1)}`, r.max && `max ${r.max} m n. m.`].filter(Boolean).join('   ·   '), 28, { bold: true, align: 'center', lh: 1.8 });
-      (r.stops || []).forEach((st, j) => para(`<b>${j + 1}</b>  ${esc(st.name || 'zastávka')} – ${hm(new Date(st.at))}, ${st.min} min`, 24));
+      (r.stops || []).forEach((st, j) => para(`<b>${j + 1}</b>  ${esc(st.name || 'zastávka')}${st.at ? ' – ' + hm(new Date(st.at)) : ''}${st.min ? `, ${st.min} min` : ''}`, 24));
       y += 10;
     }
     await grid(allPics(k));

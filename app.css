@@ -1767,3 +1767,29 @@ html[data-navrhy] .plusmenu [data-a="navrhy"] .ic::after{content:var(--navrhy-n,
 .nvw{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink2)}
 .nvd{font-size:14px;line-height:1.45;color:var(--ink);white-space:pre-line}
 .nvr{font-size:13.5px;color:var(--coral-text)}
+/* Editor akce: úprava zastávek trasy (mapa + časová osa) */
+.se{margin-top:12px}
+.se-map{height:220px;border-radius:16px;overflow:hidden;background:#eef0e4;border:1px solid var(--line);position:relative;z-index:0}
+.se-map .kz-dot{cursor:pointer;font-size:12px}
+.se-map .kz-dot.se-on{box-shadow:0 0 0 3px #F4A259,0 1px 6px rgba(0,0,0,.35)}
+.se-hint{font-size:12.5px;color:var(--muted);text-align:center;margin:6px 0 8px}
+.se-list{display:flex;flex-direction:column}
+.se-row{display:flex;gap:10px}
+.se-rail{flex:0 0 32px;display:flex;flex-direction:column;align-items:center}
+.se-rail i{width:4px;flex:1;min-height:22px;background:#e2572b;opacity:.5;border-radius:2px}
+.se-b{width:32px;height:32px;flex-shrink:0;border-radius:50%;border:2px solid var(--card);background:#3b2a16;color:#fff;font-family:inherit;font-size:12px;font-weight:700;line-height:1;display:grid;place-items:center;padding:0;box-shadow:0 0 0 1px var(--line)}
+.se-b.a{background:#15803d}.se-b.b{background:#fff;font-size:14px}
+.se-row.on .se-b{box-shadow:0 0 0 3px #F4A259}
+.se-body{flex:1;min-width:0;padding:3px 0 8px;display:flex;flex-direction:column;gap:3px}
+.se-head{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.se-head b{font-size:15px;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.se-head b.none{color:var(--warn-ink,#8A6A2A)}
+.se-head span{font-size:12px;color:var(--muted);white-space:nowrap}
+.se-meta{font-size:12.5px;color:var(--muted)}
+.se-ed{margin-top:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.se-ed input[type=range]{width:100%;accent-color:var(--accent)}
+.se-lb{font-size:12.5px;color:var(--muted)}
+.se-btns{display:flex;gap:8px}
+.se-btns .btn.primary{flex:1;height:44px}
+.se-del{flex:0 0 44px;height:44px;padding:0;color:var(--coral-text)}
+.se-add{align-self:flex-start;margin-top:2px;height:30px;padding:0 10px;border-radius:14px;border:1.5px dashed var(--line);background:transparent;color:var(--accent-text);font-family:inherit;font-size:12.5px;font-weight:600;line-height:1}
