@@ -1802,3 +1802,5 @@ html[data-navrhy] .plusmenu [data-a="navrhy"] .ic::after{content:var(--navrhy-n,
 .se-sug:empty{display:none}
 .se-sl{font-size:12.5px;color:var(--muted);width:100%}
 .se-chip{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.se-note{resize:vertical;min-height:64px;line-height:1.4;font-size:14.5px}
+.se-npv{font-size:13px;color:var(--ink2);font-style:italic;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}

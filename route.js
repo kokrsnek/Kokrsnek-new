@@ -103,6 +103,18 @@ export function routeSentence(ev) {
   return s;
 }
 
+// Popisy ze zastávek („co se tam dělo“) jako odstavec kroniky, v pořadí po trase.
+export function routeNotes(ev) {
+  const r = ev.route; if (!r) return '';
+  const end = (t) => (/[.!?…“"]$/.test(t) ? t : t + '.');
+  const one = (name, at, note) => `<b>${esc(name || 'Cestou')}</b>${at ? ` (${hm(new Date(at))})` : ''}: ${esc(end(note))}`;
+  const l = [];
+  if (r.startNote) l.push(one(r.startName || 'Start', r.t0, r.startNote));
+  (r.stops || []).forEach((s) => { if (s.note) l.push(one(s.name, s.at, s.note)); });
+  if (r.endNote) l.push(one(r.endName || 'Cíl', r.t1, r.endNote));
+  return l.length ? `Z cesty: ${l.join(' ')}` : '';
+}
+
 // Program: řádky „8:30 sraz…“ → seznam s časem vlevo.
 export function programHtml(ev, cls = 'kz-prog') {
   const lines = (ev.program || '').split('\n').map((l) => l.trim()).filter(Boolean);
@@ -430,6 +442,7 @@ export async function editStops(box, route, onChange) {
   const rows = () => [{ k: -1, start: true, i: 0 }, ...list.map((x, k) => ({ k, i: x.i, s: x.s })), { k: list.length, end: true, i: pts.length - 1 }];
   const badge = (r) => (r.start ? 'S' : r.end ? '🏁' : String(r.k + 1));
   const nameOf = (r) => (r.start ? route.startName : r.end ? route.endName : r.s.name) || '';
+  const noteOf = (r) => (r.start ? route.startNote : r.end ? route.endNote : r.s.note) || '';
   const timeOf = (r) => { const t = r.start ? route.t0 : r.end ? route.t1 : r.s.at; return t ? hm(new Date(t)) : ''; };
   const meta = (r) => [r.start ? 'start' : r.end ? 'cíl' : '', timeOf(r), !r.start && !r.end && r.s.min ? `${r.s.min} min` : ''].filter(Boolean).join(' · ');
 
@@ -452,9 +465,11 @@ export async function editStops(box, route, onChange) {
         <div class="se-body">
           <button type="button" class="se-head" data-pick="${r.k}"><b class="${nm ? '' : 'none'}">${esc(nm || 'bez názvu – klepni')}</b><span>${km(r.i)}</span></button>
           <div class="se-meta">${esc(meta(r))}</div>
+          ${!open && noteOf(r) ? `<div class="se-npv">${esc(noteOf(r))}</div>` : ''}
           ${open ? `<div class="se-ed">
             <input class="input" data-name maxlength="40" value="${esc(nm)}" placeholder="${r.start ? 'Název startu' : r.end ? 'Název cíle' : 'Název zastávky'}" aria-label="Název" autocomplete="off">
             <div class="se-sug" data-sug aria-live="polite"></div>
+            <textarea class="input se-note" data-note rows="2" maxlength="400" placeholder="Co se tam dělo? (propíše se do kroniky)" aria-label="Co se tam dělo">${esc(noteOf(r))}</textarea>
             ${r.start || r.end ? '' : `<label class="se-lb" for="se-r">Posunout po trase – na mapě se hýbe s tebou</label><input id="se-r" type="range" min="0" max="1000" value="${Math.round(cum[r.i] / tot * 1000)}" data-move>`}
             <div class="se-btns"><button type="button" class="btn primary" data-pick="${r.k}">Hotovo</button>${r.start || r.end ? '' : '<button type="button" class="btn se-del" data-del aria-label="Smazat zastávku">✕</button>'}</div>
           </div>` : ''}
@@ -470,6 +485,12 @@ export async function editStops(box, route, onChange) {
         onChange && onChange();
       };
       nmEl.oninput = () => { setName(nmEl.value.trim()); showSug(); };
+      const noEl = listEl.querySelector('[data-note]');
+      noEl.oninput = () => {
+        const v = noEl.value.trim();
+        if (r.start) route.startNote = v; else if (r.end) route.endNote = v; else if (v) r.s.note = v; else delete r.s.note;
+        onChange && onChange();
+      };
       // Našeptávač: místa do ~500 m od zastávky (hospody, kavárny, památky…), filtruje se podle psaní.
       const sugEl = listEl.querySelector('[data-sug]');
       const p = r.start || r.end ? pts[r.i] : r.s;
