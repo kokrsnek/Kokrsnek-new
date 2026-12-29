@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.44',
+    date: '29. 12. 2026',
+    items: ['V mapě zastávek přes celý displej jde zastávku chytit prstem a posunout po trase – přichytává se k trase a ukazuje kilometr a čas.', 'Mapa přes celý displej se po otevření usadí na celou trasu.']
+  },
+  {
     version: '3.43',
     date: '29. 12. 2026',
     items: ['Úprava zastávky na trase nabízí místa v okolí (hospody, kavárny, památky…). Při psaní se filtrují, ťuknutím se název doplní – nebo napiš vlastní.']

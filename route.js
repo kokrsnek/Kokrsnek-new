@@ -384,7 +384,7 @@ export async function editStops(box, route, onChange) {
     if (document.querySelector('.cimapfs')) return;
     const fs = document.createElement('div');
     fs.className = 'cimapfs';
-    fs.innerHTML = `<div class="fsmap"></div><div class="fstop"><button type="button" class="ibtn" data-x aria-label="Zavřít mapu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="fst">Zastávky trasy</div></div><div class="se-fshint">Klepni na zastávku a uprav ji</div>`;
+    fs.innerHTML = `<div class="fsmap"></div><div class="fstop"><button type="button" class="ibtn" data-x aria-label="Zavřít mapu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="fst">Zastávky trasy</div></div><div class="se-fshint" data-fsh>Ťukni na zastávku a uprav ji · zastávku posuneš prstem</div>`;
     document.body.appendChild(fs);
     const big = L.map(fs.querySelector('.fsmap'), { zoomControl: false, attributionControl: false, tap: false });
     if (MAPY_API_KEY) L.tileLayer(`https://api.mapy.com/v1/maptiles/outdoor/256/{z}/{x}/{y}?apikey=${encodeURIComponent(MAPY_API_KEY)}`, { maxZoom: 19 }).addTo(big);
@@ -392,6 +392,8 @@ export async function editStops(box, route, onChange) {
     L.polyline(ll, { color: '#ffffff', weight: 8, opacity: 0.9 }).addTo(big);
     L.polyline(ll, { color: '#e2572b', weight: 5 }).addTo(big);
     big.fitBounds(ll, { padding: [70, 40] });
+    setTimeout(() => { if (!closed) { big.invalidateSize(); big.fitBounds(ll, { padding: [70, 40] }); } }, 260);   // po animaci otevření znovu usadit na celou trasu
+    const hint = fs.querySelector('[data-fsh]');
     let closed = false;
     const close = (fromPop, then) => {
       if (closed) return; closed = true;
@@ -405,10 +407,23 @@ export async function editStops(box, route, onChange) {
     addEventListener('popstate', onPop);
     fs.querySelector('[data-x]').onclick = () => close(false);
     rows().forEach((r) => {
-      const p = pts[r.i], nm = nameOf(r);
-      L.marker([p.lat, p.lng], { icon: L.divIcon({ className: `kz-dot se-fsdot ${r.start ? 'a' : r.end ? 'b' : 'st'}${r.k === sel ? ' se-on' : ''}`, html: `${badge(r)}${nm ? `<span>${esc(nm)}</span>` : ''}`, iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: r.start || r.end ? 100 : 0 })
+      const p = pts[r.i], nm = nameOf(r), movable = !r.start && !r.end;
+      const mk = L.marker([p.lat, p.lng], { draggable: movable, autoPan: true, icon: L.divIcon({ className: `kz-dot se-fsdot ${r.start ? 'a' : r.end ? 'b' : 'st'}${r.k === sel ? ' se-on' : ''}`, html: `${badge(r)}${nm ? `<span>${esc(nm)}</span>` : ''}`, iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: r.start || r.end ? 100 : 200 })
         .on('click', () => close(false, () => { sel = -2; pick(r.k); }))
         .addTo(big);
+      if (!movable) return;
+      // Tažení prstem: značka se přichytává k trase (mezi sousední zastávky, ať se nepřehodí pořadí).
+      mk.on('drag', () => {
+        const k = r.k, x = list[k], ll2 = mk.getLatLng(), q = { lat: ll2.lat, lng: ll2.lng };
+        const lo = k > 0 ? list[k - 1].i + 1 : 1, hi = k < list.length - 1 ? list[k + 1].i - 1 : pts.length - 2;
+        let bi = x.i, bd = Infinity;
+        for (let i = Math.max(1, lo); i <= Math.min(pts.length - 2, hi); i++) { const d = dist(pts[i], q); if (d < bd) { bd = d; bi = i; } }
+        x.i = bi; x.s.lat = +pts[bi].lat.toFixed(5); x.s.lng = +pts[bi].lng.toFixed(5);
+        const at = timeAt(k); if (at) x.s.at = at;
+        mk.setLatLng([pts[bi].lat, pts[bi].lng]);
+        hint.textContent = [badge(r), x.s.name, km(bi), x.s.at ? hm(new Date(x.s.at)) : ''].filter(Boolean).join(' · ');
+      });
+      mk.on('dragend', () => { writeBack(); redraw(); hint.textContent = 'Posunuto ✓ · ulož akci tlačítkem Uložit'; });
     });
   }
 
