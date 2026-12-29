@@ -2,52 +2,58 @@
 import { esc, icon, pad2 } from './util.js';
 import { toast, confirmDanger, spinner } from './ui.js';
 import { myName, isAdmin } from './auth.js';
-import { watchEvents, findEvent, events, saveEvent, deleteEvent } from './store.js';
+import { watchEvents, findEvent, events, saveEvent, deleteEvent, addProposal, getProposal, decideProposal } from './store.js';
 import { TEST_MODE, LIVE, MAPY_API_KEY } from './config.js';
 import { parseGpx, nameStops, PLACE_NAMES } from './route.js';
 
 const dStr = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const tStr = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 
-export function render(root, { id }) {
+// mode 'navrh': člen navrhuje akci (uloží se do v2_navrhy, správce ji schválí);
+// pid: správce zakládá akci z návrhu (formulář předvyplněný, po uložení se návrh označí jako schválený).
+export function render(root, { id, mode, pid }) {
+  const prop = mode === 'navrh';
   let drawn = false;
   root.innerHTML = `<div class="screen">${spinner()}</div>`;
 
-  function draw(ev) {
+  function draw(ev, pre) {
     drawn = true;
     const base = new Date(); base.setDate(base.getDate() + 7); base.setHours(18, 0, 0, 0);
-    const s = ev ? ev.start : base;
-    const e = ev ? ev.end : new Date(base.getTime() + 4 * 3600000);
-    const allDay = ev ? ev.allDay : false;
+    const src = ev || pre || null;   // předvyplnění: upravovaná akce, nebo návrh člena
+    const s = src ? src.start : base;
+    const e = src ? src.end : new Date(base.getTime() + 4 * 3600000);
+    const allDay = src ? src.allDay : false;
     const endDay = ev && ev.allDay ? new Date(e.getTime() - 86400000) : e;
     root.innerHTML = `<div class="screen" style="padding-top:var(--safe-top)">
       <div class="sheethead">
-        <a class="side" href="${ev ? '#/akce/' + encodeURIComponent(ev.id) : '#/akce'}">Zrušit</a>
-        <div class="t">${ev ? 'Upravit akci' : 'Nová akce'}</div>
-        <button class="side r" data-save>Uložit</button>
+        <a class="side" href="${ev ? '#/akce/' + encodeURIComponent(ev.id) : prop || pre ? '#/navrhy' : '#/akce'}">Zrušit</a>
+        <div class="t">${ev ? 'Upravit akci' : prop ? 'Navrhni akci' : pre ? 'Akce z návrhu' : 'Nová akce'}</div>
+        <button class="side r" data-save>${prop ? 'Odeslat' : 'Uložit'}</button>
       </div>
       <form class="form" novalidate>
         ${ev && ev.source === 'gcal' && !LIVE ? `<div class="banner" style="margin:0">${icon('calendar', 18)}<span>Akce je převzatá z Google Kalendáře. Po uložení ji import z kalendáře už nepřepíše. Stará aplikace změnu do 1. 12. neuvidí.</span></div>` : ''}
-        ${ev || LIVE ? '' : isAdmin()
+        ${prop ? `<div class="banner" style="margin:0">${icon('bulb', 18)}<span>Návrh dostane správce. Když ho schválí, akce se objeví v kalendáři pro celou partu – dáme ti vědět.</span></div>` : ''}
+        ${pre ? `<div class="banner" style="margin:0">${icon('bulb', 18)}<span>Návrh od <b>${esc(pre.by || 'člena')}</b>. Uprav, co je potřeba, a ulož – návrh se tím schválí.</span></div>` : ''}
+        ${prop || ev || LIVE ? '' : isAdmin()
           ? `<label class="banner" style="margin:0;display:flex;gap:10px;align-items:center"><input type="checkbox" name="isTest"><span><b>Jen testovací</b> — uvidí ji jen nová aplikace a parta nedostane notifikaci. Bez zaškrtnutí je akce naostro pro celou partu (stará aplikace ji neuvidí, ta bere akce jen z Google Kalendáře).</span></label>`
           : `<div class="banner" style="margin:0">${icon('lock', 18)}<span>Akce se uloží jako testovací — naostro je zakládá jen správce.</span></div>`}
-        <div class="field"><label for="f-title">Název</label><input id="f-title" class="input" name="title" maxlength="120" value="${esc(ev?.title || '')}" placeholder="Např. Grilovačka u Pifa"></div>
+        <div class="field"><label for="f-title">Název</label><input id="f-title" class="input" name="title" maxlength="120" value="${esc(src?.title || '')}" placeholder="Např. Grilovačka u Pifa"></div>
         <div class="group">
           <label>Celý den <input type="checkbox" name="allDay" ${allDay ? 'checked' : ''}></label>
           <label>Začátek <span style="display:flex;gap:6px"><input type="date" name="sd" value="${dStr(s)}"><input type="time" name="st" value="${tStr(s)}" data-time></span></label>
           <label>Konec <span style="display:flex;gap:6px"><input type="date" name="ed" value="${dStr(endDay)}"><input type="time" name="et" value="${tStr(e)}" data-time></span></label>
         </div>
-        <div class="field"><label for="f-place">Místo</label><input id="f-place" class="input" name="place" maxlength="200" value="${esc(ev?.place || '')}" placeholder="Adresa nebo název místa" autocomplete="off"><div class="cimapy" data-plsug hidden></div></div>
-        <div class="field"><label for="f-desc">Popis</label><textarea id="f-desc" class="input" name="description" rows="4" maxlength="4000" placeholder="Co, jak, kdo co bere…">${esc(ev?.description || '')}</textarea></div>
-        <div class="field"><label for="f-album">Odkaz na album fotek</label><input id="f-album" class="input" name="photoAlbum" type="url" inputmode="url" value="${esc(ev?.photoAlbum || '')}" placeholder="https://photos.app.goo.gl/…"></div>
-        ${isAdmin() ? `<details class="kzadm"${ev && (ev.program || ev.route || ev.gps) ? ' open' : ''}><summary>Kronika a trasa <small>jen správce</small></summary>
+        <div class="field"><label for="f-place">Místo</label><input id="f-place" class="input" name="place" maxlength="200" value="${esc(src?.place || '')}" placeholder="Adresa nebo název místa" autocomplete="off"><div class="cimapy" data-plsug hidden></div></div>
+        <div class="field"><label for="f-desc">Popis</label><textarea id="f-desc" class="input" name="description" rows="4" maxlength="4000" placeholder="Co, jak, kdo co bere…">${esc(src?.description || '')}</textarea></div>
+        ${prop ? '' : `<div class="field"><label for="f-album">Odkaz na album fotek</label><input id="f-album" class="input" name="photoAlbum" type="url" inputmode="url" value="${esc(ev?.photoAlbum || '')}" placeholder="https://photos.app.goo.gl/…"></div>`}
+        ${isAdmin() && !prop ? `<details class="kzadm"${ev && (ev.program || ev.route || ev.gps) ? ' open' : ''}><summary>Kronika a trasa <small>jen správce</small></summary>
           <div class="field"><label for="f-gps">Náhradní GPS místa</label><input id="f-gps" class="input" name="gps" inputmode="decimal" value="${ev?.gps ? `${ev.gps.lat}, ${ev.gps.lng}` : ''}" placeholder="49.43269, 16.62258"><small class="sub">Když se místo nedá najít podle názvu. Použije se pro mapu, počasí, check-iny a kroniku.</small></div>
           <div class="field"><label>Program</label><textarea name="program" hidden>${esc(ev?.program || '')}</textarea><div class="prgl" data-prog></div><button type="button" class="btn prgadd" data-progadd>＋ Přidat bod programu</button><small class="sub">Čas můžeš nechat prázdný (–), bod se pak napíše bez času.</small></div>
           <div class="field"><label>Trasa pochodu (GPX)</label><div class="gpxrow"><div data-gpxinfo class="sub"></div><input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" data-gpxfile hidden><button type="button" class="btn" data-gpx>Nahrát GPX</button><button type="button" class="btn" data-gpxdel hidden>Odebrat</button></div></div>
           <div class="field"><label for="f-rto">Po trase ještě dojít do</label><select id="f-rto" class="input" name="routeTo"><option value="">— nikam —</option>${Object.entries(PLACE_NAMES).map(([k, n]) => `<option value="${k}"${ev?.routeTo === k ? ' selected' : ''}>${n}</option>`).join('')}</select><small class="sub">Na mapě v kronice se dokreslí čárkovaně.</small></div>
         </details>` : ''}
         <div class="err" role="alert"></div>
-        <button type="submit" class="btn primary big block">Uložit</button>
+        <button type="submit" class="btn primary big block">${prop ? 'Odeslat návrh' : 'Uložit'}</button>
         ${ev && !(ev.source === 'gcal' && !LIVE) ? `<button type="button" class="btn danger block" data-del>${icon('trash', 18)}Smazat akci</button>` : ''}
       </form>
     </div>`;
@@ -125,6 +131,19 @@ export function render(root, { id }) {
       else end = new Date(`${form.ed.value || form.sd.value}T${form.et.value || form.st.value || '00:00'}`);
       if (isNaN(start) || isNaN(end)) { err.textContent = 'Zkontroluj datum a čas.'; return; }
       if (end < start) { err.textContent = 'Konec je dřív než začátek.'; return; }
+      if (prop) {
+        root.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+        try {
+          await addProposal({ title, place: form.place.value, description: form.description.value, start, end, allDay: ad });
+          toast('Návrh odeslán správci 💡');
+          location.replace('#/navrhy');
+        } catch (x) {
+          console.error(x);
+          err.textContent = 'Návrh se nepodařilo odeslat (' + (x.code || x.message) + ').';
+          root.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+        }
+        return;
+      }
       const album = form.photoAlbum.value.trim();
       if (album && !/^https?:\/\//.test(album)) { err.textContent = 'Odkaz na album musí začínat https://'; return; }
       let gps = null;
@@ -140,7 +159,8 @@ export function render(root, { id }) {
         const newId = await saveEvent({ title, place: form.place.value, description: form.description.value, start, end, allDay: ad, photoAlbum: album, isTest: !isAdmin() || !!(form.isTest && form.isTest.checked),
           // akce z Google Kalendáře upravená v aplikaci: import ji už nepřepíše
           keepLocal: !!(ev && ev.source === 'gcal'), ...adm }, ev?.id || null);
-        toast('Uloženo');
+        if (pre) await decideProposal(pre.id, { status: 'approved', eventId: newId }).catch((x) => console.error('Návrh:', x));
+        toast(pre ? 'Akce založená, návrh schválen' : 'Uloženo');
         location.replace('#/akce/' + encodeURIComponent(newId));
       } catch (x) {
         console.error(x);
@@ -158,6 +178,14 @@ export function render(root, { id }) {
     };
   }
 
+  if (pid) {
+    if (!isAdmin()) { root.innerHTML = '<div class="screen"><div class="empty">Návrhy schvaluje správce. <a href="#/navrhy">Zpět</a></div></div>'; return () => {}; }
+    getProposal(pid).then((p) => {
+      if (!p) { root.innerHTML = '<div class="screen"><div class="empty">Návrh nenalezen. <a href="#/navrhy">Zpět</a></div></div>'; return; }
+      draw(null, p);
+    }).catch(() => { root.innerHTML = '<div class="screen"><div class="empty">Návrh se nepodařilo načíst. <a href="#/navrhy">Zpět</a></div></div>'; });
+    return () => {};
+  }
   if (!id) { draw(null); return () => {}; }
   const unsub = watchEvents(() => {
     if (drawn) return;

@@ -416,6 +416,27 @@ export function neighboursOf(ev, n = 2) {
 }
 
 // ---------- vlastní (testovací) akce ----------
+// ---------- návrhy akcí od členů (v2_navrhy) ----------
+// status: new → approved (eventId) / rejected (reason) / withdrawn. Správce vidí vše, člen jen svoje.
+export async function addProposal(d) {
+  await addDoc(collection(db, 'v2_navrhy'), {
+    title: d.title.trim(), place: (d.place || '').trim(), description: (d.description || '').trim(),
+    start: Timestamp.fromDate(d.start), end: Timestamp.fromDate(d.end), allDay: !!d.allDay,
+    by: myName(), byUid: session.user.uid, status: 'new', at: serverTimestamp()
+  });
+}
+export function watchProposals(all, cb) {
+  const q = all ? query(collection(db, 'v2_navrhy'), orderBy('at', 'desc'), limit(60))
+    : query(collection(db, 'v2_navrhy'), where('byUid', '==', session.user.uid));
+  return onSnapshot(q, (s) => {
+    const l = s.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, start: toDate(x.start), end: toDate(x.end), at: toDate(x.at) || new Date() }; });
+    l.sort((a, b) => b.at - a.at);
+    cb(l);
+  }, () => cb([]));
+}
+export const getProposal = async (id) => { const s = await getDoc(doc(db, 'v2_navrhy', id)); if (!s.exists()) return null; const x = s.data(); return { id, ...x, start: toDate(x.start), end: toDate(x.end) }; };
+export const decideProposal = (id, data) => updateDoc(doc(db, 'v2_navrhy', id), { ...data, decidedBy: myName(), decidedAt: serverTimestamp() });
+
 export async function saveEvent(data, id = null) {
   const payload = {
     title: data.title.trim(), place: (data.place || '').trim(), description: (data.description || '').trim(),

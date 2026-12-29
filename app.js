@@ -16,6 +16,7 @@ import * as kalendar from './kalendar.js';
 import * as detail from './detail.js';
 import * as editor from './editor.js';
 import * as parta from './parta.js';
+import * as navrhy from './navrhy.js';
 import * as chat from './chat.js';
 import * as kde from './kde.js';
 import { startBadges } from './badges.js';
@@ -90,6 +91,9 @@ const ROUTES = [
   [/^\/kronika\/akce\/([^/]+)$/, (m) => (isAdmin() ? kronika.renderEvent(root, { id: decodeURIComponent(m[1]) }) : location.replace('#/akce/' + m[1]))],
   [/^\/akce\/([^/]+)$/, (m) => detail.render(root, { id: decodeURIComponent(m[1]) })],
   [/^\/nova$/, () => editor.render(root, { id: null })],
+  [/^\/nova\/navrh\/([^/]+)$/, (m) => editor.render(root, { id: null, pid: decodeURIComponent(m[1]) })],
+  [/^\/navrh$/, () => editor.render(root, { id: null, mode: 'navrh' })],
+  [/^\/navrhy$/, () => navrhy.render(root)],
   [/^\/upravit\/([^/]+)$/, (m) => editor.render(root, { id: decodeURIComponent(m[1]) })],
   [/^\/parta$/, () => parta.render(root, {})],
   [/^\/prirucka$/, () => prirucka.render(root)],
@@ -154,6 +158,7 @@ function route(force = false) {
     checkCelebrations();
     refreshPush();
     watchPendingMembers();
+    watchPendingProposals();
     watchMemberNames();
     fotky.watchNewAlbums();
     startBadges();
@@ -241,6 +246,16 @@ function watchMemberNames() {
 }
 
 // Správce: odznak s počtem čekajících žádostí na tlačítku + a u položky Můj profil a nastavení.
+// Správce: počet čekajících návrhů akcí – odznak u položky „Návrhy akcí“ v menu + a na tlačítku +.
+function watchPendingProposals() {
+  if (!isAdmin()) return;
+  onSnapshot(query(collection(db, 'v2_navrhy'), where('status', '==', 'new')), (s) => {
+    const el = document.documentElement;
+    if (s.size) { el.dataset.navrhy = String(s.size); el.style.setProperty('--navrhy-n', `"${s.size}"`); }
+    else { delete el.dataset.navrhy; el.style.removeProperty('--navrhy-n'); }
+  }, () => {});
+}
+
 function watchPendingMembers() {
   if (!isAdmin()) return;
   onSnapshot(query(collection(db, 'v2_members'), where('status', '==', 'pending')), (s) => {

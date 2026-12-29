@@ -29,7 +29,7 @@ const PUSH = [
     ['mayorNew', '🪶', 'Jsi nový náčelník'], ['mayorLost', '😱', 'Sesazení'], ['mayorThreat', '⚠️', 'Někdo tě dotahuje'], ['mayorMonth', '📜', 'Měsíční zpráva']]],
   ['Ostatní', [
     ['game', '🎮', 'Jsi na tahu'], ['gameResign', '🏳️', 'Soupeř se vzdal'], ['gameEnd', '⏹', 'Hra ukončena'], ['gameWarn', '⏳', 'Hra brzy vyprší'], ['ciStill', '📍', 'Jsi tu ještě? (check-in)'], ['quiz', '🏆', 'Překonán v kvízu'], ['birthday', '🎂', 'Narozeniny'], ['birthdaySelf', '🍾', 'Oslavenec v 8:00'], ['bdWish', '💌', 'Přání v 8:00'],
-    ['member', '🐌', 'Žádost o přijetí'], ['wrapped', '🎁', 'KoKrŠNeK roku'], ['all', '🧪', '3 ukázky + odznaky']]]
+    ['proposalNew', '💡', 'Návrh akce (správci)'], ['proposalOk', '✅', 'Návrh schválen'], ['proposalNo', '🙅', 'Návrh zamítnut'], ['member', '🐌', 'Žádost o přijetí'], ['wrapped', '🎁', 'KoKrŠNeK roku'], ['all', '🧪', '3 ukázky + odznaky']]]
 ];
 
 const nextEv = () => events.list.filter((e) => !e.isTest && e.start > new Date()).sort((a, b) => a.start - b.start)[0];

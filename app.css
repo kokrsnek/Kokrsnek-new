@@ -1755,3 +1755,15 @@ svg.tic{fill:none;stroke:#7a2e12;stroke-width:2;stroke-linecap:round;stroke-line
 .kn-sample b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .kn-sample span{font-size:14px;line-height:1.45;font-style:italic;color:var(--ink2)}
 .seg.kn-tabs{margin:4px 0 14px}
+/* Návrhy akcí od členů */
+html[data-navrhy] .tabbar .plus:not(.open)::after{content:var(--navrhy-n,"!");position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--coral,#e5484d);color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--bg,#1c1c21)}
+html[data-navrhy] .plusmenu [data-a="navrhy"] .ic{position:relative}
+html[data-navrhy] .plusmenu [data-a="navrhy"] .ic::after{content:var(--navrhy-n,"!");position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--coral,#e5484d);color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--card,#fff)}
+.card.navrh{display:flex;flex-direction:column;gap:6px}
+.card.navrh.done{opacity:.8}
+.nvhead{display:flex;align-items:center;gap:8px}
+.nvby{flex:1;min-width:0;font-weight:600;color:var(--ink2)}
+.nvt{font-size:19px;font-weight:800;line-height:1.25;color:var(--ink)}
+.nvw{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink2)}
+.nvd{font-size:14px;line-height:1.45;color:var(--ink);white-space:pre-line}
+.nvr{font-size:13.5px;color:var(--coral-text)}
