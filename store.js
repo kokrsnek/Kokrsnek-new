@@ -33,7 +33,7 @@ function fromDoc(d) {
     createdAt: toDate(x.createdAt), albumBy: x.albumBy || '', albumAt: toDate(x.albumAt),
     photoGroup: x.photoGroup || '', keepLocal: !!x.keepLocal,
     updatedAt: toDate(x.updatedAt), updatedBy: x.updatedBy || '',
-    program: x.program || '', route: x.route || null, routeTo: x.routeTo || '',
+    program: x.program || '', route: x.route || null, routeTo: x.routeTo || '', routeNotesX: x.routeNotesX || null,
     gps: x.gps && isFinite(x.gps.lat) && isFinite(x.gps.lng) ? { lat: +x.gps.lat, lng: +x.gps.lng } : null
   };
 }

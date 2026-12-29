@@ -209,8 +209,7 @@ function autoStory(ev, k) {
   }
   const rs = routeSentence(ev);
   if (rs) P.push(rs);
-  const rn = routeNotes(ev);
-  if (rn) P.push(rn);
+  routeNotes(ev).forEach((p) => P.push(p));
   // Co kdo přinesl – po lidech, sloveso podle druhu věci
   if (k.brought.length) {
     const by = new Map();

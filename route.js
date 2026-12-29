@@ -112,16 +112,22 @@ export function routeSentence(ev) {
   return s;
 }
 
-// Popisy ze zastávek („co se tam dělo“) jako odstavec kroniky, v pořadí po trase.
-export function routeNotes(ev) {
-  const r = ev.route; if (!r) return '';
-  const end = (t) => (/[.!?…“"]$/.test(t) ? t : t + '.');
-  const one = (name, at, note) => `<b>${esc(name || 'Cestou')}</b>${at ? ` (${hm(new Date(at))})` : ''}: ${esc(end(note))}`;
+// Popisy ze zastávek („co se tam dělo“): každá zastávka s popisem = vlastní odstavec kroniky, v pořadí po trase.
+// Server (onRouteNotes) popisy rozvede přes Gemini do routeNotesX; použije se, jen když sedí s aktuálními popisy.
+export function routeNoteList(r) {
+  if (!r) return [];
   const l = [];
-  if (r.startNote) l.push(one(r.startName || 'Start', r.t0, r.startNote));
-  (r.stops || []).forEach((s) => { if (s.note) l.push(one(s.name, s.at, s.note)); });
-  if (r.endNote) l.push(one(r.endName || 'Cíl', r.t1, r.endNote));
-  return l.length ? `Z cesty: ${l.join(' ')}` : '';
+  if (r.startNote) l.push({ name: r.startName || 'Start', note: r.startNote, at: r.t0 });
+  (r.stops || []).forEach((s) => { if (s.note) l.push({ name: s.name || 'Cestou', note: s.note, at: s.at }); });
+  if (r.endNote) l.push({ name: r.endName || 'Cíl', note: r.endNote, at: r.t1 });
+  return l;
+}
+export function routeNotes(ev) {
+  const l = routeNoteList(ev.route); if (!l.length) return [];
+  const sig = l.map((x) => `${x.name}|${x.note}`).join('\n');
+  const X = ev.routeNotesX && ev.routeNotesX.sig === sig && Array.isArray(ev.routeNotesX.items) ? ev.routeNotesX.items : null;
+  const end = (t) => (/[.!?…“"]$/.test(t) ? t : t + '.');
+  return l.map((x, i) => `<b>${esc(x.name)}</b>${x.at ? ` (${hm(new Date(x.at))})` : ''}: ${esc(end(X ? X[i] : x.note))}`);
 }
 
 // Program: řádky „8:30 sraz…“ → seznam s časem vlevo.
@@ -215,34 +221,24 @@ export function sketch(ev) {
   const r = ev.route, pts = points(r); if (pts.length < 2) return null;
   const tgt = routeTarget(ev), end = pts[pts.length - 1];
   const extra = tgt && dist(end, tgt) > 150 ? tgt : null;
-  // Svisle = ujetá vzdálenost (start nahoře, cíl dole) – trasa se táhne přes celý zápis a nikdy se nekříží.
-  // Vodorovně = poloha na hlavní ose trasy (kam se trasa „rozprostírá“), takže čára se vlní podle skutečného tvaru.
-  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i - 1], pts[i]));
-  const tot = cum[cum.length - 1] || 1, yMax = extra ? 0.9 : 1;
-  const k = Math.cos(rad(pts[0].lat)), X = (p) => p.lng * k, Y = (p) => -p.lat;
-  const all = extra ? [...pts, extra] : pts;
-  const mx = all.reduce((a, p) => a + X(p), 0) / all.length, my = all.reduce((a, p) => a + Y(p), 0) / all.length;
-  let sxx = 0, syy = 0, sxy = 0; all.forEach((p) => { const dx = X(p) - mx, dy = Y(p) - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
-  const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th);
-  let A = (p) => (X(p) - mx) * ux + (Y(p) - my) * uy;
-  if (A(pts[0]) > 0) { const A0 = A; A = (p) => -A0(p); }   // start ať je vlevo
-  const as = all.map(A), a0 = Math.min(...as), a1 = Math.max(...as);
-  const nx = (p) => 0.14 + 0.72 * (A(p) - a0) / ((a1 - a0) || 1);
-  const at = (i) => [nx(pts[i]), (cum[i] / tot) * yMax];
+  // Kronikářský náčrt (ne mapa): start nahoře, zastávky střídavě vpravo a vlevo rovnoměrně po celé
+  // délce zápisu, cíl dole. Čára se mezi nimi plynule klikatí.
   const near = (s) => { let bi = 0, bd = Infinity; pts.forEach((p, i) => { const d = dist(p, s); if (d < bd) { bd = d; bi = i; } }); return bi; };
-  // Čára: zhruba 160 bodů, lehce vyhlazená, ať je to „ručně kreslené“, ne roztřesené.
-  const step = Math.max(1, Math.floor(pts.length / 160)), raw = [];
-  for (let i = 0; i < pts.length; i += step) raw.push(at(i));
-  if (raw.length < 2 || raw[raw.length - 1][1] < yMax) raw.push(at(pts.length - 1));
-  const line = raw.map((q, i) => { if (!i || i === raw.length - 1) return q; const a = raw[i - 1], b = raw[i + 1]; return [(a[0] + 2 * q[0] + b[0]) / 4, q[1]]; });
   const STOP_IC = ['kotlik', 'stan', 'hrnek', 'spekacek'];
   let si = 0;
-  const marks = [{ p: at(0), name: r.startName || 'start', time: r.t0 ? hm(new Date(r.t0)) : '', ic: 'batoh' }];
-  (r.stops || []).forEach((st) => marks.push({ p: at(near(st)), name: st.name || 'zastávka', time: st.at ? hm(new Date(st.at)) : '', ic: /hastrman/i.test(st.name || '') ? 'ohen' : STOP_IC[si++ % STOP_IC.length] }));
-  marks.push(extra ? { p: [nx(extra), 1], name: PLACE_NAMES[ev.routeTo] || ev.routeTo, time: '', ic: ev.routeTo === 'bouda' ? 'snek' : 'stan' }
-    : { p: at(pts.length - 1), name: r.endName || 'cíl', time: r.t1 ? hm(new Date(r.t1)) : '', ic: 'stan' });
-  marks.sort((a, b) => a.p[1] - b.p[1]);
-  return { line, dash: extra ? [line[line.length - 1], [nx(extra), 1]] : null, marks };
+  const stops = (r.stops || []).map((st) => ({ i: near(st), st })).sort((a, b) => a.i - b.i);
+  const marks = [{ name: r.startName || 'start', time: r.t0 ? hm(new Date(r.t0)) : '', ic: 'batoh' },
+    ...stops.map(({ st }) => ({ name: st.name || 'zastávka', time: st.at ? hm(new Date(st.at)) : '', ic: /hastrman/i.test(st.name || '') ? 'ohen' : STOP_IC[si++ % STOP_IC.length] })),
+    extra ? { name: PLACE_NAMES[ev.routeTo] || ev.routeTo, time: '', ic: ev.routeTo === 'bouda' ? 'snek' : 'stan' }
+      : { name: r.endName || 'cíl', time: r.t1 ? hm(new Date(r.t1)) : '', ic: 'stan' }];
+  const n = marks.length;
+  marks.forEach((m, k) => { m.p = [k % 2 ? 0.84 : 0.16, n > 1 ? k / (n - 1) : 0]; });
+  // Čára: mezi sousedními zastávkami „esíčko“ (plynulý přechod ze strany na stranu) s lehkým zvlněním.
+  const curve = (a, b) => { const o = []; for (let t = 0; t <= 1.0001; t += 1 / 24) { const e = t * t * (3 - 2 * t); o.push([a[0] + (b[0] - a[0]) * e + 0.02 * Math.sin(t * Math.PI * 2), a[1] + (b[1] - a[1]) * t]); } return o; };
+  const upto = extra ? n - 1 : n, line = [];
+  for (let k = 0; k < upto - 1; k++) line.push(...curve(marks[k].p, marks[k + 1].p).slice(k ? 1 : 0));
+  if (line.length < 2) line.push(marks[0].p, marks[Math.min(1, n - 1)].p);
+  return { line, dash: extra ? [marks[n - 2].p, marks[n - 1].p] : null, marks };
 }
 // Do kterého odstavce patří zastávka: podle délky textu (ne počtu odstavců), ať jsou zastávky
 // rozprostřené rovnoměrně přes celý zápis. První vždy do prvního, poslední do posledního.
@@ -264,14 +260,36 @@ export function sketchMapper(sk, cs) {
     return [Math.max(0.03, Math.min(0.97, x + ox)), cs[i][1] + t * (cs[i + 1][1] - cs[i][1])];
   };
 }
-// Do HTML zápisu: zastávky jako „ostrůvky“ na začátku odstavců (text je obtéká) + zelená čára pod textem.
+// Vloží HTML do odstavce za `off` znaků textu, posunuté na nejbližší začátek slova.
+function insertAtChar(p, off, html) {
+  if (off <= 0) { p.insertAdjacentHTML('afterbegin', html); return; }
+  const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, { acceptNode: (t) => (t.parentElement && t.parentElement.closest('.kz-stop') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  let n, left = off;
+  while ((n = w.nextNode())) {
+    if (left <= n.length) {
+      let at = n.data.indexOf(' ', left); if (at < 0) at = n.length; else at += 1;
+      const tail = at < n.length ? n.splitText(at) : null;
+      const tmp = document.createElement('span'); tmp.innerHTML = html; const el = tmp.firstChild;
+      if (tail) tail.parentNode.insertBefore(el, tail); else n.parentNode.insertBefore(el, n.nextSibling);
+      return;
+    }
+    left -= n.length;
+  }
+  p.insertAdjacentHTML('beforeend', html);
+}
+// Do HTML zápisu: zastávky jako „ostrůvky“ (text je obtéká) + zelená čára pod textem.
 export function sketchStory(box, ev) {
   const sk = ev.route && sketch(ev); if (!box || !sk) return;
   const ps = [...box.querySelectorAll(':scope > p')]; if (!ps.length) return;
   box.querySelectorAll('.kz-stop').forEach((x) => x.remove());
+  // Zastávky rovnoměrně podle délky textu: kroužek se vloží doprostřed odstavce na hranici slova,
+  // takže obtékání začne přesně tam (ne jen na začátcích odstavců).
+  const lens = ps.map((p) => p.textContent.length), tot = lens.reduce((a, b) => a + b, 0) || 1;
   sk.marks.forEach((m, i) => {
-    const k = paraIndex(m.p[1], i, sk.marks.length, ps.map((p) => p.textContent.length));
-    ps[Math.max(0, k)].insertAdjacentHTML('afterbegin', `<span class="kz-stop ${m.p[0] < 0.5 ? 'l' : 'r'}" data-st="${i}"><span class="dot">${tIcon(m.ic, 22)}</span><span class="lb">${esc(m.name)}${m.time ? `<small>${m.time}</small>` : ''}</span></span>`);
+    const html = `<span class="kz-stop ${m.p[0] < 0.5 ? 'l' : 'r'}" data-st="${i}"><span class="dot">${tIcon(m.ic, 22)}</span><span class="lb">${esc(m.name)}${m.time ? `<small>${m.time}</small>` : ''}</span></span>`;
+    let want = i === 0 ? 0 : i === sk.marks.length - 1 ? Math.max(0, tot - Math.min(60, lens[lens.length - 1])) : m.p[1] * tot;
+    let k = 0; while (k < ps.length - 1 && want >= lens[k]) { want -= lens[k]; k++; }
+    insertAtChar(ps[k], Math.round(want), html);
   });
   let svg = box.querySelector('.kz-sk');
   if (!svg) { box.insertAdjacentHTML('afterbegin', '<svg class="kz-sk" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path class="ln"/><path class="ln dash"/></svg>'); svg = box.querySelector('.kz-sk'); }
