@@ -369,7 +369,47 @@ export async function editStops(box, route, onChange) {
     L.polyline(ll, { color: '#ffffff', weight: 7, opacity: 0.9 }).addTo(map);
     L.polyline(ll, { color: '#e2572b', weight: 4 }).addTo(map);
     map.fitBounds(ll, { padding: [22, 22] });
+    // Mapa vzniká ve formuláři, který se ještě skládá: po změně velikosti ji znovu usadit na celou trasu.
+    let moved = false;
+    map.on('dragstart', () => { moved = true; });
+    const mEl = box.querySelector('.se-map');
+    if (window.ResizeObserver) new ResizeObserver(() => { if (!mEl.isConnected) return; map.invalidateSize(); if (!moved) map.fitBounds(ll, { padding: [22, 22] }); }).observe(mEl);
+    mEl.insertAdjacentHTML('beforeend', '<span class="mpexp">⤢ Celá mapa</span>');
+    map.on('click', () => openFull(ll));
   } else box.querySelector('.se-map').hidden = true;
+
+  // Mapa přes celý displej: zastávky jdou vybrat, klepnutí zavře mapu a otevře úpravu zastávky.
+  function openFull(ll) {
+    if (document.querySelector('.cimapfs')) return;
+    const fs = document.createElement('div');
+    fs.className = 'cimapfs';
+    fs.innerHTML = `<div class="fsmap"></div><div class="fstop"><button type="button" class="ibtn" data-x aria-label="Zavřít mapu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="fst">Zastávky trasy</div></div><div class="se-fshint">Klepni na zastávku a uprav ji</div>`;
+    document.body.appendChild(fs);
+    const big = L.map(fs.querySelector('.fsmap'), { zoomControl: false, attributionControl: false, tap: false });
+    if (MAPY_API_KEY) L.tileLayer(`https://api.mapy.com/v1/maptiles/outdoor/256/{z}/{x}/{y}?apikey=${encodeURIComponent(MAPY_API_KEY)}`, { maxZoom: 19 }).addTo(big);
+    else L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(big);
+    L.polyline(ll, { color: '#ffffff', weight: 8, opacity: 0.9 }).addTo(big);
+    L.polyline(ll, { color: '#e2572b', weight: 5 }).addTo(big);
+    big.fitBounds(ll, { padding: [70, 40] });
+    let closed = false;
+    const close = (fromPop, then) => {
+      if (closed) return; closed = true;
+      removeEventListener('popstate', onPop);
+      fs.classList.add('out');
+      setTimeout(() => { big.remove(); fs.remove(); if (then) then(); }, 200);
+      if (!fromPop) history.back();
+    };
+    const onPop = () => close(true);
+    history.pushState({ seMap: 1 }, '');
+    addEventListener('popstate', onPop);
+    fs.querySelector('[data-x]').onclick = () => close(false);
+    rows().forEach((r) => {
+      const p = pts[r.i], nm = nameOf(r);
+      L.marker([p.lat, p.lng], { icon: L.divIcon({ className: `kz-dot se-fsdot ${r.start ? 'a' : r.end ? 'b' : 'st'}${r.k === sel ? ' se-on' : ''}`, html: `${badge(r)}${nm ? `<span>${esc(nm)}</span>` : ''}`, iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: r.start || r.end ? 100 : 0 })
+        .on('click', () => close(false, () => { sel = -2; pick(r.k); }))
+        .addTo(big);
+    });
+  }
 
   const rows = () => [{ k: -1, start: true, i: 0 }, ...list.map((x, k) => ({ k, i: x.i, s: x.s })), { k: list.length, end: true, i: pts.length - 1 }];
   const badge = (r) => (r.start ? 'S' : r.end ? '🏁' : String(r.k + 1));
