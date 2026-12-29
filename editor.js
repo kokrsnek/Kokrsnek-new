@@ -32,7 +32,7 @@ export function render(root, { id, mode, pid }) {
       </div>
       <form class="form" novalidate>
         ${ev && ev.source === 'gcal' && !LIVE ? `<div class="banner" style="margin:0">${icon('calendar', 18)}<span>Akce je převzatá z Google Kalendáře. Po uložení ji import z kalendáře už nepřepíše. Stará aplikace změnu do 1. 12. neuvidí.</span></div>` : ''}
-        ${prop ? `<div class="banner" style="margin:0">${icon('bulb', 18)}<span>Návrh dostane správce. Když ho schválí, akce se objeví v kalendáři pro celou partu – dáme ti vědět.</span></div>` : ''}
+        ${prop ? `<div class="banner" style="margin:0">${icon('bulb', 18)}<span>Návrh akce dostane šerif, který ji přidá do kalendáře.</span></div>` : ''}
         ${pre ? `<div class="banner" style="margin:0">${icon('bulb', 18)}<span>Návrh od <b>${esc(pre.by || 'člena')}</b>. Uprav, co je potřeba, a ulož – návrh se tím schválí.</span></div>` : ''}
         ${prop || ev || LIVE ? '' : isAdmin()
           ? `<label class="banner" style="margin:0;display:flex;gap:10px;align-items:center"><input type="checkbox" name="isTest"><span><b>Jen testovací</b> — uvidí ji jen nová aplikace a parta nedostane notifikaci. Bez zaškrtnutí je akce naostro pro celou partu (stará aplikace ji neuvidí, ta bere akce jen z Google Kalendáře).</span></label>`
