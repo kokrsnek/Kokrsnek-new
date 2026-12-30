@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.52',
+    date: '30. 12. 2026',
+    items: ['Zkouška pro správce: dolní lišta (Akce, Kde jsi?, +, Chat, Fotky) je vidět všude – v detailu akce, v otevřeném chatu, v profilu, ve hrách. Při psaní se schová, ať nepřekáží klávesnici.']
+  },
+  {
     version: '3.51',
     date: '30. 12. 2026',
     items: ['Seznam chatů se ukáže hned celý: poslední zprávy si aplikace pamatuje v telefonu a sleduje je i mimo obrazovku Chat, takže při návratu už nečekáš na načtení (hlavně na slabém signálu).']

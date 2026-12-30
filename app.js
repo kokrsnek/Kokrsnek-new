@@ -2,7 +2,7 @@
 import { startOffline } from './offline.js';
 import { initAuth, onSession, session, isApproved } from './auth.js';
 import { stopEvents } from './store.js';
-import { spinner, installSheetGestures } from './ui.js';
+import { spinner, installSheetGestures, tabbar } from './ui.js';
 import * as login from './login.js';
 let avatarsOn = false;
 import { showIntro } from './intro.js';
@@ -136,6 +136,32 @@ function mount(key, fn, path = null) {
   navIn(root, nav);
   if (path) { setTimeout(fixIosViewport, 60); setTimeout(fixIosViewport, 450); }
   runFocus();
+  syncGlobalTabbar(path);
+}
+
+// Zatím jen pro správce: dolní lišta i na obrazovkách, které ji nemají (detail akce, chat, profil, hry…).
+// Leží mimo #app, takže ji obrazovka nepřepíše; html[data-gtab] posune pevné prvky dole nad ni.
+const tabOf = (p) => /^\/(akce|kalendar|kronika|nova|upravit|navrh)/.test(p) ? 'akce'
+  : /^\/kde/.test(p) ? 'kde' : /^\/(chat|s\/chat|anketa|hry|hra|sudoku)/.test(p) ? 'chat' : /^\/fotky/.test(p) ? 'fotky' : '';
+function syncGlobalTabbar(path) {
+  let el = document.getElementById('gtab');
+  const want = !!path && isAdmin() && !root.querySelector('.tabbar');
+  if (!want) { if (el) el.remove(); delete document.documentElement.dataset.gtab; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'gtab'; document.body.appendChild(el); }
+  el.innerHTML = tabbar(tabOf(path));
+  document.documentElement.dataset.gtab = '1';
+  const bar = el.querySelector('.tabbar');
+  // Výška = jak vysoko sahá to, co z lišty leží dole (u vzhledů s bočními záložkami jen plovoucí +).
+  // Kolik místa lišta zabere dole (a nahoře u vzhledu Neon, kde je lišta nahoře; u bočních záložek jen plovoucí +).
+  const setH = () => {
+    const vh = window.innerHeight;
+    const rs = [bar, ...bar.querySelectorAll('a,.plus')].map((e) => e.getBoundingClientRect()).filter((r) => r.height);
+    const lo = rs.filter((r) => r.top > vh * 0.55).map((r) => r.top);
+    const hi = rs.filter((r) => r.bottom < vh * 0.45).map((r) => r.bottom);
+    document.documentElement.style.setProperty('--gtab-h', (lo.length ? Math.ceil(vh - Math.min(...lo)) + 4 : 0) + 'px');
+    document.documentElement.style.setProperty('--gtab-top', (hi.length ? Math.ceil(Math.max(...hi)) + 4 : 0) + 'px');
+  };
+  setH(); requestAnimationFrame(setH);
 }
 
 

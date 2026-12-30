@@ -87,6 +87,16 @@ input,textarea,select{font-size:16px}
 .note{font-size:12px;color:var(--muted);text-align:center}
 
 .section-h{font-size:13px;font-weight:700;color:var(--muted);padding:18px 2px 8px}
+/* Dolní lišta všude (zatím jen správce): #gtab mimo obrazovku, pevné prvky dole se posunou nad ni */
+html[data-gtab] body{padding-bottom:calc(var(--gtab-h,64px) + 8px);padding-top:var(--gtab-top,0px)}
+html[data-gtab] .chatscreen:not(.kb){bottom:var(--gtab-h,64px);top:var(--gtab-top,0px)}
+:root.tall-fix[data-gtab] .chatscreen:not(.kb){height:calc(var(--app-h) - var(--gtab-h,64px) - var(--gtab-top,0px))}
+html[data-gtab] .chatscreen:not(.kb) .composer{padding-bottom:8px}
+html[data-gtab] body:has(.chatscreen.kb) #gtab,html[data-gtab] body:has(input:focus,textarea:focus) #gtab{display:none}
+html[data-gtab] .cidin{bottom:var(--gtab-h,64px);padding-bottom:10px}
+html[data-gtab] .pfup,html[data-gtab] .totop{bottom:calc(var(--gtab-h,64px) + 16px)}
+html[data-gtab] .toast{bottom:calc(var(--gtab-h,64px) + 70px)}
+@media (min-width:900px){html[data-gtab] body{padding-bottom:0;padding-top:0}html[data-gtab] .chatscreen:not(.kb){top:0}html[data-gtab] .chatscreen:not(.kb){bottom:0}html[data-gtab] .cidin{bottom:0}html[data-gtab] .pfup,html[data-gtab] .totop{bottom:calc(env(safe-area-inset-bottom) + 22px)}}
 /* Seznam chatů: sekce Nepřečtené – pulzující kroužek kolem avataru, počet v rohu, tučný text */
 .section-h.unh{color:var(--danger);display:flex;align-items:center;gap:8px;padding-top:6px}
 .section-h.unh::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--danger)}
