@@ -1242,13 +1242,11 @@ html[data-bkde] .tabbar a[href="#/kde"]::after,html[data-bakce] .tabbar a[href="
 .kron-al{display:inline-block;margin-top:10px;font-weight:700;font-size:14px;color:var(--accent);text-decoration:none}
 
 /* 2.33 — KoKrŠNeK roku */
-.wrapcard{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:14px 16px;border:0;border-radius:20px;background:linear-gradient(120deg,#0B5C73,#7A5BB8);color:#fff;font:inherit;text-align:left;box-shadow:0 10px 26px rgba(11,92,115,.3)}
-.wrapcard.seen{opacity:.85;box-shadow:none}
-.wr-e{font-size:30px}
-.wr-t{flex:1;display:flex;flex-direction:column}
-.wr-t b{font-family:var(--display);font-size:18px}
-.wr-t small{font-size:13px;opacity:.85}
-.wr-go{font-size:24px;opacity:.8}
+.wrapcard{touch-action:pan-y;will-change:transform}
+.wr-in{display:flex;align-items:center;gap:12px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wr-e{font-size:28px;line-height:1}
+.wrapcard .bdt b{font-size:17px}
+.wr-go{font-size:24px;opacity:.7}
 .wrapfs{position:fixed;inset:0;z-index:1200;background:#000;animation:ciofrIn .3s ease}
 .wrapfs.out{animation:ciofrOut .22s ease forwards}
 .wr-track{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}

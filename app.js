@@ -139,13 +139,13 @@ function mount(key, fn, path = null) {
   syncGlobalTabbar(path);
 }
 
-// Zatím jen pro správce: dolní lišta i na obrazovkách, které ji nemají (detail akce, chat, profil, hry…).
+// Dolní lišta i na obrazovkách, které ji nemají (detail akce, chat, profil, hry…).
 // Leží mimo #app, takže ji obrazovka nepřepíše; html[data-gtab] posune pevné prvky dole nad ni.
 const tabOf = (p) => /^\/(akce|kalendar|kronika|nova|upravit|navrh)/.test(p) ? 'akce'
   : /^\/kde/.test(p) ? 'kde' : /^\/(chat|s\/chat|anketa|hry|hra|sudoku)/.test(p) ? 'chat' : /^\/fotky/.test(p) ? 'fotky' : '';
 function syncGlobalTabbar(path) {
   let el = document.getElementById('gtab');
-  const want = !!path && isAdmin() && !root.querySelector('.tabbar');
+  const want = !!path && !root.querySelector('.tabbar');
   if (!want) { if (el) el.remove(); delete document.documentElement.dataset.gtab; return; }
   if (!el) { el = document.createElement('div'); el.id = 'gtab'; document.body.appendChild(el); }
   el.innerHTML = tabbar(tabOf(path));

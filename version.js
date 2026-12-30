@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.54',
+    date: '30. 12. 2026',
+    items: ['Dolní lišta je vidět všude – v detailu akce, v otevřeném chatu, v profilu i ve hrách. Při psaní se schová.', 'Karta „KoKrŠNeK 2026“ má vzhled podle zvoleného stylu zobrazení. Odswipuješ ji do strany a ukáže se zase až další den; nabízí se do konce ledna.']
+  },
+  {
     version: '3.53',
     date: '30. 12. 2026',
     items: ['Po uložení úpravy akce se aplikace zeptá „Odeslat notifikaci o změně?“ – Ano pošle všem oznámení, co se změnilo (termín, místo, název, popis, program, trasa), Ne nepošle nic.']

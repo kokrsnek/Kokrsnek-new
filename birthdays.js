@@ -115,7 +115,8 @@ async function wishedToday(to) {
   } catch (e) { return false; }
 }
 // Odsunutí karty do strany (jako notifikace) → ten den se už neukáže.
-function swipeAway(card) {
+// Odswipování karty do strany; key = klíč v localStorage, který kartu na dnešek schová.
+export function swipeAway(card, key = 'bdDismiss:' + ymd(new Date())) {
   let x0 = null, y0 = 0, dx = 0, horiz = null;
   card.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = null; card.style.transition = 'none'; }, { passive: true });
   card.addEventListener('touchmove', (e) => {
@@ -134,7 +135,7 @@ function swipeAway(card) {
     card.style.transition = 'transform .25s ease, opacity .25s ease, height .25s ease, margin .25s ease';
     if (horiz && Math.abs(dx) > 90) {
       card.style.transform = `translateX(${dx > 0 ? 120 : -120}%)`; card.style.opacity = '0';
-      try { localStorage.setItem('bdDismiss:' + ymd(new Date()), '1'); } catch (e) { /* nic */ }
+      try { localStorage.setItem(key, '1'); } catch (e) { /* nic */ }
       setTimeout(() => { card.style.height = card.offsetHeight + 'px'; requestAnimationFrame(() => { card.style.height = '0px'; card.style.marginBottom = '0px'; card.style.padding = '0'; card.style.border = '0'; }); setTimeout(() => card.remove(), 260); }, 200);
     } else { card.style.transform = ''; card.style.opacity = ''; }
   });

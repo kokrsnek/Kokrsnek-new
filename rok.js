@@ -8,6 +8,7 @@ import { avatar } from './ui.js';
 import { events } from './store.js';
 import { myName } from './auth.js';
 import { loadShared } from './profil.js';
+import { swipeAway } from './birthdays.js';
 
 const same = (a, b) => looseName(a) === looseName(b);
 
@@ -17,18 +18,23 @@ export function wrapYear(now = new Date()) {
   if (now.getMonth() === 0) return now.getFullYear() - 1;
   return null;
 }
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const hideKey = () => 'wrapHide:' + ymd(new Date());   // odswipnuto → zase až zítra
 const DISMISS = 'kokrsnekWrapSeen';
 export function wrapCardHtml() {
   const y = wrapYear();
   if (!y) return '';
   let seen = '';
-  try { seen = localStorage.getItem(DISMISS) || ''; } catch (e) { /* nic */ }
-  return `<button class="wrapcard${seen === String(y) ? ' seen' : ''}" data-wrap="${y}"><span class="wr-e">🎁</span>
-    <span class="wr-t"><b>KoKrŠNeK ${y}</b><small>${seen === String(y) ? 'Projdi si znovu, jaký byl rok' : 'Podívej se, jaký byl rok s partou'}</small></span><span class="wr-go">›</span></button>`;
+  try { if (localStorage.getItem(hideKey())) return ''; seen = localStorage.getItem(DISMISS) || ''; } catch (e) { /* nic */ }
+  // Vzhled karty narozenin (bdcard today) → ve všech 13 stylech zobrazení stejně jako ona.
+  return `<div class="bdcard today wrapcard${seen === String(y) ? ' seen' : ''}" data-wrapcard><button class="wr-in" data-wrap="${y}"><span class="wr-e" aria-hidden="true">🎁</span>
+    <span class="bdt"><b>KoKrŠNeK ${y}</b><small>${seen === String(y) ? 'Projdi si znovu, jaký byl rok' : 'Podívej se, jaký byl rok s partou'}</small></span><span class="wr-go" aria-hidden="true">›</span></button></div>`;
 }
 export function bindWrapCard(box) {
   const b = box.querySelector('[data-wrap]');
   if (b) b.onclick = () => openWrapped(+b.dataset.wrap);
+  const c = box.querySelector('[data-wrapcard]');
+  if (c) swipeAway(c, hideKey());
 }
 
 async function stats(year) {
