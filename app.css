@@ -984,7 +984,7 @@ html[data-bkde] .tabbar a[href="#/kde"]::after,html[data-bakce] .tabbar a[href="
 .sboxrow .ibtn{flex:0 0 auto}
 .chsr{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
 .chsrow{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:10px 12px;font:inherit;color:var(--ink)}
-.chsrow .t{display:flex;align-items:baseline;gap:4px;font-size:14px}.chsrow .t span{color:var(--muted);font-size:13px;flex:1}.chsrow .t small{color:var(--muted);font-size:12px}
+.chsrow .t{display:flex;align-items:baseline;gap:4px;font-size:14px}.chsrow .t span{color:var(--muted);font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chsrow .t small{color:var(--muted);font-size:12px}
 .chsrow .s{font-size:14px;color:var(--ink2);line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
 .chsrow mark{background:var(--accent-soft);color:var(--accent-text);border-radius:3px;padding:0;font-weight:700}
 .chph{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:8px}

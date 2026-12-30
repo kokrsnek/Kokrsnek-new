@@ -38,8 +38,9 @@ export function pullSearch({ scroll, before = scroll, placeholder = 'Hledat', on
     if (e.touches.length !== 1 || (skip && e.target.closest(skip))) return;
     py0 = e.touches[0].clientY; px0 = e.touches[0].clientX;
     if (open) {
-      const scrollable = scroll.scrollHeight > scroll.clientHeight + 4;
-      if ((scroll.scrollTop || 0) > 2 || (q && scrollable)) return;
+      // S hledaným textem se výsledky jen rolují (roluje často celá stránka, ne tenhle blok);
+      // zavřít jde křížkem/smazáním textu nebo tahem nahoru po řádku hledání.
+      if ((scroll.scrollTop || 0) > 2 || (window.scrollY || 0) > 2 || q) return;
       closing = true; return;
     }
     if (atTop()) pulling = true;

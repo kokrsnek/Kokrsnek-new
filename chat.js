@@ -283,6 +283,14 @@ export function renderList(root) {
   };
 
   // Výsledky hledání ve zprávách: nejnovější nahoře, klepnutí otevře chat přímo na té zprávě.
+  // Komu zpráva šla: Celá parta, nebo druhý z dvojice soukromého chatu (od sebe = „tobě“).
+  const hitTo = (m) => {
+    if (m.thread === PARTY_THREAD) return 'Celá parta';
+    if (m.thread === TEST_THREAD) return 'Zkušební chat';
+    const parts = String(m.thread || '').split('__');
+    const to = parts.find((p) => norm(p) !== norm(m.from)) || parts[1] || '';
+    return norm(to) === norm(me) ? 'tobě' : nameLabel(to);
+  };
   const msgResults = () => {
     if (!found) return `<div class="section-h">Zprávy</div>${spinner()}`;
     const nqq = nq(q);
@@ -292,7 +300,7 @@ export function renderList(root) {
       const t = m.text, i = nq(t).indexOf(nqq);
       const a = Math.max(0, i - 40), b = Math.min(t.length, i + nqq.length + 60);
       const snip = (a ? '…' : '') + esc(t.slice(a, i)) + '<mark>' + esc(t.slice(i, i + nqq.length)) + '</mark>' + esc(t.slice(i + nqq.length, b)) + (b < t.length ? '…' : '');
-      return `<button class="chsrow" data-hit="${esc(m.thread)}|${esc(m.id)}">${avatar(m.from || '?', 34)}<div style="min-width:0;flex:1"><div class="t"><b>${esc(nameLabel(m.from || '?'))}</b><span>${m.thread === PARTY_THREAD ? ' · Celá parta' : ''}</span><small>${esc(stamp(m.at))}</small></div><div class="s">${snip}</div></div></button>`;
+      return `<button class="chsrow" data-hit="${esc(m.thread)}|${esc(m.id)}">${avatar(m.from || '?', 34)}<div style="min-width:0;flex:1"><div class="t"><b>${esc(nameLabel(m.from || '?'))}</b><span class="to">→ ${esc(hitTo(m))}</span><small>${esc(stamp(m.at))}</small></div><div class="s">${snip}</div></div></button>`;
     }).join('')}</div>`;
   };
   box.addEventListener('click', (e) => {
