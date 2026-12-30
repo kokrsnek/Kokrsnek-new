@@ -57,6 +57,32 @@ const snippet = (m) => m ? (m.game ? 'Hra' : m.text ? m.text : m.image ? 'Fotka'
 // Ikona před textem v seznamu chatů (fotka, hlasovka, hra).
 const snipIcon = (m) => { const n = !m || m.text ? '' : m.game ? 'gamepad' : m.image ? 'camera' : m.audio ? 'mic' : ''; return n ? `<span class="snipic">${icon(n, 15)}</span>` : ''; };
 
+// ---------- poslední zpráva každého vlákna (seznam chatů) ----------
+// Sleduje se živě po celou dobu běhu aplikace (ne jen na obrazovce Chat) a ukládá se do telefonu,
+// takže seznam je po otevření hned celý a jen se potichu doplní – i na pomalém signálu.
+const LAST_KEY = 'kk2ChatLast';
+const lastMsgs = new Map();
+try { Object.entries(JSON.parse(localStorage.getItem(LAST_KEY) || '{}')).forEach(([k, v]) => { if (v) lastMsgs.set(k, v); }); } catch (e) { /* nic */ }
+const lastSubs = new Map(), lastFns = new Set();
+let lastSaveT = null;
+const saveLast = () => { try { localStorage.setItem(LAST_KEY, JSON.stringify(Object.fromEntries(lastMsgs))); } catch (e) { /* nic */ } };
+const slimMsg = (m) => (m ? { from: m.from || '', text: String(m.text || '').slice(0, 200), image: m.image ? 1 : 0, audio: m.audio ? 1 : 0, game: m.game ? 1 : 0, at: toDate(m.at)?.toISOString() || '' } : null);
+function watchLast(ids, fn) {
+  lastFns.add(fn);
+  ids.forEach((id) => {
+    if (lastSubs.has(id)) return;
+    const q = query(collection(db, ...threadPath(id)), orderBy('at', 'desc'), limit(1));
+    lastSubs.set(id, onSnapshot(q, (s) => {
+      const v = slimMsg(s.docs[0] && s.docs[0].data());
+      if (!v && s.metadata && s.metadata.fromCache) return;   // prázdná mezipaměť neznamená prázdný chat
+      if (v) lastMsgs.set(id, v); else lastMsgs.delete(id);
+      clearTimeout(lastSaveT); lastSaveT = setTimeout(saveLast, 800);
+      lastFns.forEach((f) => f());
+    }, () => {}));
+  });
+  return () => lastFns.delete(fn);
+}
+
 // ---------- všechny zprávy všech chatů (hledání, fotky) ----------
 // Načte se jednou při prvním hledání; dvě minuty se drží v paměti.
 let allMsgs = null, allAt = 0;
@@ -240,7 +266,7 @@ export function renderList(root) {
     } });
   const others = PARTY_NAMES.filter((n) => norm(n) !== norm(me));
   const threads = [PARTY_THREAD, ...others.map((n) => dmThreadId(me, n)), ...(CHAT_LIVE ? [] : [TEST_THREAD])];
-  const last = new Map();
+  const last = lastMsgs;
   let alive = true, pres = {}, polls = [], metas = {}, openId = null, dragging = false, pending = false, q = '';
   const unsubPolls = watchPolls((l) => { polls = l; if (alive) draw(); });
   const onUnread = () => { if (alive) draw(); };
@@ -415,18 +441,10 @@ export function renderList(root) {
     : `<i class="ntfst off" title="Upozornění vypnutá – klepni a požádej o zapnutí" role="button" aria-label="upozornění vypnutá, požádat o zapnutí" data-askpush="${esc(n)}">${mono('bellx', 13)}</i>`;
   const presTick = setInterval(() => { if (alive) draw(); }, 30000);
 
-  // Poslední zpráva v každém vlákně (Celá parta a test živě, soukromá jednorázově).
-  const unsubs = [];
-  for (const id of threads) {
-    const q = query(collection(db, ...threadPath(id)), orderBy('at', 'desc'), limit(1));
-    if (id === PARTY_THREAD || id === TEST_THREAD) {
-      unsubs.push(onSnapshot(q, (s) => { last.set(id, s.docs[0] ? s.docs[0].data() : null); if (alive) draw(); }, () => {}));
-    } else {
-      getDocs(q).then((s) => { if (s.docs[0]) { last.set(id, s.docs[0].data()); if (alive) draw(); } }).catch(() => {});
-    }
-  }
+  // Poslední zprávy: z paměti hned, živé sledování běží dál i po odchodu z Chatu.
+  const unwatchLast = watchLast(threads, () => { if (alive) draw(); });
   draw();
-  return () => { alive = false; window.removeEventListener('kk-unread', onUnread); unsubP(); if (unsubV) unsubV(); unsubPolls(); unsubMeta(); clearInterval(presTick); unsubs.forEach((u) => u()); };
+  return () => { alive = false; window.removeEventListener('kk-unread', onUnread); unwatchLast(); unsubP(); if (unsubV) unsubV(); unsubPolls(); unsubMeta(); clearInterval(presTick); };
 }
 
 // ---------- konverzace ----------
