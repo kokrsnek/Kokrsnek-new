@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.61',
+    date: '30. 12. 2026',
+    items: ['Plánované zprávy v chatu: když píšeš, ťukni na hodiny v poli a vyber čas (za 1 h, večer, ráno, jindy…). V soukromém chatu jde i „až bude online“ – zpráva odejde, jakmile se druhý objeví v aplikaci.', 'Naplánovaná zpráva čeká v chatu čárkovaná (vidíš ji jen ty) s volbami Změnit čas, Poslat hned a Zrušit; nahoře je proužek s počtem naplánovaných. Odešle ji server, i když máš telefon vypnutý.', 'Vodácký vzhled: v otevřeném chatu už nad polem pro psaní nejsou vlnky.']
+  },
+  {
     version: '3.60',
     date: '30. 12. 2026',
     items: ['Ve všech vzhledech pole pro psaní v chatu (i komentář u check-inu) plynule navazuje na dolní lištu – žádné mezery ani prosvítající pozadí.', 'Zápisník: hlavička otevřeného chatu je zase nahoře (boční záložky ji posouvaly doprostřed).']

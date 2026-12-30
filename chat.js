@@ -30,6 +30,31 @@ export const dmThreadId = (a, b) => [norm(a), norm(b)].sort().join('__');
 export function threadPath(id) {
   return id === TEST_THREAD ? ['v2_chats', TEST_THREAD, 'messages'] : ['chats', id, 'messages'];
 }
+// ---------- plánované zprávy (v2_scheduled; odesílá je server, viz sendScheduledMessages) ----------
+const CLOCK = (n = 18) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>`;
+const DOW = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
+function whenLabel(d) {
+  const t = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const dd = dayDiff(new Date(), d);
+  if (dd === 0) return `dnes ${t}`;
+  if (dd === 1) return `zítra ${t}`;
+  return `${DOW[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}. ${t}`;
+}
+const at = (h, m = 0, addDays = 0) => { const d = new Date(); d.setDate(d.getDate() + addDays); d.setHours(h, m, 0, 0); return d; };
+function planChips(group) {
+  const now = new Date();
+  const inH = new Date(Math.ceil((now.getTime() + 3600000) / 300000) * 300000);
+  const eve = now.getHours() * 60 + now.getMinutes() < 19 * 60 + 55 ? at(20) : at(20, 0, 1);
+  const morn = now.getHours() < 6 ? at(7) : at(7, 0, 1);
+  return [
+    { key: 'h', label: 'za 1 h', plan: { mode: 'time', at: inH } },
+    { key: 'e', label: eve.getDate() === now.getDate() ? 'večer 20:00' : 'zítra 20:00', plan: { mode: 'time', at: eve } },
+    { key: 'm', label: morn.getDate() === now.getDate() ? 'ráno 7:00' : 'zítra 7:00', plan: { mode: 'time', at: morn } },
+    ...(group ? [] : [{ key: 'o', label: 'až bude online', plan: { mode: 'online' } }]),
+  ];
+}
+const planText = (p, other) => (p.mode === 'online' ? `až bude ${nameLabel(other)} online` : whenLabel(p.at));
+
 const canWriteThread = (id) => id === TEST_THREAD || !TEST_MODE || CHAT_LIVE;
 
 // Uložené jméno druhé strany vlákna (pro párování: přítomnost, hipnutí, hry, avatar)
@@ -474,14 +499,17 @@ export function renderThread(root, { id }) {
     </div>
     <div class="findbar" data-findbar hidden><input class="input" data-findq placeholder="Hledat ve zprávách" aria-label="Hledat ve zprávách" autocomplete="off"><button class="ibtn ghost" data-findx aria-label="Zavřít hledání">${icon('close', 18)}</button></div>
     <div class="pinbar" data-pin hidden></div>
+    <button class="schedbar" data-schedbar hidden></button>
     <div class="msgwrap"><div class="msgs" data-msgs>${spinner()}</div>
       <button class="jumpdown" data-jump hidden aria-label="Na poslední zprávu">${icon('back', 20)}</button></div>
     <div class="composer">
       <div class="replybar" data-reply hidden></div>
+      <div class="schedpop" data-schedpop hidden></div>
       ${writable ? `<div class="inrow">
         <button class="ibtn" data-photo aria-label="Poslat fotku">${icon('photo')}</button>
         <input type="file" accept="image/*" multiple data-file hidden>
         <textarea class="input" rows="1" data-text placeholder="Zpráva" aria-label="Zpráva" maxlength="2000"></textarea>
+        <button class="ibtn schedbtn" data-sched aria-label="Odeslat později" hidden>${CLOCK(20)}</button>
         <button class="ibtn" data-mic aria-label="Nahrát hlasovku">${icon('mic', 22)}</button>
         <button class="ibtn sendbtn" data-send aria-label="Odeslat" hidden>${icon('next', 22, 2.4)}</button>
       </div>
@@ -548,6 +576,34 @@ export function renderThread(root, { id }) {
   box.addEventListener('scroll', onScrollUi, { passive: true });
   jumpBtn.onclick = () => { box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }); };
 
+  // Moje naplánované zprávy v tomhle vlákně (vidím jen já).
+  let sched = [];
+  const schedBar = root.querySelector('[data-schedbar]');
+  const unsubSched = me ? onSnapshot(query(collection(db, 'v2_scheduled'), where('from', '==', me), where('thread', '==', id)),
+    (sn) => {
+      sched = sn.docs.map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (a.mode === 'online') - (b.mode === 'online') || String(a.at || '').localeCompare(String(b.at || '')));
+      draw();
+    }, () => {}) : () => {};
+  const schedHtml = () => !sched.length ? '' : `<div class="daysep">Naplánováno</div>` + sched.map((s) => {
+    const p = s.mode === 'online' ? { mode: 'online' } : { mode: 'time', at: new Date(s.at) };
+    return `<div class="msg mine schedrow"><div class="mcol">
+      <div class="bubble sched">${s.replyTo ? `<div class="quote"><b>${esc(nameLabel(s.replyTo.from || ''))}</b><span>${esc(s.replyTo.snippet || '')}</span></div>` : ''}<div class="mtext">${esc(s.text || '').replace(/\n/g, '<br>')}</div></div>
+      <div class="mmeta schedmeta">${CLOCK(13)} odešle se ${esc(planText(p, threadOther(id)))} · vidíš jen ty</div>
+      <div class="schedacts"><button class="chip" data-schact="edit" data-sid="${esc(s.id)}">Změnit čas</button><button class="chip" data-schact="now" data-sid="${esc(s.id)}">Poslat hned</button><button class="chip danger" data-schact="del" data-sid="${esc(s.id)}">Zrušit</button></div>
+    </div></div>`;
+  }).join('');
+  const drawSchedBar = () => {
+    if (!schedBar) return;
+    schedBar.hidden = !sched.length;
+    if (!sched.length) return;
+    const first = sched[0];
+    const nx = first.mode === 'online' ? `až bude ${nameLabel(threadOther(id))} online` : whenLabel(new Date(first.at));
+    const n = sched.length;
+    schedBar.innerHTML = `${CLOCK(17)}<span>${n === 1 ? 'Naplánovaná zpráva' : `${n} naplánované`} · ${esc(nx)}</span><b>›</b>`;
+  };
+  if (schedBar) schedBar.onclick = () => box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+
   function draw() {
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
     let html = '', lastDay = null;
@@ -596,6 +652,8 @@ export function renderThread(root, { id }) {
         </div>
       </div>`;
     });
+    drawSchedBar();
+    if (!fq && sched.length) html += schedHtml();
     box.innerHTML = html || `<div class="empty">${fq ? 'Nic nenalezeno.' : 'Zatím žádné zprávy.'}</div>`;
     if (fq) return;
     if (first || nearBottom) {
@@ -966,10 +1024,64 @@ export function renderThread(root, { id }) {
   if (writable) {
     const ta = root.querySelector('[data-text]');
     const sendBtn = root.querySelector('[data-send]'), micBtn = root.querySelector('[data-mic]');
+    const schedBtn = root.querySelector('[data-sched]'), pop = root.querySelector('[data-schedpop]');
+    const SEND_HTML = sendBtn.innerHTML;
+    let plan = null, editId = null;   // plán pro psanou zprávu / úprava času už naplánované
+    const drawPlan = () => {
+      sendBtn.classList.toggle('planned', !!plan);
+      sendBtn.innerHTML = plan ? `${CLOCK(16)}<span>${esc(plan.mode === 'online' ? 'online' : `${plan.at.getHours()}:${String(plan.at.getMinutes()).padStart(2, '0')}`)}</span>` : SEND_HTML;
+      sendBtn.setAttribute('aria-label', plan ? `Naplánovat: ${planText(plan, threadOther(id))}` : 'Odeslat');
+      schedBtn.classList.toggle('on', !!plan);
+    };
     const grow = () => {
       ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px';
-      const has = !!ta.value.trim(); sendBtn.hidden = !has; micBtn.hidden = has;
+      const has = !!ta.value.trim(); sendBtn.hidden = !has; micBtn.hidden = has; schedBtn.hidden = !has;
+      if (!has && plan && !editId) { plan = null; drawPlan(); }
     };
+    const closePop = () => { pop.hidden = true; pop.innerHTML = ''; editId = null; };
+    const openPop = (forId) => {
+      editId = forId || null;
+      const ch = planChips(group);
+      const cur = forId ? null : plan;
+      const local = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      pop.innerHTML = `<div class="sp-h"><b>${forId ? 'Změnit čas odeslání' : 'Odeslat později'}</b><button class="ibtn ghost" data-spx aria-label="Zavřít">${icon('close', 16)}</button></div>
+        <div class="sp-chips">${ch.map((c) => `<button class="chip${cur && cur.mode === c.plan.mode && (c.plan.mode === 'online' || +cur.at === +c.plan.at) ? ' on' : ''}" data-spk="${c.key}">${esc(c.label)}</button>`).join('')}
+        <button class="chip dashed" data-spother>jindy…</button></div>
+        <div class="sp-other" data-spo hidden><input type="datetime-local" class="input" data-spdt value="${local(new Date(Date.now() + 2 * 3600000))}" min="${local(new Date())}"><button class="btn primary" data-spok>Nastavit</button></div>
+        ${!forId && plan ? '<button class="sp-clear" data-spclear>Neplánovat – odeslat hned</button>' : ''}`;
+      pop.hidden = false;
+      const choose = async (p) => {
+        if (p.mode === 'time' && !(p.at > new Date())) { toast('Vyber čas v budoucnu.'); return; }
+        if (editId) {
+          const sid = editId; closePop();
+          try { await updateDoc(doc(db, 'v2_scheduled', sid), { mode: p.mode, at: p.mode === 'time' ? p.at.toISOString() : null }); toast('Čas změněn: ' + planText(p, threadOther(id))); }
+          catch (x) { console.error(x); toast('Čas se nepodařilo změnit.'); }
+          return;
+        }
+        plan = p; drawPlan(); closePop(); ta.focus();
+      };
+      pop.querySelector('[data-spx]').onclick = closePop;
+      pop.querySelectorAll('[data-spk]').forEach((b) => { b.onclick = () => choose(ch.find((c) => c.key === b.dataset.spk).plan); });
+      pop.querySelector('[data-spother]').onclick = () => { pop.querySelector('[data-spo]').hidden = false; };
+      pop.querySelector('[data-spok]').onclick = () => { const v = pop.querySelector('[data-spdt]').value; if (v) choose({ mode: 'time', at: new Date(v) }); };
+      const cl = pop.querySelector('[data-spclear]'); if (cl) cl.onclick = () => { plan = null; drawPlan(); closePop(); };
+    };
+    schedBtn.onclick = () => (pop.hidden ? openPop() : closePop());
+    // Akce u naplánované zprávy: změnit čas / poslat hned / zrušit.
+    box.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-schact]'); if (!b) return;
+      const s = sched.find((x) => x.id === b.dataset.sid); if (!s) return;
+      if (b.dataset.schact === 'edit') { openPop(s.id); return; }
+      if (b.dataset.schact === 'del') {
+        if (!(await confirmDanger('Zrušit naplánovanou zprávu?', 'Zpráva se neodešle a smaže se.', 'Neodesílat'))) return;
+        deleteDoc(doc(db, 'v2_scheduled', s.id)).catch(() => toast('Zrušení se nepovedlo.'));
+        return;
+      }
+      try {
+        await addDoc(collection(db, ...threadPath(id)), { from: me, text: s.text || '', at: new Date().toISOString(), via: 'v2', ...(s.replyTo ? { replyTo: s.replyTo } : {}) });
+        await deleteDoc(doc(db, 'v2_scheduled', s.id));
+      } catch (x) { console.error(x); toast('Zprávu se nepodařilo odeslat.'); }
+    });
     // Předvyplněná zpráva (např. přání k narozeninám z karty v Akcích).
     try {
       const pf = JSON.parse(sessionStorage.getItem('chatPrefill') || 'null');
@@ -1006,6 +1118,16 @@ export function renderThread(root, { id }) {
       if (!text && !extra.image) return;
       const payload = { from: me, text, at: new Date().toISOString(), via: 'v2', ...extra, ...(replyTo ? { replyTo } : {}) };
       ta.value = ''; grow(); replyTo = null; drawReply();
+      if (plan && !extra.image) {
+        const p = plan; plan = null; drawPlan(); closePop();
+        try {
+          await addDoc(collection(db, 'v2_scheduled'), { from: me, thread: id, text, mode: p.mode, at: p.mode === 'time' ? p.at.toISOString() : null,
+            target: group ? null : threadOther(id), created: new Date().toISOString(), ...(payload.replyTo ? { replyTo: payload.replyTo } : {}) });
+          toast('Naplánováno: ' + planText(p, threadOther(id)));
+          box.scrollTop = box.scrollHeight;
+        } catch (x) { console.error(x); ta.value = text; grow(); toast('Zprávu se nepodařilo naplánovat.'); }
+        return;
+      }
       if (isOffline()) addPending('chat', text || 'fotka');   // odešle se samo po připojení
       try { await addDoc(collection(db, ...threadPath(id)), payload); box.scrollTop = box.scrollHeight; }
       catch (x) { console.error(x); ta.value = text; toast('Zprávu se nepodařilo odeslat.'); }
@@ -1038,5 +1160,5 @@ export function renderThread(root, { id }) {
     // Odchod z vlákna = všechno v něm je přečtené.
     clearTimeout(seenTO);
     if (!document.hidden) setDoc(threadRef, { lastSeen: { [me]: new Date().toISOString() } }, { merge: true }).catch(() => {});
-    unsub(); unsubMeta(); unsubGames(); clearInterval(typingTick); document.removeEventListener('visibilitychange', onVis); if (presUnsub) presUnsub(); clearInterval(presTick); vvT.removeEventListener('resize', fit); vvT.removeEventListener('scroll', fit); fitT.forEach(clearTimeout); document.documentElement.classList.remove('tall-fix'); document.documentElement.style.removeProperty('--app-h'); };
+    unsub(); unsubMeta(); unsubGames(); unsubSched(); clearInterval(typingTick); document.removeEventListener('visibilitychange', onVis); if (presUnsub) presUnsub(); clearInterval(presTick); vvT.removeEventListener('resize', fit); vvT.removeEventListener('scroll', fit); fitT.forEach(clearTimeout); document.documentElement.classList.remove('tall-fix'); document.documentElement.style.removeProperty('--app-h'); };
 }
