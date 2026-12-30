@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.59',
+    date: '30. 12. 2026',
+    items: ['Vodácký vzhled: pole pro psaní v chatu teď navazuje na dolní lištu, mezi vlnkami už neprosvítá pozadí.']
+  },
+  {
     version: '3.58',
     date: '30. 12. 2026',
     items: ['Aplikace sama hlídá novou verzi (při spuštění, při návratu do ní a každých 30 minut). Když je k dispozici, ukáže nahoře proužek „Nová verze … Klepni pro aktualizaci“.']

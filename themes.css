@@ -960,3 +960,9 @@ html[data-theme="regata"],[data-theme="regata"] body{background:#F4F7FB}
 [data-theme="chata"] .gamebtn,[data-theme="chata"] .composer .sendbtn,[data-theme="zapisnik"] .gamebtn,[data-theme="zapisnik"] .composer .sendbtn{background:var(--accent);color:var(--on-accent)}
 [data-theme="komiks"] .gamebtn,[data-theme="komiks"] .composer .sendbtn{background:#FFD400;color:#111}
 [data-theme="western"] .composer .sendbtn{background:#F6E7C4;color:#5A2E12;border:2px solid #F6E7C4}
+/* 3.59 – Vodácký: pole pro psaní v chatu (i komentář u check-inu) sahá pod vlny dolní lišty, ať v mezerách neprosvítá pozadí */
+html[data-gtab][data-theme="vodaci"] .chatscreen:not(.kb){bottom:calc(var(--gtab-h,64px) - 20px)}
+:root.tall-fix[data-gtab][data-theme="vodaci"] .chatscreen:not(.kb){height:calc(var(--app-h) - var(--gtab-h,64px) - var(--gtab-top,0px) + 20px)}
+html[data-gtab][data-theme="vodaci"] .chatscreen:not(.kb) .composer{padding-bottom:28px}
+html[data-gtab][data-theme="vodaci"] .cidin{bottom:calc(var(--gtab-h,64px) - 20px);padding-bottom:30px}
+@media (min-width:900px){html[data-gtab][data-theme="vodaci"] .chatscreen:not(.kb){bottom:0}html[data-gtab][data-theme="vodaci"] .chatscreen:not(.kb) .composer{padding-bottom:8px}html[data-gtab][data-theme="vodaci"] .cidin{bottom:0;padding-bottom:10px}}
