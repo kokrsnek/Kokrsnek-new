@@ -1117,15 +1117,17 @@ export function renderThread(root, { id }) {
       const text = ta.value.trim();
       if (!text && !extra.image) return;
       const payload = { from: me, text, at: new Date().toISOString(), via: 'v2', ...extra, ...(replyTo ? { replyTo } : {}) };
+      // Plán si vzít dřív, než se pole vyprázdní (grow() při prázdném poli plán ruší).
+      const p = !extra.image ? plan : null;
+      if (p) { plan = null; drawPlan(); closePop(); }
       ta.value = ''; grow(); replyTo = null; drawReply();
-      if (plan && !extra.image) {
-        const p = plan; plan = null; drawPlan(); closePop();
+      if (p) {
         try {
           await addDoc(collection(db, 'v2_scheduled'), { from: me, thread: id, text, mode: p.mode, at: p.mode === 'time' ? p.at.toISOString() : null,
             target: group ? null : threadOther(id), created: new Date().toISOString(), ...(payload.replyTo ? { replyTo: payload.replyTo } : {}) });
           toast('Naplánováno: ' + planText(p, threadOther(id)));
           box.scrollTop = box.scrollHeight;
-        } catch (x) { console.error(x); ta.value = text; grow(); toast('Zprávu se nepodařilo naplánovat.'); }
+        } catch (x) { console.error(x); ta.value = text; grow(); plan = p; drawPlan(); toast('Zprávu se nepodařilo naplánovat.'); }
         return;
       }
       if (isOffline()) addPending('chat', text || 'fotka');   // odešle se samo po připojení
