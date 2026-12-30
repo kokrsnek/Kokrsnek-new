@@ -156,10 +156,13 @@ function syncGlobalTabbar(path) {
   // Kolik místa lišta zabere dole (a nahoře u vzhledu Neon, kde je lišta nahoře; u bočních záložek jen plovoucí +).
   const setH = () => {
     const vh = window.innerHeight;
-    const rs = [bar, ...bar.querySelectorAll('a,.plus')].map((e) => e.getBoundingClientRect()).filter((r) => r.height);
-    const lo = rs.filter((r) => r.top > vh * 0.55).map((r) => r.top);
-    const hi = rs.filter((r) => r.bottom < vh * 0.45).map((r) => r.bottom);
-    document.documentElement.style.setProperty('--gtab-h', (lo.length ? Math.ceil(vh - Math.min(...lo)) + 4 : 0) + 'px');
+    const vw = window.innerWidth;
+    // Jen to, co jde přes šířku obrazovky (lišta), a plovoucí +; boční záložky (Zápisník) se nepočítají.
+    const wide = [bar, bar.querySelector('nav')].filter(Boolean).map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.width > vw * 0.5);
+    const plus = [...bar.querySelectorAll('.plus')].map((e) => e.getBoundingClientRect()).filter((r) => r.height);
+    const lo = [...wide, ...plus].filter((r) => r.top > vh * 0.55).map((r) => r.top);
+    const hi = wide.filter((r) => r.bottom < vh * 0.45).map((r) => r.bottom);
+    document.documentElement.style.setProperty('--gtab-h', (lo.length ? Math.ceil(vh - Math.min(...lo)) : 0) + 'px');
     document.documentElement.style.setProperty('--gtab-top', (hi.length ? Math.ceil(Math.max(...hi)) + 4 : 0) + 'px');
   };
   setH(); requestAnimationFrame(setH);
