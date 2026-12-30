@@ -2,7 +2,7 @@
 import { enablePush, disablePush, isPushOn } from './push.js';
 import { toast, choose } from './ui.js';
 import { session, onSession, myName } from './auth.js';
-import { db, collection, doc, query, where, getDocs, updateDoc } from './firebase.js';
+import { db, collection, doc, query, where, getDocs, updateDoc, setDoc } from './firebase.js';
 import { nameLabel } from './config.js';
 export { isPushOn };
 
@@ -19,6 +19,9 @@ export async function pushToggle(btn) {
   try {
     toast('Zapínám notifikace…');
     await enablePush();
+    // Se všemi notifikacemi se zapnou i check-iny (vypnout jdou zvlášť zvonečkem v „Kde jsi?“).
+    const me = myName();
+    if (me) setDoc(doc(db, 'settings', 'placeCheckins'), { enabled: { [me]: true } }, { merge: true }).catch(() => {});
     if (btn) btn.classList.add('on');
     toast('Notifikace zapnuté 🔔');
     return true;

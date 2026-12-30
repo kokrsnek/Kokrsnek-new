@@ -87,6 +87,16 @@ input,textarea,select{font-size:16px}
 .note{font-size:12px;color:var(--muted);text-align:center}
 
 .section-h{font-size:13px;font-weight:700;color:var(--muted);padding:18px 2px 8px}
+/* Seznam chatů: sekce Nepřečtené – pulzující kroužek kolem avataru, počet v rohu, tučný text */
+.section-h.unh{color:var(--danger);display:flex;align-items:center;gap:8px;padding-top:6px}
+.section-h.unh::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--danger)}
+.row.unread .t{font-weight:800}
+.row.unread .s{color:var(--ink);font-weight:700}
+.row.unread .avwrap>.av{box-shadow:0 0 0 2.5px var(--coral)}
+.unring{position:absolute;inset:0;border-radius:50%;border:3px solid var(--coral);pointer-events:none;animation:unring 1.6s ease-out infinite}
+.unbadge{position:absolute;right:-5px;top:-5px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;border:2px solid var(--card);background:var(--danger);color:#fff;font-size:11px;font-weight:800;line-height:16px;text-align:center;z-index:1}
+@keyframes unring{from{transform:scale(1);opacity:.6}to{transform:scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){.unring{animation:none;opacity:0}}
 .row{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px 14px;margin-bottom:10px;color:inherit;text-decoration:none;cursor:pointer}
 .row .t{font-weight:700;font-size:15px}
 .row .s{font-size:13px;color:var(--muted);margin-top:2px}

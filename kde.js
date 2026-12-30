@@ -212,11 +212,12 @@ export function render(root, { tab = 'feed', openNew = false, place = '' }) {
   root.querySelector('[data-new]').onclick = () => newCheckin();
 
   // Zvoneček: upozornění na nové check-iny a reakce na ty tvoje (settings/placeCheckins,
-  // stejné nastavení jako ve staré aplikaci, výchozí stav vypnuto).
-  let bellOn = false;
+  // stejné nastavení jako ve staré aplikaci). Zapnuté má každý s notifikacemi; zvonečkem je jde vypnout
+  // (enabled[jméno] = false), chybějící záznam = zapnuto.
+  let bellOn = true;
   const bellBtn = root.querySelector('[data-bell]');
   const drawBell = () => { bellBtn.innerHTML = icon(bellOn ? 'bell2' : 'bellOff', 22); bellBtn.classList.toggle('on', bellOn); bellBtn.setAttribute('aria-pressed', String(bellOn)); };
-  unsubs.push(onSnapshot(doc(db, 'settings', 'placeCheckins'), (d) => { bellOn = !!((d.exists() && d.data().enabled) || {})[me]; drawBell(); }, () => {}));
+  unsubs.push(onSnapshot(doc(db, 'settings', 'placeCheckins'), (d) => { bellOn = ((d.exists() && d.data().enabled) || {})[me] !== false; drawBell(); }, () => {}));
   bellBtn.onclick = async () => {
     const on = !bellOn;
     try {

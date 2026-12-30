@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.50',
+    date: '30. 12. 2026',
+    items: ['Chat: nepřečtené chaty mají nahoře vlastní sekci „Nepřečtené“ – avatar s pulzujícím kroužkem, v rohu počet nových zpráv a tučný text. Po přečtení se chat vrátí mezi ostatní.', 'Oznámení o check-inech se zapínají spolu se všemi notifikacemi. Kdo je nechce, vypne je zvonečkem v „Kde jsi?“.']
+  },
+  {
     version: '3.49',
     date: '30. 12. 2026',
     items: ['Když se sejde víc oslav najednou, oznámení jdou za sebou jako karty: po OK karta odletí a další spadne shora. Tečky nahoře ukazují, kolik jich ještě zbývá.', 'Jméno oslavence svítí v pulzující pilulce a kdo má profilovou fotku, má ji přes celou hlavičku karty – u narozenin i u svátku.']

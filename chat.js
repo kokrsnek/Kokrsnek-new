@@ -19,6 +19,7 @@ import { gameCardHtml } from './games.js';
 import { where } from './firebase.js';
 import { pullSearch, nq } from './pullsearch.js';
 import { askPushFor } from './pushui.js';
+import { unreadIn } from './badges.js';
 
 export const PARTY_THREAD = 'parta-vsichni';
 const TEST_THREAD = 'test';
@@ -242,6 +243,8 @@ export function renderList(root) {
   const last = new Map();
   let alive = true, pres = {}, polls = [], metas = {}, openId = null, dragging = false, pending = false, q = '';
   const unsubPolls = watchPolls((l) => { polls = l; if (alive) draw(); });
+  const onUnread = () => { if (alive) draw(); };
+  window.addEventListener('kk-unread', onUnread);
   const M = (id) => metas[id] || {};
   const isPinned = (id) => !!(M(id).pinnedBy || {})[me];
   const isMuted = (id) => !!(M(id).muted || {})[me];
@@ -287,13 +290,17 @@ export function renderList(root) {
         return (toDate(last.get(b)?.at)?.getTime() || 0) - (toDate(last.get(a)?.at)?.getTime() || 0);
       });
     const noDm = others.filter((n) => (!last.get(dmThreadId(me, n)) || isHidden(dmThreadId(me, n))) && (!q || nq(n).includes(nq(q))));
-    box.innerHTML = rows.map((id) => {
+    // Nepřečtená vlákna (kromě ztlumených a právě hledaných) mají nahoře vlastní sekci.
+    const unreadOf = (id) => (isMuted(id) ? 0 : unreadIn(id));
+    const rowHtml = (id) => {
       const m = last.get(id);
       const title = threadTitle(id);
+      const un = unreadOf(id);
+      const unMark = un ? `<i class="unring" aria-hidden="true"></i><b class="unbadge" aria-label="${un} nepřečtené">${un > 99 ? '99+' : un}</b>` : '';
       const av = id === PARTY_THREAD
-        ? `<span class="av" style="background:var(--accent);color:var(--on-accent)">${icon('people', 18)}</span>`
+        ? `<span class="avwrap"><span class="av" style="background:var(--accent);color:var(--on-accent)">${icon('people', 18)}</span>${unMark}</span>`
         : id === TEST_THREAD ? `<span class="av" style="background:var(--surface);color:var(--warn-ink)">${icon('chat', 18)}</span>`
-        : `<span class="avwrap">${avatar(threadOther(id), 40)}${isOnline(pres[threadOther(id)]) ? '<i class="onldot"></i>' : ''}${ntfIcon(threadOther(id))}</span>`;
+        : `<span class="avwrap">${avatar(threadOther(id), 40)}${unMark || (isOnline(pres[threadOther(id)]) ? '<i class="onldot"></i>' : '')}${ntfIcon(threadOther(id))}</span>`;
       const pin = isPinned(id), mute = isMuted(id), canDel = id !== PARTY_THREAD && id !== TEST_THREAD;
       // Tlačítka za řádkem jsou kroužky jako ve Zprávách na iPhonu — rostou s odtažením.
       return `<div class="swrow${openId === id ? ' open' : ''}" data-sw="${esc(id)}" style="--sww:${canDel ? 3 * SWB + 8 : 2 * SWB + 8}px">
@@ -302,13 +309,18 @@ export function renderList(root) {
           <button data-act="pin" class="pin" aria-label="${pin ? 'Odepnout' : 'Připnout'}"><i>${icon('thumbtack', 24)}</i></button>
           ${canDel ? `<button data-act="del" class="del" aria-label="Smazat"><i>${icon('bin', 24)}</i></button>` : ''}
         </div>
-        <a class="row swfront" href="#/chat/${encodeURIComponent(id)}">
+        <a class="row swfront${un ? ' unread' : ''}" href="#/chat/${encodeURIComponent(id)}">
         ${av}
         <div style="min-width:0;flex:1"><div class="t">${esc(title)}${id === TEST_THREAD ? ' <span class="pill test" style="height:20px;font-size:11px">test</span>' : ''}</div>
           <div class="s" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m ? esc(id === PARTY_THREAD && m.from ? nameLabel(m.from) + ': ' : '') + snipIcon(m) + esc(snippet(m)) : (id === TEST_THREAD ? 'Sem jde psát ve zkušebním provozu' : 'Zatím žádné zprávy')}</div></div>
         <div class="r">${m ? esc(stamp(m.at)) : ''}<span class="swicons">${mute ? icon('bellOff', 14) : ''}${pin ? `<i class="pinic">${icon('thumbtack', 14)}</i>` : ''}</span></div>
       </a></div>`;
-    }).join('') + (q ? msgResults() : '') + (q ? '' : pollRows(polls)) + (noDm.length ? `<div class="section-h">Napsat</div><div class="chips">${noDm.map((n) => `<a class="chip" href="#/chat/${encodeURIComponent(dmThreadId(me, n))}" style="display:inline-flex;align-items:center;gap:6px;padding-left:4px;color:inherit;text-decoration:none">${avatar(n, 22)}${esc(nameLabel(n))}</a>`).join('')}</div>` : '');
+    };
+    const unRows = q ? [] : rows.filter((id) => unreadOf(id) > 0);
+    const restRows = rows.filter((id) => !unRows.includes(id));
+    box.innerHTML = (unRows.length
+      ? `<div class="section-h unh">Nepřečtené (${unRows.length})</div>${unRows.map(rowHtml).join('')}${restRows.length ? '<div class="section-h">Ostatní</div>' : ''}`
+      : '') + restRows.map(rowHtml).join('') + (q ? msgResults() : '') + (q ? '' : pollRows(polls)) + (noDm.length ? `<div class="section-h">Napsat</div><div class="chips">${noDm.map((n) => `<a class="chip" href="#/chat/${encodeURIComponent(dmThreadId(me, n))}" style="display:inline-flex;align-items:center;gap:6px;padding-left:4px;color:inherit;text-decoration:none">${avatar(n, 22)}${esc(nameLabel(n))}</a>`).join('')}</div>` : '');
   };
 
   // Nastavení vláken (ztlumení, připnutí, smazání) — chats/{id}.
@@ -414,7 +426,7 @@ export function renderList(root) {
     }
   }
   draw();
-  return () => { alive = false; unsubP(); if (unsubV) unsubV(); unsubPolls(); unsubMeta(); clearInterval(presTick); unsubs.forEach((u) => u()); };
+  return () => { alive = false; window.removeEventListener('kk-unread', onUnread); unsubP(); if (unsubV) unsubV(); unsubPolls(); unsubMeta(); clearInterval(presTick); unsubs.forEach((u) => u()); };
 }
 
 // ---------- konverzace ----------

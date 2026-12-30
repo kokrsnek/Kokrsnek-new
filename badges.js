@@ -72,7 +72,10 @@ function computeChat() {
     n += v;
   });
   st.chat = n;
+  try { window.dispatchEvent(new Event('kk-unread')); } catch (e) { /* nic */ }
 }
+// Počet nepřečtených zpráv ve vlákně (pro sekci Nepřečtené v seznamu chatů).
+export const unreadIn = (id) => unread.get(id) || 0;
 
 function paint() {
   const el = document.documentElement;
