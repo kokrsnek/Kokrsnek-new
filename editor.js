@@ -1,8 +1,8 @@
 // Nová / upravit akci. Ve zkušebním provozu vznikají jen testovací akce.
 import { esc, icon, pad2 } from './util.js';
-import { toast, confirmDanger, spinner } from './ui.js';
+import { toast, confirmDanger, spinner, confirmYesNo } from './ui.js';
 import { myName, isAdmin } from './auth.js';
-import { watchEvents, findEvent, events, saveEvent, deleteEvent, addProposal, getProposal, decideProposal } from './store.js';
+import { watchEvents, findEvent, events, saveEvent, deleteEvent, addProposal, getProposal, decideProposal, sendChangeNotice } from './store.js';
 import { TEST_MODE, LIVE, MAPY_API_KEY } from './config.js';
 import { parseGpx, nameStops, PLACE_NAMES, editStops } from './route.js';
 
@@ -170,6 +170,23 @@ export function render(root, { id, mode, pid }) {
           // akce z Google Kalendáře upravená v aplikaci: import ji už nepřepíše
           keepLocal: !!(ev && ev.source === 'gcal'), ...adm }, ev?.id || null);
         if (pre) await decideProposal(pre.id, { status: 'approved', eventId: newId }).catch((x) => console.error('Návrh:', x));
+        // Úprava ostré akce: co se změnilo, a zeptat se, jestli o tom dát vědět všem.
+        if (ev && !ev.isTest) {
+          const t = (d) => (d instanceof Date ? d.getTime() : d && d.toDate ? d.toDate().getTime() : +new Date(d || 0));
+          const str = (x) => (x || '').trim();
+          const changes = [];
+          if (t(ev.start) !== start.getTime() || t(ev.end) !== end.getTime() || !!ev.allDay !== ad) changes.push('date');
+          if (str(ev.place) !== str(form.place.value)) changes.push('place');
+          if (str(ev.title) !== title.trim()) changes.push('title');
+          if (str(ev.description) !== str(form.description.value)) changes.push('desc');
+          if (adm.admin && str(ev.program) !== str(adm.program)) changes.push('program');
+          if (adm.admin && adm.route !== undefined && JSON.stringify(ev.route || null) !== JSON.stringify(adm.route || null)) changes.push('route');
+          if (changes.length && (await confirmYesNo('Odeslat notifikaci o změně?')) === 'yes') {
+            try { await sendChangeNotice(newId, changes); toast('Uloženo, oznámení odesláno všem'); } catch (x) { console.error(x); toast('Uloženo, ale oznámení se nepovedlo odeslat'); }
+            location.replace('#/akce/' + encodeURIComponent(newId));
+            return;
+          }
+        }
         toast(pre ? 'Akce založená, návrh schválen' : 'Uloženo');
         location.replace('#/akce/' + encodeURIComponent(newId));
       } catch (x) {

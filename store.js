@@ -451,6 +451,9 @@ export async function saveEvent(data, id = null) {
     if (data.route !== undefined) payload.route = data.route || (id ? deleteField() : null);
   }
   if (id) {
+    // editAsk: uloženo v editoru – o oznámení změny rozhodne správce otázkou po uložení (sendChangeNotice),
+    // server proto nepošle automatické „Změna u akce“.
+    payload.editAsk = Date.now();
     await updateDoc(doc(db, 'v2_akce', id), data.keepLocal ? { ...payload, keepLocal: true } : payload);
     return id;
   }
@@ -460,6 +463,10 @@ export async function saveEvent(data, id = null) {
     createdBy: myName(), createdByUid: session.user.uid, createdAt: serverTimestamp()
   });
   return ref.id;
+}
+// Po uložení úpravy: „Ano“ na „Odeslat notifikaci o změně?“ → server pošle oznámení všem (onV2EventUpdated).
+export async function sendChangeNotice(id, changes) {
+  await updateDoc(doc(db, 'v2_akce', id), { changeNotice: { at: serverTimestamp(), by: myName(), changes } });
 }
 export async function deleteEvent(ev) {
   // Podsbírky testovací akce se mažou zvlášť (Firestore je s dokumentem nesmaže).

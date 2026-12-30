@@ -20,7 +20,7 @@ const PUSH = [
     ['kde', '📍', 'Nový check-in'], ['ciComing', '👋', 'Přijdu taky'], ['ciNear', '🧭', 'Jsem poblíž'],
     ['ciEmoji', '🍺', 'Reakce na check-in'], ['ciComment', '💬', 'Komentář check-inu']]],
   ['Akce', [
-    ['akce', '📅', 'Nová akce'], ['change', '⚠️', 'Změna u akce'], ['like', '❤️', 'Lajk akce'],
+    ['akce', '📅', 'Nová akce'], ['change', '✏️', 'Změna u akce (po uložení úpravy)'], ['like', '❤️', 'Lajk akce'],
     ['attend', '👍', 'Nová účast'], ['decline', '👎', 'Nedojde'], ['atEvent', '📍', 'Je na místě akce'],
     ['comment', '💬', 'Komentář'], ['reply', '↩️', 'Odpověď na komentář'], ['commentReact', '👍', 'Reakce na komentář'],
     ['bring', '🎒', 'Co přinést'], ['album', '📷', 'Nové album'], ['expense', '🧾', 'Náklady akce'],

@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.53',
+    date: '30. 12. 2026',
+    items: ['Po uložení úpravy akce se aplikace zeptá „Odeslat notifikaci o změně?“ – Ano pošle všem oznámení, co se změnilo (termín, místo, název, popis, program, trasa), Ne nepošle nic.']
+  },
+  {
     version: '3.52',
     date: '30. 12. 2026',
     items: ['Zkouška pro správce: dolní lišta (Akce, Kde jsi?, +, Chat, Fotky) je vidět všude – v detailu akce, v otevřeném chatu, v profilu, ve hrách. Při psaní se schová, ať nepřekáží klávesnici.']
