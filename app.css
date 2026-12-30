@@ -551,6 +551,30 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 .confetti i{position:absolute;top:-20px;display:block;opacity:.9;animation-name:confall;animation-timing-function:ease-in;animation-fill-mode:forwards}
 @keyframes confall{to{transform:translate(30px,110vh) rotate(720deg)}}
 .celebrate h3{font-size:22px}
+/* Oznámení narozenin a svátků: karta spadne shora, po OK odletí; jméno v pulzující pilulce */
+.cel-card{position:relative;border-radius:24px;margin:16px;padding:14px 20px 20px;text-align:center;overflow:hidden;border:none;animation:celDropA .6s cubic-bezier(.2,.9,.3,1)}
+.cel-card.dB{animation-name:celDropB}
+.cel-card.out{animation:celOut .38s ease-in forwards}
+.cel-dots{display:flex;justify-content:center;gap:6px;height:8px;margin:0 0 14px}
+.cel-dots i{display:block;width:8px;height:8px;border-radius:4px;background:var(--line)}
+.cel-dots i.on{background:var(--accent)}
+.cel-dots i.cur{width:22px}
+.cel-card.has-ph .cel-dots{position:absolute;top:14px;left:0;right:0;z-index:2;margin:0}
+.cel-card.has-ph .cel-dots i{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+.cel-ph{position:relative;height:200px;margin:-14px -20px 36px;background:#ccc center 30%/cover no-repeat}
+.cel-ic{font-size:48px;line-height:1;margin-top:4px}
+.cel-card h3{margin:10px 0 6px}
+.cel-card p{font-size:16px;margin:0 0 10px}
+.cel-pw{margin:0 0 20px}
+.cel-ph .cel-pw{position:absolute;left:0;right:0;bottom:-26px;margin:0}
+.cel-pill{display:inline-block;max-width:calc(100% - 24px);box-sizing:border-box;padding:8px 22px;border-radius:999px;background:var(--coral);color:#fff;font-family:var(--display);font-size:26px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:celPulse 1.4s ease-in-out infinite}
+.cel-ph .cel-pill{border:3px solid rgba(255,255,255,.95)}
+.cel-card .btn{margin-top:6px}
+@keyframes celDropA{0%{transform:translateY(-120vh) rotate(-6deg)}65%{transform:translateY(5%) rotate(1.5deg)}82%{transform:translateY(-2%) rotate(-.5deg)}100%{transform:none}}
+@keyframes celDropB{0%{transform:translateY(-120vh) rotate(5deg)}65%{transform:translateY(5%) rotate(-1.5deg)}82%{transform:translateY(-2%) rotate(.5deg)}100%{transform:none}}
+@keyframes celOut{to{transform:translate(120%,-10%) rotate(18deg);opacity:0}}
+@keyframes celPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--coral) 55%,transparent)}50%{transform:scale(1.07);box-shadow:0 0 0 12px transparent}}
+@media (prefers-reduced-motion:reduce){.cel-card,.cel-pill{animation:none}}
 /* Offline */
 .offbar{position:fixed;left:50%;top:calc(var(--safe-top) + 8px);transform:translateX(-50%);z-index:60;background:#3A3940;color:#fff;font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:nowrap}
 /* Místa */

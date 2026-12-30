@@ -46,6 +46,7 @@ const LOCAL = [
   ['bdme', '🥳', 'Moje narozeniny', () => demoCelebrate('me')],
   ['bdother', '🎂', 'Narozeniny kamaráda', () => demoCelebrate('other')],
   ['nameday', '🎉', 'Svátek', () => demoCelebrate('nameday')],
+  ['celmulti', '🎊', 'Víc oslav najednou (3 karty)', () => demoCelebrate('multi')],
   ['intro', '🎬', 'Úvodní animace', () => showIntro(true)],
   ['wrapped', '🎁', 'KoKrŠNeK roku', () => import('./rok.js').then((m) => m.openWrapped(new Date().getFullYear()))],
   ['novinky', '✨', 'Co je nového (po aktualizaci)', () => import('./novinky.js').then((m) => m.showWhatsNew())],

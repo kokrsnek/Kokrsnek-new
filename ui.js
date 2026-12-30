@@ -61,10 +61,12 @@ export async function confirmDanger(title, text, label = 'Smazat') {
 
 // Profilové fotky (v2_avatars/{jméno}) — když ji člověk má, ukáže se místo písmena.
 const avatarImgs = new Map();
+let avReady; export const avatarsReady = new Promise((r) => { avReady = r; });
 const avStyle = (n) => { const img = avatarImgs.get(n); return img ? `;background-image:url('${img}')` : ''; };
 export function setAvatarImages(map) {
   avatarImgs.clear();
   Object.entries(map).forEach(([n, img]) => { if (img) avatarImgs.set(n, img); });
+  avReady();
   // Doplnit / odebrat fotky u už vykreslených avatarů.
   document.querySelectorAll('[data-avn]').forEach((el) => {
     const img = avatarImgs.get(el.dataset.avn);
