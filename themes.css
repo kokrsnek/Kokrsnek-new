@@ -954,3 +954,9 @@ html[data-theme="regata"],[data-theme="regata"] body{background:#F4F7FB}
 /* Detail akce – lístek a lajky v tématech s vlastním rámečkem karet */
 [data-theme="komiks"] .calt,[data-theme="komiks"] .wlcard,[data-theme="komiks"] .alw-album,[data-theme="komiks"] .alw-wx{border:3px solid #111!important;box-shadow:5px 5px 0 #111}
 [data-theme="western"] .calt,[data-theme="western"] .wlcard,[data-theme="western"] .alw-album,[data-theme="western"] .alw-wx{border:2px solid #5A2E12}
+
+/* 3.55 – tlačítko Odeslat a Hry v chatu: světlá ikona na světlém tlačítku byla neviditelná */
+[data-theme="znaceni"] .gamebtn,[data-theme="znaceni"] .composer .sendbtn{background:#141414;color:#fff;border:2px solid #141414}
+[data-theme="chata"] .gamebtn,[data-theme="chata"] .composer .sendbtn,[data-theme="zapisnik"] .gamebtn,[data-theme="zapisnik"] .composer .sendbtn{background:var(--accent);color:var(--on-accent)}
+[data-theme="komiks"] .gamebtn,[data-theme="komiks"] .composer .sendbtn{background:#FFD400;color:#111}
+[data-theme="western"] .composer .sendbtn{background:#F6E7C4;color:#5A2E12;border:2px solid #F6E7C4}
