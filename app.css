@@ -1846,3 +1846,9 @@ html[data-navrhy] .plusmenu [data-a="navrhy"] .ic::after{content:var(--navrhy-n,
 .se-chip{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .se-note{resize:vertical;min-height:64px;line-height:1.4;font-size:14.5px}
 .se-npv{font-size:13px;color:var(--ink2);font-style:italic;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* 3.58 – výzva k aktualizaci nahoře (barvy podle vzhledu) */
+#updbar{position:fixed;left:12px;right:12px;top:calc(var(--safe-top, env(safe-area-inset-top)) + var(--gtab-top, 0px) + 8px);z-index:1100;max-width:536px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 14px;border:0;border-radius:16px;background:var(--accent);color:var(--on-accent);font:inherit;box-shadow:0 8px 28px rgba(0,0,0,.35);animation:updIn .3s ease}
+#updbar b{font-size:15px;font-family:var(--display)}#updbar span{font-size:12.5px;font-weight:600;opacity:.85}
+@keyframes updIn{from{transform:translateY(-130%)}}
+@media (prefers-reduced-motion:reduce){#updbar{animation:none}}

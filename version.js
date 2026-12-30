@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.58',
+    date: '30. 12. 2026',
+    items: ['Aplikace sama hlídá novou verzi (při spuštění, při návratu do ní a každých 30 minut). Když je k dispozici, ukáže nahoře proužek „Nová verze … Klepni pro aktualizaci“.']
+  },
+  {
     version: '3.57',
     date: '30. 12. 2026',
     items: ['Animace se šneky se přehraje jen poprvé po nové verzi. Při dalším otevření se na 1 sekundu ukáže logo s nápisem KoKrŠNeK. Celou animaci si pustíš kdykoli v Partě.']

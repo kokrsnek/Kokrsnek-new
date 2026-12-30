@@ -6,6 +6,7 @@ import { spinner, installSheetGestures, tabbar } from './ui.js';
 import * as login from './login.js';
 let avatarsOn = false;
 import { showIntro } from './intro.js';
+import { startUpdateCheck } from './update.js';
 import { applyTheme, currentTheme } from './theme.js';
 // Uložený vzhled hned po startu (pojistka k úvodnímu skriptu v index.html).
 applyTheme(currentTheme().id, false);
@@ -238,6 +239,7 @@ if ('serviceWorker' in navigator) {
   // Klepnutí na notifikaci, když je aplikace otevřená.
   navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.nav) location.hash = e.data.nav; });
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  startUpdateCheck();   // výzva k aktualizaci, když je na serveru novější verze
 }
 
 // Noví schválení členové (kteří nebyli ve staré aplikaci) se přidají do seznamu party:

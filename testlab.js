@@ -48,6 +48,7 @@ const LOCAL = [
   ['nameday', '🎉', 'Svátek', () => demoCelebrate('nameday')],
   ['celmulti', '🎊', 'Víc oslav najednou (3 karty)', () => demoCelebrate('multi')],
   ['intro', '🎬', 'Úvodní animace', () => showIntro(true)],
+  ['update', '⬆️', 'Výzva k aktualizaci', () => import('./update.js').then((m) => m.showUpdate('9.99'))],
   ['wrapped', '🎁', 'KoKrŠNeK roku', () => import('./rok.js').then((m) => m.openWrapped(new Date().getFullYear()))],
   ['novinky', '✨', 'Co je nového (po aktualizaci)', () => import('./novinky.js').then((m) => m.showWhatsNew())],
   ['badge', '🏅', 'Nový odznak', () => import('./odznaky.js').then((m) => { const b = m.BADGES[Math.floor(Math.random() * m.BADGES.length)]; m.showBadgeDialog([{ e: b[1], t: b[2], desc: b[3] }]); })]
