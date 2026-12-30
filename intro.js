@@ -7,7 +7,36 @@ const SVG = "<svg viewBox=\"0 0 390 844\" preserveAspectRatio=\"xMidYMid slice\"
 
 import { VERSION } from './version.js';
 
+// Animace se šneky jen poprvé po nové verzi (nebo z menu); jinak 1 s logo s nápisem.
+const VKEY = 'kokrsnekIntroVer';
+const QCSS = ".introq{position:fixed;inset:0;z-index:1000;background:#1C1B20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;pointer-events:none;animation:iq-bg 1s ease-out forwards}"
+  + ".introq img{width:210px;max-width:56vw;height:auto;filter:drop-shadow(0 8px 18px rgba(0,0,0,.55));animation:iq-logo .35s cubic-bezier(.3,1.4,.5,1) both}"
+  + ".introq .iqt{font-family:'Lilita One','Arial Black',sans-serif;font-weight:900;font-synthesis:none;font-size:46px;line-height:1;letter-spacing:.04em;text-shadow:0 3px 12px rgba(79,169,232,.3);animation:iq-t 1s ease-out both}"
+  + ".introq .b{color:#4FA9E8}.introq .g{color:#5CC97A}"
+  + "@keyframes iq-bg{0%,82%{opacity:1}100%{opacity:0}}"
+  + "@keyframes iq-logo{0%{transform:scale(.72);opacity:0}40%{transform:scale(1.06);opacity:1}60%,100%{transform:scale(1)}}"
+  + "@keyframes iq-t{0%,20%{opacity:0;transform:translateY(10px);letter-spacing:.3em}55%,100%{opacity:1;transform:none;letter-spacing:.04em}}"
+  + "@media (prefers-reduced-motion:reduce){.introq,.introq img,.introq .iqt{animation:none}}";
+function showQuickLogo() {
+  if (document.querySelector('.intro, .introq')) return;
+  const st = document.createElement('style');
+  st.textContent = QCSS;
+  const el = document.createElement('div');
+  el.className = 'introq';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = '<img src="logo-badge.png" alt=""><div class="iqt"><span class="b">Ko</span><span class="g">Kr</span><span class="b">Š</span><span class="g">Ne</span><span class="b">K</span></div>';
+  document.head.appendChild(st);
+  document.body.appendChild(el);
+  setTimeout(() => { el.remove(); st.remove(); }, 1050);
+}
+
 export function showIntro(force = false) {
+  if (!force) {
+    let seen = '';
+    try { seen = localStorage.getItem(VKEY) || ''; } catch (e) { /* nic */ }
+    if (seen === VERSION) return showQuickLogo();
+    try { localStorage.setItem(VKEY, VERSION); } catch (e) { /* nic */ }
+  }
   if (document.querySelector('.intro')) return;
   const st = document.createElement('style');
   st.textContent = CSS;
