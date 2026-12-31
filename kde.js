@@ -805,6 +805,9 @@ export function renderDetail(root, { id }) {
     <form class="cidin" data-cform hidden><input class="input" name="t" placeholder="Napiš komentář…" maxlength="300" autocomplete="off"><button class="ibtn on" aria-label="Odeslat">${icon('next', 20, 2.4)}</button></form>
   </div>`;
   const body = root.querySelector('[data-body]'), own = root.querySelector('[data-own]'), form = root.querySelector('[data-cform]');
+  // iPhone: pevně umístěné pole dole po otevření klávesnice někdy kreslí kurzor jinde → překreslit kurzor.
+  const cin = form && form.querySelector('input');
+  if (cin) cin.addEventListener('focus', () => setTimeout(() => { try { const n = cin.value.length; cin.setSelectionRange(n, n); } catch (e) { /* nic */ } }, 350));
   root.querySelector('[data-back]').onclick = () => {
     if (history.length > 1) history.back(); else location.replace('#/kde');
   };

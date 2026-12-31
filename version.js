@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.63',
+    date: '31. 12. 2026',
+    items: ['Komentář u check-inu: při psaní už pole neposkakuje, nezůstává pod ním velké prázdné místo a kurzor je tam, kde píšeš.']
+  },
+  {
     version: '3.62',
     date: '30. 12. 2026',
     items: ['Oprava plánovaných zpráv: zpráva s nastaveným časem se už neodešle hned, ale počká na svůj čas.']
