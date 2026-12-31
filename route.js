@@ -13,19 +13,30 @@ export const PLACE_NAMES = { bouda: 'Bouda', hastrman: 'U Hastrmana', funibrouk:
 export const knownNear = (p, m = 500) => { for (const k of Object.keys(KNOWN_PLACES)) { const c = placeCoords(k); if (c && dist(p, c) <= m) return PLACE_NAMES[k] || k; } return ''; };
 
 // GPX → { name, km, up, max, min, t0, t1, pts: "lat,lng,ele;…", stops: [{lat,lng,at,min,name}] }
-export function parseGpx(text) {
-  const x = new DOMParser().parseFromString(text, 'application/xml');
-  if (x.querySelector('parsererror')) throw new Error('Soubor není platné GPX.');
-  let nodes = [...x.getElementsByTagName('trkpt')];
-  if (!nodes.length) nodes = [...x.getElementsByTagName('rtept')];
-  const raw = nodes.map((n) => ({
-    lat: +n.getAttribute('lat'), lng: +n.getAttribute('lon'),
-    ele: n.getElementsByTagName('ele')[0] ? +n.getElementsByTagName('ele')[0].textContent : null,
-    t: n.getElementsByTagName('time')[0] ? Date.parse(n.getElementsByTagName('time')[0].textContent) : null
-  })).filter((p) => isFinite(p.lat) && isFinite(p.lng));
+// Jeden soubor, nebo víc (třeba cesta tam a zpět): body se seřadí podle času a spojí do jedné trasy.
+export function parseGpx(input) {
+  const texts = Array.isArray(input) ? input : [input];
+  const parts = texts.map((text) => {
+    const x = new DOMParser().parseFromString(text, 'application/xml');
+    if (x.querySelector('parsererror')) throw new Error('Soubor není platné GPX.');
+    let nodes = [...x.getElementsByTagName('trkpt')];
+    if (!nodes.length) nodes = [...x.getElementsByTagName('rtept')];
+    const pts = nodes.map((n) => ({
+      lat: +n.getAttribute('lat'), lng: +n.getAttribute('lon'),
+      ele: n.getElementsByTagName('ele')[0] ? +n.getElementsByTagName('ele')[0].textContent : null,
+      t: n.getElementsByTagName('time')[0] ? Date.parse(n.getElementsByTagName('time')[0].textContent) : null
+    })).filter((p) => isFinite(p.lat) && isFinite(p.lng));
+    const nameEl = x.querySelector('trk > name, metadata > name, name');
+    return { pts, name: nameEl ? nameEl.textContent.trim() : '' };
+  }).filter((q) => q.pts.length);
+  // Podle času začátku (když ho mají všechny), jinak v pořadí výběru.
+  if (parts.every((q) => q.pts[0].t)) parts.sort((a, b) => a.pts[0].t - b.pts[0].t);
+  const raw = [], joins = [];
+  parts.forEach((q, k) => { if (k) joins.push(raw.length); raw.push(...q.pts); });
   if (raw.length < 2) throw new Error('V GPX není žádná trasa.');
+  const x = { querySelector: () => (parts[0] && parts[0].name ? { textContent: parts[0].name } : null) };
   let m = 0;
-  for (let i = 1; i < raw.length; i++) m += dist(raw[i - 1], raw[i]);
+  for (let i = 1; i < raw.length; i++) { const d = dist(raw[i - 1], raw[i]); if (!(joins.includes(i) && d > 500)) m += d; }
   const eles = raw.map((p) => p.ele).filter((e) => e != null && isFinite(e));
   // Stoupání počítá stejně jako hodinky (součet všech stoupání), ať čísla sedí.
   let up = 0;
@@ -46,6 +57,15 @@ export function parseGpx(text) {
       } else i++;
     }
   }
+  // Pauza mezi dvěma soubory (konec cesty tam → začátek cesty zpět) = zastávka, i když druhý záznam začal o kus dál.
+  for (const b of joins) {
+    const a = raw[b - 1], z = raw[b];
+    if (!a.t || !z.t) continue;
+    const gap = Math.round((z.t - a.t) / 60000);
+    if (gap < 10 || stops.some((st) => dist(st, a) < 300 && Math.abs(Date.parse(st.at) - a.t) < 3600000)) continue;
+    stops.push({ lat: +a.lat.toFixed(5), lng: +a.lng.toFixed(5), at: new Date(a.t).toISOString(), end: z.t, min: gap, name: knownNear(a) });
+  }
+  stops.sort((p, q) => Date.parse(p.at) - Date.parse(q.at));
   // Zjednodušení: bod nejvýš každých ~30 m, celkem do 700 bodů.
   const step = Math.max(30, m / 700);
   const keep = [raw[0]];

@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.64',
+    date: '31. 12. 2026',
+    items: ['Trasa pochodu z víc GPX: vyber najednou třeba cestu tam i zpět – spojí se podle času do jedné trasy a animace. Pauza mezi nimi (oběd) se sama zapíše jako zastávka.']
+  },
+  {
     version: '3.63',
     date: '31. 12. 2026',
     items: ['Komentář u check-inu: při psaní už pole neposkakuje, nezůstává pod ním velké prázdné místo a kurzor je tam, kde píšeš.']

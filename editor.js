@@ -49,7 +49,7 @@ export function render(root, { id, mode, pid }) {
         ${isAdmin() && !prop ? `<details class="kzadm"${ev && (ev.program || ev.route || ev.gps) ? ' open' : ''}><summary>Kronika a trasa <small>jen správce</small></summary>
           <div class="field"><label for="f-gps">Náhradní GPS místa</label><input id="f-gps" class="input" name="gps" inputmode="decimal" value="${ev?.gps ? `${ev.gps.lat}, ${ev.gps.lng}` : ''}" placeholder="49.43269, 16.62258"><small class="sub">Když se místo nedá najít podle názvu. Použije se pro mapu, počasí, check-iny a kroniku.</small></div>
           <div class="field"><label>Program</label><textarea name="program" hidden>${esc(ev?.program || '')}</textarea><div class="prgl" data-prog></div><button type="button" class="btn prgadd" data-progadd>＋ Přidat bod programu</button><small class="sub">Čas můžeš nechat prázdný (–), bod se pak napíše bez času.</small></div>
-          <div class="field"><label>Trasa pochodu (GPX)</label><div class="gpxrow"><div data-gpxinfo class="sub"></div><input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" data-gpxfile hidden><button type="button" class="btn" data-gpx>Nahrát GPX</button><button type="button" class="btn" data-gpxdel hidden>Odebrat</button></div><div class="se" data-stopsed hidden></div></div>
+          <div class="field"><label>Trasa pochodu (GPX)</label><div class="gpxrow"><div data-gpxinfo class="sub"></div><input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple data-gpxfile hidden><button type="button" class="btn" data-gpx>Nahrát GPX</button><button type="button" class="btn" data-gpxdel hidden>Odebrat</button></div><small class="sub">Cestu tam a zpět nahraješ jako dva soubory – vyber oba najednou, spojí se podle času.</small><div class="se" data-stopsed hidden></div></div>
           <div class="field"><label for="f-rto">Po trase ještě dojít do</label><select id="f-rto" class="input" name="routeTo"><option value="">— nikam —</option>${Object.entries(PLACE_NAMES).map(([k, n]) => `<option value="${k}"${ev?.routeTo === k ? ' selected' : ''}>${n}</option>`).join('')}</select><small class="sub">Na mapě v kronice se dokreslí čárkovaně.</small></div>
         </details>` : ''}
         <div class="err" role="alert"></div>
@@ -124,8 +124,8 @@ export function render(root, { id, mode, pid }) {
       const fi = root.querySelector('[data-gpxfile]');
       root.querySelector('[data-gpx]').onclick = () => fi.click();
       fi.onchange = async () => {
-        const f = fi.files[0]; fi.value = ''; if (!f) return;
-        try { const r = parseGpx(await f.text()); route = r; showGpx(); toast('Trasa načtena – nezapomeň uložit'); naming = nameStops(r).then(() => { if (route === r) { seFor = null; showGpx(); } }); }
+        const fs = [...(fi.files || [])]; fi.value = ''; if (!fs.length) return;
+        try { const r = parseGpx(await Promise.all(fs.map((f) => f.text()))); route = r; showGpx(); toast(fs.length > 1 ? `${fs.length} trasy spojeny do jedné – nezapomeň uložit` : 'Trasa načtena – nezapomeň uložit'); naming = nameStops(r).then(() => { if (route === r) { seFor = null; showGpx(); } }); }
         catch (x) { toast(x.message || 'GPX se nepodařilo přečíst.'); }
       };
       root.querySelector('[data-gpxdel]').onclick = () => { route = null; showGpx(); };
