@@ -14,7 +14,7 @@ import { offerCheckinCard, demoFresh } from './kde.js';
 
 const PUSH = [
   ['Chat', [
-    ['chat', '💬', 'Zpráva v Celé partě'], ['dm', '✉️', 'Soukromá zpráva'], ['chatReact', '😂', 'Reakce na zprávu'],
+    ['chat', '💬', 'Zpráva v Celé partě'], ['dm', '✉️', 'Soukromá zpráva'], ['chatReact', '😂', 'Reakce na zprávu'], ['chatLoc', '📍', 'Poloha v chatu'],
     ['poke', '👊', 'Hipnutí'], ['poll', '📊', 'Nová anketa'], ['schedSent', '🕒', 'Naplánovaná zpráva odeslána']]],
   ['Kde jsi?', [
     ['kde', '📍', 'Nový check-in'], ['ciComing', '👋', 'Přijdu taky'], ['ciNear', '🧭', 'Jsem poblíž'],

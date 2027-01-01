@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.66',
+    date: '1. 1. 2027',
+    items: ['Chat: přes tlačítko + jde poslat poloha. Na mapě si posuneš špendlík (třeba na místo srazu), přidáš poznámku Jsem tady / Sraz tady / Čekáme tady nebo vlastní a ve zprávě přijde mapka s názvem místa.', 'Klepnutím na polohu ve zprávě se otevře Mapy.com nebo navigace.']
+  },
+  {
     version: '3.65',
     date: '1. 1. 2027',
     items: ['Plánované zprávy: po odeslání už v chatu nezůstává prázdný žlutý proužek.', 'Když server odešle tvou naplánovanou zprávu, přijde ti oznámení „Naplánovaná zpráva odeslána“.']

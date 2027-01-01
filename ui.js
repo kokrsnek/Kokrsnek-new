@@ -125,6 +125,7 @@ export function installSheetGestures() {
     const t = e.touches[0];
     if (!fromGrab && t.clientY - r.top > 70 && s.scrollTop > 0) return;
     if (!fromGrab && e.target.closest('input, textarea, select')) return;
+    if (!fromGrab && e.target.closest('.leaflet-container')) return;   // mapa v nabídce se posouvá, nezavírá
     sheet = s; y0 = t.clientY; dy = 0; moved = false;
     s.style.transition = 'none';
   }, { passive: true });

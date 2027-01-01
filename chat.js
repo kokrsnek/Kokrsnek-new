@@ -4,7 +4,7 @@
 import { isOffline, addPending } from './offline.js';
 import { gameIcon } from './games.js';
 import { esc, icon, mono, fmtTime, sameDay, dayDiff, toDate, DAYS_FULL, looseName } from './util.js';
-import { tabbar, avatar, toast, spinner, confirmDanger, goFocus, popMessage, topButton } from './ui.js';
+import { tabbar, avatar, toast, spinner, confirmDanger, goFocus, popMessage, topButton, choose } from './ui.js';
 import { myName, isAdmin } from './auth.js';
 import { TEST_MODE, PARTY_NAMES, CHAT_LIVE, gx, nameLabel } from './config.js';
 import { db, collection, doc, query, orderBy, limit, getDocs, onSnapshot, addDoc, updateDoc, deleteDoc } from './firebase.js';
@@ -19,6 +19,7 @@ import { gameCardHtml } from './games.js';
 import { where } from './firebase.js';
 import { pullSearch, nq } from './pullsearch.js';
 import { askPushFor } from './pushui.js';
+import { pickLocation, locCardHtml, openLoc, lastPos, refreshPosQuietly } from './chatloc.js';
 import { unreadIn } from './badges.js';
 
 export const PARTY_THREAD = 'parta-vsichni';
@@ -78,9 +79,9 @@ function stamp(at) {
   if (diff < 7) return DAYS_FULL[d.getDay()].slice(0, 2);
   return `${d.getDate()}. ${d.getMonth() + 1}.`;
 }
-const snippet = (m) => m ? (m.game ? 'Hra' : m.text ? m.text : m.image ? 'Fotka' : m.audio ? 'Hlasovka' : '') : '';
+const snippet = (m) => m ? (m.game ? 'Hra' : m.loc ? (m.text || 'Poloha') + (m.loc.place ? ' · ' + m.loc.place : '') : m.text ? m.text : m.image ? 'Fotka' : m.audio ? 'Hlasovka' : '') : '';
 // Ikona před textem v seznamu chatů (fotka, hlasovka, hra).
-const snipIcon = (m) => { const n = !m || m.text ? '' : m.game ? 'gamepad' : m.image ? 'camera' : m.audio ? 'mic' : ''; return n ? `<span class="snipic">${icon(n, 15)}</span>` : ''; };
+const snipIcon = (m) => { const n = !m ? '' : m.loc ? 'pin' : m.text ? '' : m.game ? 'gamepad' : m.image ? 'camera' : m.audio ? 'mic' : ''; return n ? `<span class="snipic">${icon(n, 15)}</span>` : ''; };
 
 // ---------- poslední zpráva každého vlákna (seznam chatů) ----------
 // Sleduje se živě po celou dobu běhu aplikace (ne jen na obrazovce Chat) a ukládá se do telefonu,
@@ -91,7 +92,7 @@ try { Object.entries(JSON.parse(localStorage.getItem(LAST_KEY) || '{}')).forEach
 const lastSubs = new Map(), lastFns = new Set();
 let lastSaveT = null;
 const saveLast = () => { try { localStorage.setItem(LAST_KEY, JSON.stringify(Object.fromEntries(lastMsgs))); } catch (e) { /* nic */ } };
-const slimMsg = (m) => (m ? { from: m.from || '', text: String(m.text || '').slice(0, 200), image: m.image ? 1 : 0, audio: m.audio ? 1 : 0, game: m.game ? 1 : 0, at: toDate(m.at)?.toISOString() || '' } : null);
+const slimMsg = (m) => (m ? { from: m.from || '', text: String(m.text || '').slice(0, 200), image: m.image ? 1 : 0, audio: m.audio ? 1 : 0, game: m.game ? 1 : 0, ...(m.loc ? { loc: { place: String(m.loc.place || '').slice(0, 80) } } : {}), at: toDate(m.at)?.toISOString() || '' } : null);
 function watchLast(ids, fn) {
   lastFns.add(fn);
   ids.forEach((id) => {
@@ -506,7 +507,7 @@ export function renderThread(root, { id }) {
       <div class="replybar" data-reply hidden></div>
       <div class="schedpop" data-schedpop hidden></div>
       ${writable ? `<div class="inrow">
-        <button class="ibtn" data-photo aria-label="Poslat fotku">${icon('photo')}</button>
+        <button class="ibtn" data-photo aria-label="Fotka nebo poloha">${icon('plus')}</button>
         <input type="file" accept="image/*" multiple data-file hidden>
         <textarea class="input" rows="1" data-text placeholder="Zpráva" aria-label="Zpráva" maxlength="2000"></textarea>
         <button class="ibtn schedbtn" data-sched aria-label="Odeslat později" hidden>${CLOCK(20)}</button>
@@ -604,6 +605,7 @@ export function renderThread(root, { id }) {
   };
   if (schedBar) schedBar.onclick = () => box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
 
+  let posAsked = false;
   function draw() {
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
     let html = '', lastDay = null;
@@ -639,12 +641,13 @@ export function renderThread(root, { id }) {
         ${!mine && group ? (showName ? `<span data-profile="${esc(m.from || '')}">${avatar(m.from || '?', 28)}</span>` : '<span class="avsp"></span>') : ''}
         <div class="mcol">
           ${showName ? `<div class="mname" data-profile="${esc(m.from || '')}">${esc(nameLabel(m.from || '?'))}</div>` : ''}
-          ${m.game ? gameCardHtml(m.game, gamesMap.get(m.game.id), me) : `<div class="bubble ${m.image || m.audio ? 'media' : ''}">
+          ${m.game ? gameCardHtml(m.game, gamesMap.get(m.game.id), me) : `<div class="bubble ${m.image || m.audio ? 'media' : ''}${m.loc ? ' media locb' : ''}">
             ${m.forwardedFrom ? `<div class="fwd">přeposláno od ${esc(nameLabel(m.forwardedFrom))}</div>` : ''}
             ${m.replyTo ? `<div class="quote"${m.replyTo.id ? ` data-qid="${esc(m.replyTo.id)}"` : ''}><b>${esc(nameLabel(m.replyTo.from || ''))}</b><span>${esc(m.replyTo.snippet || '')}</span></div>` : ''}
             ${batchImgs ? photoGrid(batchImgs) : m.image ? `<img src="${esc(m.image)}" alt="" data-photo-id="${esc(m.id)}">` : ''}
+            ${m.loc ? locCardHtml(m, mine) : ''}
             ${m.audio ? `<audio controls preload="metadata" src="${esc(m.audio)}"></audio>` : ''}
-            ${m.text ? `<div class="mtext">${esc(m.text).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g, '<br>')}</div>` : ''}
+            ${m.text && !m.loc ? `<div class="mtext">${esc(m.text).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g, '<br>')}</div>` : ''}
           </div>`}
           <div class="mmeta">${meta.pinned && meta.pinned.msgId === m.id ? `<i class="pinic">${icon('thumbtack', 12)}</i> ` : ''}${esc(fmtTime(d))}${m.edited ? ' · upraveno' : ''}${m.audioDuration ? ' · ' + Math.floor(m.audioDuration / 60) + ':' + String(m.audioDuration % 60).padStart(2, '0') : ''}</div>
           ${reacts ? `<div class="reacts">${reacts}</div>` : ''}
@@ -653,6 +656,8 @@ export function renderThread(root, { id }) {
       </div>`;
     });
     drawSchedBar();
+    // U cizí polohy „X od tebe“: moji polohu obnovit potichu (jen když je už povolená).
+    if (!posAsked && !lastPos() && msgs.some((x) => x.loc && norm(x.from) !== norm(me))) { posAsked = true; refreshPosQuietly().then((p) => { if (p) draw(); }); }
     if (!fq && sched.length) html += schedHtml();
     box.innerHTML = html || `<div class="empty">${fq ? 'Nic nenalezeno.' : 'Zatím žádné zprávy.'}</div>`;
     if (fq) return;
@@ -896,6 +901,8 @@ export function renderThread(root, { id }) {
     }
     const ph = e.target.closest('[data-photo-id]');
     if (ph && Date.now() - menuAt > 800) { openViewer(ph.dataset.photoId); return; }
+    const lc = e.target.closest('[data-loc]');
+    if (lc && Date.now() - menuAt > 800) { const lm = msgs.find((x) => x.id === lc.dataset.loc); if (lm) openLoc(lm); return; }
     const r = e.target.closest('[data-react]');
     if (r && writable) { toggleReact(r.dataset.id, r.dataset.react); return; }
     // Klepnutí na bublinu (ne na odkaz, fotku, hlasovku): nabídka emoji.
@@ -1136,7 +1143,22 @@ export function renderThread(root, { id }) {
     };
     root.querySelector('[data-send]').onclick = () => send();
     const file = root.querySelector('[data-file]');
-    root.querySelector('[data-photo]').onclick = () => file.click();
+    // + : fotka z galerie, nebo poloha (jednorázově, se špendlíkem a poznámkou).
+    root.querySelector('[data-photo]').onclick = async () => {
+      const v = await choose({ title: 'Poslat do chatu', buttons: [
+        { label: '🖼️ Fotka z galerie', value: 'photo' },
+        { label: '📍 Poloha', value: 'loc' },
+        { label: 'Zrušit', value: null, kind: 'dashed' }] });
+      if (v === 'photo') file.click();
+      if (v !== 'loc') return;
+      const r = await pickLocation();
+      if (!r) return;
+      const payload = { from: me, text: r.note || '', loc: { lat: r.lat, lng: r.lng, place: r.place || '', ...(r.acc ? { acc: r.acc } : {}) }, at: new Date().toISOString(), via: 'v2', ...(replyTo ? { replyTo } : {}) };
+      replyTo = null; drawReply();
+      if (isOffline()) addPending('chat', '📍 ' + (r.note || 'poloha'));
+      try { await addDoc(collection(db, ...threadPath(id)), payload); box.scrollTop = box.scrollHeight; }
+      catch (x) { console.error(x); toast('Polohu se nepodařilo odeslat.'); }
+    };
     file.onchange = async () => {
       const files = [...(file.files || [])];
       file.value = '';
