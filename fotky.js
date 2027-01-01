@@ -10,6 +10,7 @@ import { watchEvents, events, isPast, loadCover, cachedCover, albumThumb } from 
 import { coverArt } from './coverart.js';
 import { setFotky } from './badges.js';
 import { pullSearch, nq } from './pullsearch.js';
+import { playYears } from './rocniky.js';
 
 const SEEN = 'kokrsnek2AlbumsSeen';
 const BADGE = 'kokrsnek2AlbumsBadge';   // alba, která už jsi viděl v seznamu (pro odznak na záložce)
@@ -103,7 +104,7 @@ const thumbImg = (url) => `<img src="${esc(url)}" alt="" loading="lazy" referrer
 export function render(root, { group = null } = {}) {
   let filter = 'all', q = ''; // filter: 'all' | rok | 'akce'
   root.innerHTML = `<div class="screen fotky">
-    <div class="top">${group ? `<a class="ibtn" href="#/fotky" aria-label="Zpět">${icon('back')}</a>` : ''}<div style="flex:1;min-width:0"><div class="h1">${group ? esc(group) : 'Fotky'}</div><div class="sub" data-sub></div></div></div>
+    <div class="top">${group ? `<a class="ibtn" href="#/fotky" aria-label="Zpět">${icon('back')}</a>` : ''}<div style="flex:1;min-width:0"><div class="h1">${group ? esc(group) : 'Fotky'}</div><div class="sub" data-sub></div></div>${group ? `<button class="btn primary yrs-open" data-years hidden>${icon('play', 18)}Přehrát roky</button>` : ''}</div>
     <div class="scroll" data-body>${spinner()}</div>
     ${tabbar('fotky')}
   </div>`;
@@ -133,6 +134,8 @@ export function render(root, { group = null } = {}) {
     refreshBadge();
     if (!list.length) { sub.textContent = ''; body.innerHTML = `<div class="empty">${q ? 'Žádné album neodpovídá hledání.' : 'Zatím žádná fotoalba.'}</div>`; return; }
     const n = list.length;
+    const yb = root.querySelector('[data-years]');
+    if (yb) yb.hidden = n < 2;
     sub.textContent = group ? `${n}× v historii` : `${n} ${n === 1 ? 'album' : n >= 2 && n <= 4 ? 'alba' : 'alb'} z akcí party`;
     const years = [...new Set(list.map((a) => a.ev.start.getFullYear()))];
     let html = '';
@@ -182,6 +185,20 @@ export function render(root, { group = null } = {}) {
     if (!el.isConnected) return;
     el.querySelectorAll('img').forEach((i) => i.remove());
     if (url) el.insertAdjacentHTML('beforeend', thumbImg(url));
+  };
+
+  const yb = root.querySelector('[data-years]');
+  if (yb) yb.onclick = () => {
+    const thumb = async (a) => {
+      const c = cachedCover(a.ev.id) !== undefined ? cachedCover(a.ev.id) : await loadCover(a.ev.id);
+      if (c) return c;
+      const t = thumbGet(a.ev.id);
+      if (t) return t;
+      const u = await albumThumb(a.ev);
+      thumbSet(a.ev.id, u);
+      return u;
+    };
+    playYears(group, list, thumb, (a) => openAlbum(a));
   };
 
   body.addEventListener('click', (e) => {

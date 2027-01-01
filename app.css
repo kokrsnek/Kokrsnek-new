@@ -1944,3 +1944,33 @@ html .composer .sendbtn.planned{width:auto;padding:0 12px;gap:5px;border-radius:
 .coverrow .covprev{width:64px;height:48px;flex:0 0 auto;border-radius:10px;overflow:hidden;background:var(--surface);border:1px solid var(--line);color:var(--muted);display:flex;align-items:center;justify-content:center}
 .coverrow .covprev img{width:100%;height:100%;object-fit:cover}
 .coverrow [data-covinfo]{flex:1 1 calc(100% - 80px);min-width:0}
+/* 3.76: Přehrát roky – polaroidy ročníků jedné akce */
+.yrs-open{flex:0 0 auto;height:40px;padding:0 14px;font-size:14px;gap:6px}
+.yrs-open[hidden]{display:none}
+.yrs{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;color:#fff;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--accent) 38%,#12191d),#080c0e 78%);animation:fsIn .22s ease}
+.yrs.out{animation:fsOut .2s ease forwards}
+.yrs-top{display:flex;align-items:center;gap:12px;padding:calc(var(--safe-top) + 14px) 16px 8px}
+.yrs-t{flex:1;min-width:0}.yrs-t b{display:block;font-size:20px;font-family:var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.yrs-t small{font-size:13px;opacity:.8}
+.yrs .yrs-x{background:rgba(255,255,255,.16);color:#fff;border:none}
+.yrs-table{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.yrs-table .spin{border-color:rgba(255,255,255,.25);border-top-color:#fff}
+.yrs-pol{position:absolute;left:50%;top:50%;width:min(70vw,290px);margin:0;padding:11px 11px 0;border:none;background:#fdfcf8;color:#1f2a30;border-radius:3px;box-shadow:0 14px 34px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:stretch;cursor:pointer;font:inherit;transform:translate(-50%,-50%) translate(var(--x,0),var(--y,0)) rotate(var(--r,0deg));animation:yrsDrop .7s cubic-bezier(.2,.9,.3,1.15) both;transition:filter .5s ease}
+.yrs-pol.under{filter:brightness(.78)}
+@keyframes yrsDrop{from{opacity:0;transform:translate(-50%,-50%) translate(var(--x,0),calc(var(--y,0) - 140px)) rotate(calc(var(--r,0deg) * -2)) scale(1.35)}}
+.yrs-ph{position:relative;display:block;width:100%;aspect-ratio:1/1;overflow:hidden;background:#cfd8dc}
+.yrs-ph svg,.yrs-ph img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.yrs-ph img{object-fit:cover}
+.yrs-cap{font-family:'KK Caveat',cursive;font-weight:700;font-size:40px;line-height:1.1;text-align:center;padding-top:4px}
+.yrs-date{font-size:12px;opacity:.6;text-align:center;padding-bottom:10px}
+.yrs-table.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;align-content:start;justify-items:center;overflow-y:auto;padding:14px 18px 20px}
+.yrs-table.grid .yrs-pol{position:relative;left:auto;top:auto;width:100%;padding:7px 7px 0;transform:rotate(var(--r,0deg));animation:yrsIn .45s ease both}
+.yrs-table.grid .yrs-cap{font-size:28px}
+.yrs-table.grid .yrs-date{font-size:10.5px;padding-bottom:7px}
+@keyframes yrsIn{from{opacity:0;transform:rotate(var(--r,0deg)) scale(.85)}}
+.yrs-bot{display:flex;flex-direction:column;align-items:center;gap:12px;padding:10px 16px calc(var(--safe-bottom) + 22px)}
+.yrs-dots{display:flex;gap:6px}
+.yrs-dots i{width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.35);transition:width .3s ease,background .3s ease}
+.yrs-dots i.was{background:#fff}.yrs-dots i.on{width:22px;background:#F2B33D}
+.yrs .yrs-again{gap:8px;background:rgba(255,255,255,.16);color:#fff;border:none}
+.yrs .yrs-again[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.yrs-pol,.yrs-table.grid .yrs-pol{animation:none}}
