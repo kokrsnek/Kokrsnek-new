@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.73',
+    date: '1. 1. 2027',
+    items: ['Úprava akce: nová položka „Fotka v hlavičce“ – vybrat, změnit nebo odebrat. U akce s trasou se tahle fotka v hlavičce střídá s trasou spolu s fotkami z alba.']
+  },
+  {
     version: '3.72',
     date: '1. 1. 2027',
     items: ['Akce s trasou: v hlavičce se trasa každých 6 s plynule střídá s fotkami z alba (a s fotkou v hlavičce, je-li nastavená). Tečky nahoře ukazují, co je vidět; klepnutím na ně nebo přejetím prstem se přepne hned. Během přehrávání trasy se nestřídá.']

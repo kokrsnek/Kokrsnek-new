@@ -1938,3 +1938,9 @@ html .composer .sendbtn.planned{width:auto;padding:0 12px;gap:5px;border-radius:
 .cover .crdots button::before{content:"";width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.6);box-shadow:0 1px 3px rgba(0,0,0,.35);transition:width .3s ease}
 .cover .crdots button.on::before{width:22px;background:#fff}
 @media (prefers-reduced-motion:reduce){.cover .crimg,.cover .rplay .rp-bar,.cover .crdots button::before{transition:none}}
+/* 3.73: fotka v hlavičce v úpravách akce */
+.coverrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.coverrow [hidden]{display:none!important}
+.coverrow .covprev{width:64px;height:48px;flex:0 0 auto;border-radius:10px;overflow:hidden;background:var(--surface);border:1px solid var(--line);color:var(--muted);display:flex;align-items:center;justify-content:center}
+.coverrow .covprev img{width:100%;height:100%;object-fit:cover}
+.coverrow [data-covinfo]{flex:1 1 calc(100% - 80px);min-width:0}

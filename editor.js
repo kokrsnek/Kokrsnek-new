@@ -2,7 +2,7 @@
 import { esc, icon, pad2 } from './util.js';
 import { toast, confirmDanger, spinner, confirmYesNo } from './ui.js';
 import { myName, isAdmin } from './auth.js';
-import { watchEvents, findEvent, events, saveEvent, deleteEvent, addProposal, getProposal, decideProposal, sendChangeNotice } from './store.js';
+import { watchEvents, findEvent, events, saveEvent, deleteEvent, addProposal, getProposal, decideProposal, sendChangeNotice, cachedCover, loadCover, setCover, removeCover, shrinkPhoto } from './store.js';
 import { TEST_MODE, LIVE, MAPY_API_KEY } from './config.js';
 import { parseGpx, nameStops, PLACE_NAMES, editStops } from './route.js';
 
@@ -46,6 +46,7 @@ export function render(root, { id, mode, pid }) {
         <div class="field"><label for="f-place">Místo</label><input id="f-place" class="input" name="place" maxlength="200" value="${esc(src?.place || '')}" placeholder="Adresa nebo název místa" autocomplete="off"><div class="cimapy" data-plsug hidden></div></div>
         <div class="field"><label for="f-desc">Popis</label><textarea id="f-desc" class="input" name="description" rows="4" maxlength="4000" placeholder="Co, jak, kdo co bere…">${esc(src?.description || '')}</textarea></div>
         ${prop ? '' : `<div class="field"><label for="f-album">Odkaz na album fotek</label><input id="f-album" class="input" name="photoAlbum" type="url" inputmode="url" value="${esc(ev?.photoAlbum || '')}" placeholder="https://photos.app.goo.gl/…"></div>`}
+        ${prop ? '' : `<div class="field"><label>Fotka v hlavičce</label><div class="coverrow"><span class="covprev" data-covprev>${icon('photo', 22)}</span><div class="sub" data-covinfo>Bez fotky</div><input type="file" accept="image/*" data-covfile hidden><button type="button" class="btn" data-covpick>Vybrat fotku</button><button type="button" class="btn" data-covdel hidden>Odebrat</button></div><small class="sub">U akce s trasou se fotka v hlavičce střídá s trasou (spolu s fotkami z alba).</small></div>`}
         ${isAdmin() && !prop ? `<details class="kzadm"${ev && (ev.program || ev.route || ev.gps) ? ' open' : ''}><summary>Kronika a trasa <small>jen správce</small></summary>
           <div class="field"><label for="f-gps">Náhradní GPS místa</label><input id="f-gps" class="input" name="gps" inputmode="decimal" value="${ev?.gps ? `${ev.gps.lat}, ${ev.gps.lng}` : ''}" placeholder="49.43269, 16.62258"><small class="sub">Když se místo nedá najít podle názvu. Použije se pro mapu, počasí, check-iny a kroniku.</small></div>
           <div class="field"><label>Program</label><textarea name="program" hidden>${esc(ev?.program || '')}</textarea><div class="prgl" data-prog></div><button type="button" class="btn prgadd" data-progadd>＋ Přidat bod programu</button><small class="sub">Čas můžeš nechat prázdný (–), bod se pak napíše bez času.</small></div>
@@ -130,6 +131,26 @@ export function render(root, { id, mode, pid }) {
       };
       root.querySelector('[data-gpxdel]').onclick = () => { route = null; showGpx(); };
     }
+    // Fotka v hlavičce: undefined = beze změny, '' = odebrat, dataURL = nová. Uloží se s akcí.
+    let cover;
+    const covPrev = root.querySelector('[data-covprev]');
+    const showCover = (img) => {
+      if (!covPrev) return;
+      covPrev.innerHTML = img ? `<img src="${esc(img)}" alt="">` : icon('photo', 22);
+      root.querySelector('[data-covinfo]').textContent = img ? (cover !== undefined ? 'Nová fotka – nezapomeň uložit' : 'Fotka nastavená') : (cover === '' ? 'Fotka se po uložení odebere' : 'Bez fotky');
+      root.querySelector('[data-covpick]').textContent = img ? 'Změnit' : 'Vybrat fotku';
+      root.querySelector('[data-covdel]').hidden = !img;
+    };
+    if (covPrev) {
+      if (ev) { const c = cachedCover(ev.id); if (c) showCover(c); loadCover(ev.id).then((img) => { if (cover === undefined) showCover(img); }); }
+      const cf = root.querySelector('[data-covfile]');
+      root.querySelector('[data-covpick]').onclick = () => cf.click();
+      cf.onchange = async () => {
+        const f = cf.files && cf.files[0]; cf.value = ''; if (!f) return;
+        try { cover = await shrinkPhoto(f); showCover(cover); } catch (x) { toast('Fotku se nepodařilo načíst.'); }
+      };
+      root.querySelector('[data-covdel]').onclick = () => { cover = ''; showCover(''); };
+    }
     const save = async () => {
       err.textContent = '';
       const title = form.title.value.trim();
@@ -170,6 +191,10 @@ export function render(root, { id, mode, pid }) {
           // akce z Google Kalendáře upravená v aplikaci: import ji už nepřepíše
           keepLocal: !!(ev && ev.source === 'gcal'), ...adm }, ev?.id || null);
         if (pre) await decideProposal(pre.id, { status: 'approved', eventId: newId }).catch((x) => console.error('Návrh:', x));
+        if (cover !== undefined) {
+          try { if (cover) await setCover(newId, cover); else await removeCover(newId); }
+          catch (x) { console.error(x); toast('Akce uložena, ale fotku v hlavičce se nepodařilo uložit.'); }
+        }
         // Úprava ostré akce: co se změnilo, a zeptat se, jestli o tom dát vědět všem.
         if (ev && !ev.isTest) {
           const t = (d) => (d instanceof Date ? d.getTime() : d && d.toDate ? d.toDate().getTime() : +new Date(d || 0));
