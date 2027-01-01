@@ -36,6 +36,67 @@ function descText(ev) {
 // Směr, odkud přijíždí další otevřená akce po swipu (1 = zprava, -1 = zleva).
 let enterFrom = 0;
 
+// Hlavička akce s trasou: trasa a fotky (z hlavičky a z alba) se samy plynule střídají
+// – trasa, fotka 1, trasa, fotka 2… Během přehrávání trasy, na pozadí a s omezenými
+// animacemi se samo nestřídá; tečky dole a přejetí prstem přepnou hned.
+export function routeSlides(cov, getPhotos) {
+  const DUR = 6000;
+  const layer = document.createElement('div');
+  layer.className = 'crslides';
+  layer.innerHTML = '<img class="crimg" alt="" referrerpolicy="no-referrer"><img class="crimg" alt="" referrerpolicy="no-referrer">';
+  const dots = document.createElement('div');
+  dots.className = 'crdots';
+  dots.hidden = true;
+  dots.innerHTML = '<button type="button" class="on" data-crd="0" aria-label="Ukázat trasu"></button><button type="button" data-crd="1" aria-label="Ukázat fotku"></button>';
+  cov.append(layer, dots);
+  const imgs = [...layer.querySelectorAll('img')];
+  let photos = [], pIx = 0, front = 0, showing = false, timer = 0, lastSwitch = Date.now();
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const playing = () => !!cov.querySelector('.rp-btn[aria-label="Pozastavit"]');
+  const paint = () => {
+    cov.classList.toggle('crshow', showing);
+    dots.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === (showing ? 1 : 0)));
+  };
+  const showPhoto = () => {
+    if (!photos.length) return;
+    const src = photos[pIx % photos.length];
+    pIx++;
+    const back = imgs[1 - front];
+    const go = () => { if (!cov.isConnected) return; back.classList.add('on'); imgs[front].classList.remove('on'); front = 1 - front; showing = true; lastSwitch = Date.now(); paint(); };
+    if (back.getAttribute('src') === src) { go(); return; }
+    back.onload = go; back.onerror = () => { photos = photos.filter((x) => x !== src); };
+    back.src = src;
+  };
+  const showRoute = () => { showing = false; lastSwitch = Date.now(); paint(); };
+  const toggle = () => (showing ? showRoute() : showPhoto());
+  const tick = () => {
+    if (!cov.isConnected) { clearInterval(timer); return; }
+    if (document.hidden || reduce.matches || playing() || !photos.length) return;
+    if (Date.now() - lastSwitch >= DUR - 50) toggle();
+  };
+  timer = setInterval(tick, 500);
+  dots.addEventListener('click', (e) => { const b = e.target.closest('[data-crd]'); if (!b) return; e.stopPropagation(); if ((b.dataset.crd === '1') !== showing) toggle(); });
+  // Klepnutí na fotku = zpátky na trasu.
+  layer.addEventListener('click', () => { if (showing) showRoute(); });
+  // Přejetí prstem do strany přepne.
+  let x0 = null, y0 = 0;
+  cov.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  cov.addEventListener('touchend', (e) => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && photos.length && !playing()) toggle();
+  }, { passive: true });
+  // Spuštěné přehrávání trasy vrátí hlavičku na trasu.
+  cov.addEventListener('click', (e) => { if (e.target.closest('.rp-btn') && showing) showRoute(); }, true);
+  return {
+    refresh() {
+      photos = [...new Set(getPhotos().filter(Boolean))];
+      dots.hidden = !photos.length;
+      if (!photos.length && showing) showRoute();
+    }
+  };
+}
+
 export function render(root, { id }) {
   let page = null, started = false;
   root.innerHTML = `<div class="screen">${spinner()}</div>`;
@@ -55,7 +116,8 @@ export function render(root, { id }) {
 // tlačítka, swipe); jinak náhled pro swipe z předem načtených dat.
 function mountDetail(host, ev, live) {
   let att = null, comments = null, items = null, album = null;
-  let wxPast = null, prev = cachedAlbumPreview(ev.id) || null, prevAsked = !live;   // dlaždice album + počasí
+  let wxPast = null, prev = cachedAlbumPreview(ev.id) || null, prevAsked = !live;
+  let slides = null, coverNow = '';   // akce s trasou: v hlavičce se trasa střídá s fotkami   // dlaždice album + počasí
   const unsubs = [];
 
   function shell() {
@@ -252,7 +314,10 @@ function mountDetail(host, ev, live) {
       }
     };
 
-    if (hasRoute) drawRouteMap(host.querySelector('[data-rplay]'), ev, { cover: true });
+    if (hasRoute) {
+      drawRouteMap(host.querySelector('[data-rplay]'), ev, { cover: true });
+      if (live) { slides = routeSlides(host.querySelector('[data-cover]'), () => [coverNow, ...((prev && prev.photos) || []).slice(0, 6)]); drawAlbum(); }
+    }
 
     host.querySelector('[data-share]').onclick = async () => {
       const text = `${ev.title}\n${fmtWhen(ev)}${ev.place ? '\n' + ev.place : ''}`;
@@ -296,6 +361,8 @@ function mountDetail(host, ev, live) {
   }
 
   function drawCover(img) {
+    coverNow = img || '';
+    if (slides) slides.refresh();
     const el = host.querySelector('[data-coverimg]');
     const cov = host.querySelector('[data-cover]');
     if (!el || !cov) return;
@@ -310,7 +377,7 @@ function mountDetail(host, ev, live) {
     if (!(album && wxPast && ev.start <= new Date())) { box.innerHTML = ''; return false; }
     if (!prevAsked) {
       prevAsked = true;
-      const upd = (r) => { if (r) { prev = r; drawAlwx(); } };
+      const upd = (r) => { if (r) { prev = r; drawAlwx(); if (slides) slides.refresh(); } };
       loadAlbumPreview(ev, upd).then(upd).catch(() => {});
     }
     const ph = (prev && prev.photos) || [], n = (prev && prev.count) || ph.length;
@@ -336,6 +403,12 @@ function mountDetail(host, ev, live) {
   }
 
   function drawAlbum() {
+    // Akce s trasou: náhledy alba jsou fotky, které se v hlavičce střídají s trasou.
+    if (slides && album && !prevAsked) {
+      prevAsked = true;
+      const upd = (r) => { if (r) { prev = r; drawAlwx(); if (slides) slides.refresh(); } };
+      loadAlbumPreview(ev, upd).then(upd).catch(() => {});
+    }
     const row = host.querySelector('[data-albumrow]');
     if (!row) return;
     if (album && drawAlwx()) {

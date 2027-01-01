@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.72',
+    date: '1. 1. 2027',
+    items: ['Akce s trasou: v hlavičce se trasa každých 6 s plynule střídá s fotkami z alba (a s fotkou v hlavičce, je-li nastavená). Tečky nahoře ukazují, co je vidět; klepnutím na ně nebo přejetím prstem se přepne hned. Během přehrávání trasy se nestřídá.']
+  },
+  {
     version: '3.71',
     date: '1. 1. 2027',
     items: ['Aktualizace z lišty nahoře: aplikace se znovu načte až po stažení celé nové verze, takže už nezůstane viset na prázdné obrazovce.']
