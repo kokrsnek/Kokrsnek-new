@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.71',
+    date: '1. 1. 2027',
+    items: ['Aktualizace z lišty nahoře: aplikace se znovu načte až po stažení celé nové verze, takže už nezůstane viset na prázdné obrazovce.']
+  },
+  {
     version: '3.70',
     date: '1. 1. 2027',
     items: ['Poloha v chatu: klepnutí na mapku otevře velkou mapu přímo v KoKrŠNeKu se špendlíkem, tvou polohou, vzdáleností a tlačítkem Navigovat. Z aplikace se neodchází, takže po návratu už není bílá stránka.']

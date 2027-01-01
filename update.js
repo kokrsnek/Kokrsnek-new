@@ -29,8 +29,22 @@ export function showUpdate(v) {
 
 async function doUpdate() {
   const b = document.getElementById('updbar');
-  if (b) b.innerHTML = '<b>Aktualizuji…</b>';
-  try { const r = await navigator.serviceWorker?.getRegistration(); if (r) await r.update(); } catch (e) { /* nic */ }
+  if (b) { b.innerHTML = '<b>Stahuji novou verzi…</b>'; b.disabled = true; }
+  // Znovu načíst až PO stažení a zapnutí nové verze. Načítání během výměny
+  // (nová verze se teprve stahuje a přebírá řízení) iPhone občas zasekne.
+  try {
+    const r = await navigator.serviceWorker?.getRegistration();
+    if (r) {
+      await r.update();
+      const w = r.installing || r.waiting;
+      if (w) await new Promise((res) => {
+        const t = setTimeout(res, 10000);   // pojistka: nejpozději za 10 s
+        const chk = () => { if (w.state === 'activated' || w.state === 'redundant') { clearTimeout(t); res(); } };
+        w.addEventListener('statechange', chk);
+        chk();
+      });
+    }
+  } catch (e) { /* nic */ }
   location.reload();
 }
 
