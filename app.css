@@ -1907,3 +1907,11 @@ html .composer .sendbtn.planned{width:auto;padding:0 12px;gap:5px;border-radius:
 .locc{position:relative}
 .locnav{position:absolute;right:8px;top:8px;z-index:2;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;color:#1A73E8;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
 .composer .sendbtn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+/* 3.68: nabídka nad + v chatu = stejná jako hlavní nabídka pod zeleným +, jen u tlačítka */
+.plusmenu-bd.chatplus-bd{z-index:60}
+.plusmenu.chatplus{z-index:61;right:auto;width:290px;max-width:calc(100vw - 16px);margin:0;padding:6px;transform-origin:22px 100%;animation:pmIn .16s cubic-bezier(.2,.9,.3,1.2)}
+.plusmenu.chatplus button{padding:8px 10px}
+.plusmenu.chatplus .ic{width:46px;height:46px}
+@keyframes pmIn{from{opacity:0;transform:scale(.85) translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.plusmenu.chatplus{animation:none}}
+.composer [data-photo]{transition:transform .18s ease}.composer [data-photo].pmopen{transform:rotate(45deg)}

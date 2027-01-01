@@ -484,6 +484,35 @@ export function renderList(root) {
 // ---------- konverzace ----------
 let tallFixOn = false;
 
+// Bublina nad tlačítkem + (fotka / poloha / hlasovka). Vrací zvolenou položku nebo null.
+// Vzhled přebírá hlavní nabídku pod zeleným + (.plusmenu), kterou má každý vzhled vyladěnou.
+const PLUS_ITEMS = [
+  { v: 'photo', a: 'album', ic: 'photo', c: '#5B6CB8', t: 'Fotka', s: 'jedna nebo víc z galerie' },
+  { v: 'loc', a: 'checkin', ic: 'pin', c: '#E2664F', t: 'Poloha', s: 'Jsem tady / Sraz tady' },
+  { v: 'voice', a: 'hlas', ic: 'mic', c: '#2F7A56', t: 'Hlasovka', s: 'nahraj až 3 minuty' }
+];
+function plusMenu(btn) {
+  return new Promise((resolve) => {
+    const r = btn.getBoundingClientRect();
+    const bd = document.createElement('div');
+    bd.className = 'plusmenu-bd chatplus-bd';
+    const m = document.createElement('div');
+    m.className = 'plusmenu chatplus';
+    m.setAttribute('role', 'menu');
+    m.setAttribute('aria-label', 'Poslat do chatu');
+    m.style.left = Math.max(8, r.left - 4) + 'px';
+    m.style.bottom = Math.round(innerHeight - r.top + 10) + 'px';
+    m.innerHTML = PLUS_ITEMS.map((x) => `<button role="menuitem" data-a="${x.a}" data-pm="${x.v}"><span class="ic" style="background:${x.c}">${icon(x.ic, 24)}</span><span><b>${x.t}</b><span class="s">${x.s}</span></span></button>`).join('');
+    const done = (v) => { bd.remove(); m.remove(); btn.classList.remove('pmopen'); document.removeEventListener('keydown', onKey); resolve(v); };
+    const onKey = (e) => { if (e.key === 'Escape') done(null); };
+    bd.onclick = () => done(null);
+    m.onclick = (e) => { const b = e.target.closest('[data-pm]'); if (b) done(b.dataset.pm); };
+    document.addEventListener('keydown', onKey);
+    document.body.append(bd, m);
+    btn.classList.add('pmopen');
+  });
+}
+
 export function renderThread(root, { id }) {
   const me = myName();
   const group = id === PARTY_THREAD || id === TEST_THREAD;
@@ -1149,11 +1178,7 @@ export function renderThread(root, { id }) {
     const file = root.querySelector('[data-file]');
     // + : fotka z galerie, nebo poloha (jednorázově, se špendlíkem a poznámkou).
     root.querySelector('[data-photo]').onclick = async () => {
-      const v = await choose({ title: 'Poslat do chatu', buttons: [
-        { label: 'Fotka z galerie', value: 'photo', icon: icon('photo', 22) },
-        { label: 'Poloha', value: 'loc', icon: icon('pin', 22) },
-        { label: 'Hlasovka', value: 'voice', icon: icon('mic', 22) },
-        { label: 'Zrušit', value: null, kind: 'dashed' }] });
+      const v = await plusMenu(root.querySelector('[data-photo]'));
       if (v === 'photo') file.click();
       if (v === 'voice') startRec();
       if (v !== 'loc') return;
