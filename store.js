@@ -338,6 +338,16 @@ export async function loadAlbumPreview(ev, onUpdate) {
     .then((r) => { previewCache.set(ev.id, r); if (onUpdate) onUpdate(r); return r; });
   return cur && cur.photos.length ? cur : fresh;
 }
+// První fotka alba pro dlaždici na stránce Fotky. Nejdřív uložený náhled (albumPreviews),
+// a jen když žádný není, požádá server, ať ho z alba stáhne (jednou, výsledek se uloží).
+export async function albumThumb(ev) {
+  try {
+    const s = await getDoc(doc(db, 'albumPreviews', ev.id));
+    if (s.exists()) return (s.data().photos || [])[0] || '';
+  } catch (e) { return ''; }
+  const r = await loadAlbumPreview(ev).catch(() => null);
+  return (r && r.photos && r.photos[0]) || '';
+}
 async function checkinPhotos(id) {
   try {
     const s = await getDocs(query(collection(db, 'placeCheckins'), where('eventId', '==', id), limit(40)));

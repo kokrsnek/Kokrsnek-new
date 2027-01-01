@@ -6,7 +6,7 @@
 import { db, collection, getDocs } from './firebase.js';
 import { esc, icon } from './util.js';
 import { tabbar, spinner, topButton } from './ui.js';
-import { watchEvents, events, isPast, loadCover, cachedCover } from './store.js';
+import { watchEvents, events, isPast, loadCover, cachedCover, albumThumb } from './store.js';
 import { coverArt } from './coverart.js';
 import { setFotky } from './badges.js';
 import { pullSearch, nq } from './pullsearch.js';
@@ -92,6 +92,14 @@ function openAlbum(a) {
 }
 
 // ---------- obrazovka ----------
+// Úvodní fotky alb (první fotka z alba) – pamatují se v telefonu, ať jsou hned vidět.
+const THUMB_KEY = 'kk2AlbThumb';
+let thumbs = null;
+const thumbGet = (id) => { if (!thumbs) { try { thumbs = JSON.parse(localStorage.getItem(THUMB_KEY) || '{}'); } catch (e) { thumbs = {}; } } return thumbs[id]; };
+const thumbSet = (id, url) => { thumbGet(id); thumbs[id] = url; try { localStorage.setItem(THUMB_KEY, JSON.stringify(thumbs)); } catch (e) { /* plno */ } };
+const asked = new Set();
+const thumbImg = (url) => `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
+
 export function render(root, { group = null } = {}) {
   let filter = 'all', q = ''; // filter: 'all' | rok | 'akce'
   root.innerHTML = `<div class="screen fotky">
@@ -106,8 +114,8 @@ export function render(root, { group = null } = {}) {
   let list = [];
 
   const art = (a) => {
-    const img = cachedCover(a.ev.id);
-    return `<div class="ftart" data-art="${esc(a.ev.id)}">${coverArt(a.ev)}${img ? `<img src="${img}" alt="">` : ''}</div>`;
+    const img = cachedCover(a.ev.id), th = img ? '' : thumbGet(a.ev.id);
+    return `<div class="ftart" data-art="${esc(a.ev.id)}">${coverArt(a.ev)}${img ? `<img src="${img}" alt="">` : th ? thumbImg(th) : ''}</div>`;
   };
   const tile = (a, nw, big = false) => `<button class="fttile${big ? ' big' : ''}" data-open="${esc(a.ev.id)}">
       <div class="ftpic">${art(a)}${nw.has(a.ev.id) ? '<span class="ftnew">NOVÉ</span>' : ''}
@@ -154,12 +162,26 @@ export function render(root, { group = null } = {}) {
       html += (first ? tile(first, nw, true) : '') + `<div class="ftgrid">${rest.map((a) => tile(a, nw)).join('')}</div>`;
     }
     body.innerHTML = html;
-    // Vlastní fotky z hlavičky akce se donačtou postupně.
-    body.querySelectorAll('[data-art]').forEach((el) => {
-      const id = el.dataset.art;
-      if (cachedCover(id) !== undefined) return;
-      loadCover(id).then((img) => { if (img && el.isConnected && !el.querySelector('img')) el.insertAdjacentHTML('beforeend', `<img src="${img}" alt="">`); });
-    });
+    // Fotky se donačtou postupně, jen u dlaždic, které jsou vidět: nejdřív vlastní fotka
+    // z hlavičky akce, když žádná není, první fotka z alba.
+    if (io) io.disconnect();
+    io = new IntersectionObserver((ents) => ents.forEach((en) => { if (en.isIntersecting) { io.unobserve(en.target); fill(en.target); } }), { root: body, rootMargin: '300px' });
+    body.querySelectorAll('[data-art]').forEach((el) => io.observe(el));
+  };
+  let io = null;
+  const fill = async (el) => {
+    const id = el.dataset.art;
+    const a = list.find((x) => x.ev.id === id);
+    const img = cachedCover(id) !== undefined ? cachedCover(id) : await loadCover(id);
+    if (img) { if (el.isConnected) { el.querySelectorAll('img').forEach((i) => i.remove()); el.insertAdjacentHTML('beforeend', `<img src="${img}" alt="">`); } return; }
+    if (!a || asked.has(id)) return;
+    asked.add(id);
+    const url = await albumThumb(a.ev).catch(() => '');
+    if (url === (thumbGet(id) || '')) return;
+    thumbSet(id, url);
+    if (!el.isConnected) return;
+    el.querySelectorAll('img').forEach((i) => i.remove());
+    if (url) el.insertAdjacentHTML('beforeend', thumbImg(url));
   };
 
   body.addEventListener('click', (e) => {
@@ -175,5 +197,5 @@ export function render(root, { group = null } = {}) {
   loadOld().then(draw);
   draw();
   const offTop = topButton(root.querySelector('.screen'), { aboveTabbar: true });
-  return () => { unsub(); offTop(); };
+  return () => { unsub(); offTop(); if (io) io.disconnect(); };
 }
