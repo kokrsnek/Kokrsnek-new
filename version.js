@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.78',
+    date: '1. 1. 2027',
+    items: ['Přehrát roky: fotky každého ročníku se vybírají náhodně z celého alba (ne jen první záběry), takže se neopakují a každé přehrání je trochu jiné.']
+  },
+  {
     version: '3.77',
     date: '1. 1. 2027',
     items: ['Přehrát roky: z každého ročníku dopadnou na stůl 3–4 fotky z alba (trochu přes sebe), pak odletí a přijde další rok.']
