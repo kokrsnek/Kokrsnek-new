@@ -1872,6 +1872,7 @@ html .composer .sendbtn.planned{width:auto;padding:0 12px;gap:5px;border-radius:
 .schedacts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:6px}
 .schedacts .chip{font-size:13px;min-height:34px}.schedacts .chip.danger{color:var(--danger)}
 .schedbar{display:flex;align-items:center;gap:8px;margin:8px 12px 0;padding:9px 14px;border:none;border-radius:14px;background:#FFF4D6;color:#6B4A00;font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+.schedbar[hidden]{display:none}
 .schedbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Vodácký: v otevřeném chatu bez vlnek nad lištou – pole pro psaní na ni rovnou navazuje */
 [data-theme="vodaci"] body:has(.chatscreen:not(.kb)) #gtab .tabbar::before{display:none}
