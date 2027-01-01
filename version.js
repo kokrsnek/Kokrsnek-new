@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.69',
+    date: '1. 1. 2027',
+    items: ['Poloha v chatu: po návratu z Google Map nebo Mapy.com už nezůstává bílá prázdná stránka. Navigace na iPhonu otevírá aplikaci Google Mapy napřímo.']
+  },
+  {
     version: '3.68',
     date: '1. 1. 2027',
     items: ['Chat: tlačítko + otevře malou bublinu přímo nad sebou (Fotka, Poloha, Hlasovka) ve stejném stylu jako hlavní nabídka pod zeleným plusem. Plus se přitom otočí na křížek.']

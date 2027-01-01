@@ -105,12 +105,30 @@ export function locCardHtml(m, mine) {
 }
 
 // Klepnutí na mapku = Mapy.com, tlačítko se šipkou = navigace v Google Mapách.
+// iPhone (KoKrŠNeK na ploše) otevírá cizí odkazy ve vestavěném prohlížeči; ten je
+// předá aplikaci Map a sám zůstane prázdný. Proto: Google Mapy přímo jejich
+// adresou pro aplikaci (comgooglemaps://) a vestavěné okno po návratu zavřeme.
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let outWin = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !outWin) return;
+  try { outWin.close(); } catch (e) { /* nejde – nevadí */ }
+  outWin = null;
+});
+function openOut(url) { outWin = window.open(url, '_blank'); }
 export function openLoc(m, nav) {
   const l = m.loc || {};
-  const url = nav
-    ? `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`
-    : `https://mapy.com/fnc/v1/showmap?mapset=outdoor&center=${l.lng},${l.lat}&zoom=17&marker=true`;
-  window.open(url, '_blank', 'noopener');
+  const web = `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`;
+  if (nav && IOS) {
+    let left = false;
+    const onHide = () => { if (document.hidden) left = true; };
+    document.addEventListener('visibilitychange', onHide);
+    location.href = `comgooglemaps://?daddr=${l.lat},${l.lng}`;
+    // Google Mapy nejsou nainstalované (nic se neotevřelo) → webová navigace.
+    setTimeout(() => { document.removeEventListener('visibilitychange', onHide); if (!left && !document.hidden) openOut(web); }, 1500);
+    return;
+  }
+  openOut(nav ? web : `https://mapy.com/fnc/v1/showmap?mapset=outdoor&center=${l.lng},${l.lat}&zoom=17&marker=true`);
 }
 
 // ---------- výběr polohy před odesláním ----------
