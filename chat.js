@@ -19,7 +19,7 @@ import { gameCardHtml } from './games.js';
 import { where } from './firebase.js';
 import { pullSearch, nq } from './pullsearch.js';
 import { askPushFor } from './pushui.js';
-import { pickLocation, locCardHtml, openLoc, lastPos, refreshPosQuietly } from './chatloc.js';
+import { pickLocation, locCardHtml, openLoc, openBigMap, lastPos, refreshPosQuietly } from './chatloc.js';
 import { unreadIn } from './badges.js';
 
 export const PARTY_THREAD = 'parta-vsichni';
@@ -929,7 +929,7 @@ export function renderThread(root, { id }) {
     const ph = e.target.closest('[data-photo-id]');
     if (ph && Date.now() - menuAt > 800) { openViewer(ph.dataset.photoId); return; }
     const lc = e.target.closest('[data-loc]');
-    if (lc && Date.now() - menuAt > 800) { const lm = msgs.find((x) => x.id === lc.dataset.loc); if (lm) openLoc(lm, !!e.target.closest('[data-locnav]')); return; }
+    if (lc && Date.now() - menuAt > 800) { const lm = msgs.find((x) => x.id === lc.dataset.loc); if (lm) { if (e.target.closest('[data-locnav]')) openLoc(lm, true); else openBigMap(lm); } return; }
     const r = e.target.closest('[data-react]');
     if (r && writable) { toggleReact(r.dataset.id, r.dataset.react); return; }
     // Klepnutí na bublinu (ne na odkaz, fotku, hlasovku): nabídka emoji.

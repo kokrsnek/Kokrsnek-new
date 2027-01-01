@@ -131,6 +131,55 @@ export function openLoc(m, nav) {
   openOut(nav ? web : `https://mapy.com/fnc/v1/showmap?mapset=outdoor&center=${l.lng},${l.lat}&zoom=17&marker=true`);
 }
 
+// Dlaždice Mapy.com (nebo OSM) + povinné logo a copyright.
+function addTiles(L, map, box) {
+  const size = window.devicePixelRatio > 1 ? '256@2x' : '256';
+  L.tileLayer(MAPY_API_KEY ? `https://api.mapy.com/v1/maptiles/outdoor/${size}/{z}/{x}/{y}?apikey=${encodeURIComponent(MAPY_API_KEY)}` : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, tileSize: 256 }).addTo(map);
+  box.insertAdjacentHTML('beforeend', MAPY_API_KEY
+    ? '<a class="mapylogo" href="https://mapy.com/" target="_blank" rel="noopener"><img src="https://api.mapy.com/img/api/logo.svg" alt="Mapy.com"></a><a class="mapcopy" href="https://api.mapy.com/copyright" target="_blank" rel="noopener">© Seznam.cz a.s. a další</a>'
+    : '<span class="mapcopy">© OpenStreetMap</span>');
+}
+
+// Velká mapa přímo v KoKrŠNeKu (klepnutí na mapku ve zprávě): špendlík, moje
+// poloha a Navigovat. Z aplikace se neodchází, takže po návratu nezůstane bílá stránka.
+export async function openBigMap(m) {
+  const l = m.loc || {};
+  let L;
+  try { L = await loadLeaflet(); } catch (e) { toast('Mapu se nepodařilo načíst.'); return; }
+  const fs = document.createElement('div');
+  fs.className = 'cimapfs locfs';
+  fs.innerHTML = `<div class="fsmap"></div>
+    <div class="fstop"><button class="ibtn" data-x aria-label="Zavřít">${icon('close', 22)}</button></div>
+    <div class="locfsbar"><div class="lfi"><b>${icon('pin', 16)}<span>${esc(m.text || 'Poloha')}</span></b><small data-sub>${esc(l.place || '')}</small></div>
+      <button class="btn primary" data-nav><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 3 3 10.5l7.2 2.3L12.5 20z"/></svg>Navigovat</button></div>`;
+  document.body.appendChild(fs);
+  const box = fs.querySelector('.fsmap');
+  const map = L.map(box, { zoomControl: false, attributionControl: false }).setView([+l.lat, +l.lng], 17);
+  addTiles(L, map, box);
+  L.marker([+l.lat, +l.lng], { icon: L.divIcon({ className: 'locfspin', iconSize: [30, 42], iconAnchor: [15, 42], html: '' }), interactive: false }).addTo(map);
+  setTimeout(() => map.invalidateSize(), 60);
+  let done = false;
+  const close = (fromPop) => {
+    if (done) return; done = true;
+    removeEventListener('popstate', onPop);
+    fs.classList.add('out');
+    setTimeout(() => { map.remove(); fs.remove(); }, 200);
+    if (!fromPop) history.back();
+  };
+  const onPop = () => close(true);
+  history.pushState({ chatMap: 1 }, '');
+  addEventListener('popstate', onPop);
+  fs.querySelector('[data-x]').onclick = () => close();
+  fs.querySelector('[data-nav]').onclick = () => openLoc(m, true);
+  // Moje poloha: modrá tečka + vzdálenost (jen když je poloha povolená).
+  const me = lastPos() || await refreshPosQuietly();
+  if (done || !me) return;
+  L.circleMarker([me.lat, me.lng], { radius: 7, color: '#fff', weight: 3, fillColor: '#2F7DE1', fillOpacity: 1, interactive: false }).addTo(map);
+  const d = distM(me, { lat: +l.lat, lng: +l.lng });
+  fs.querySelector('[data-sub]').textContent = [l.place, d < 25 ? 'tady jsi' : distText(d) + ' od tebe'].filter(Boolean).join(' · ');
+  if (d > 25 && d < 20000) map.fitBounds([[me.lat, me.lng], [+l.lat, +l.lng]], { padding: [60, 60], maxZoom: 17 });
+}
+
 // ---------- výběr polohy před odesláním ----------
 // Vrací { lat, lng, place, acc, note } nebo null (zavřeno).
 export function pickLocation() {
@@ -184,11 +233,7 @@ export function pickLocation() {
     const start = lastPos(5 * 60000) || FALLBACK;
     const box = $('.lmbox');
     map = L.map(box, { zoomControl: false, attributionControl: false }).setView([start.lat, start.lng], lastPos(5 * 60000) ? 17 : 13);
-    const size = window.devicePixelRatio > 1 ? '256@2x' : '256';
-    L.tileLayer(MAPY_API_KEY ? `https://api.mapy.com/v1/maptiles/outdoor/${size}/{z}/{x}/{y}?apikey=${encodeURIComponent(MAPY_API_KEY)}` : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, tileSize: 256 }).addTo(map);
-    box.insertAdjacentHTML('beforeend', MAPY_API_KEY
-      ? '<a class="mapylogo" href="https://mapy.com/" target="_blank" rel="noopener"><img src="https://api.mapy.com/img/api/logo.svg" alt="Mapy.com"></a><a class="mapcopy" href="https://api.mapy.com/copyright" target="_blank" rel="noopener">© Seznam.cz a.s. a další</a>'
-      : '<span class="mapcopy">© OpenStreetMap</span>');
+    addTiles(L, map, box);
     setTimeout(() => map && map.invalidateSize(), 80);
 
     const onMove = () => {

@@ -1915,3 +1915,12 @@ html .composer .sendbtn.planned{width:auto;padding:0 12px;gap:5px;border-radius:
 @keyframes pmIn{from{opacity:0;transform:scale(.85) translateY(8px)}}
 @media (prefers-reduced-motion:reduce){.plusmenu.chatplus{animation:none}}
 .composer [data-photo]{transition:transform .18s ease}.composer [data-photo].pmopen{transform:rotate(45deg)}
+/* 3.70: velká mapa polohy přímo v aplikaci */
+.locfs .locfspin{background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 42'%3E%3Cpath d='M15 1C7.3 1 1 7.2 1 14.8 1 25 15 41 15 41s14-16 14-26.2C29 7.2 22.7 1 15 1z' fill='%23E5484D' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='15' cy='15' r='5' fill='%23fff'/%3E%3C/svg%3E");filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.locfs .fstop .ibtn{background:var(--card);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.locfsbar{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 48px);z-index:700;max-width:536px;margin:0 auto;display:flex;align-items:center;gap:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:12px 12px 12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.locfsbar .lfi{flex:1;min-width:0}.locfsbar .lfi b{display:flex;align-items:center;gap:6px;font-size:16px}.locfsbar .lfi b svg{flex:0 0 auto;color:#E5484D}
+.locfsbar .lfi b span,.locfsbar .lfi small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.locfsbar .lfi small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.locfsbar .btn{flex:0 0 auto}
+.locfs .fstop .ibtn{background:#fff!important;color:#1E2A30!important;border:1px solid rgba(0,0,0,.08)}
