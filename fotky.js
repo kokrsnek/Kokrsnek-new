@@ -93,7 +93,7 @@ function openAlbum(a) {
 
 // ---------- obrazovka ----------
 // Úvodní fotky alb (první fotka z alba) – pamatují se v telefonu, ať jsou hned vidět.
-const THUMB_KEY = 'kk2AlbThumb';
+const THUMB_KEY = 'kk2AlbCover';   // (dřív kk2AlbThumb = první fotka, ne titulní)
 let thumbs = null;
 const thumbGet = (id) => { if (!thumbs) { try { thumbs = JSON.parse(localStorage.getItem(THUMB_KEY) || '{}'); } catch (e) { thumbs = {}; } } return thumbs[id]; };
 const thumbSet = (id, url) => { thumbGet(id); thumbs[id] = url; try { localStorage.setItem(THUMB_KEY, JSON.stringify(thumbs)); } catch (e) { /* plno */ } };
@@ -165,7 +165,7 @@ export function render(root, { group = null } = {}) {
     // Fotky se donačtou postupně, jen u dlaždic, které jsou vidět: nejdřív vlastní fotka
     // z hlavičky akce, když žádná není, první fotka z alba.
     if (io) io.disconnect();
-    io = new IntersectionObserver((ents) => ents.forEach((en) => { if (en.isIntersecting) { io.unobserve(en.target); fill(en.target); } }), { root: body, rootMargin: '300px' });
+    io = new IntersectionObserver((ents) => ents.forEach((en) => { if (en.isIntersecting) { io.unobserve(en.target); fill(en.target); } }), { rootMargin: '300px' });   // posouvá se celá stránka, ne seznam
     body.querySelectorAll('[data-art]').forEach((el) => io.observe(el));
   };
   let io = null;

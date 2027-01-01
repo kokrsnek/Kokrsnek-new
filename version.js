@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.75',
+    date: '1. 1. 2027',
+    items: ['Fotky: dlaždice ukazují titulní fotku alba (tu, kterou album samo ukazuje jako úvodní), ne první fotku v pořadí.', 'Fotky: fotky se načítají i u alb níž na stránce, ne jen u prvních.']
+  },
+  {
     version: '3.74',
     date: '1. 1. 2027',
     items: ['Fotky: dlaždice alb ukazují úvodní fotku z alba (když akce nemá vlastní fotku v hlavičce). Načítají se postupně při posouvání a telefon si je pamatuje, takže příště jsou vidět hned.']

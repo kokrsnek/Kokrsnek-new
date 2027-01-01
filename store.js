@@ -341,12 +341,15 @@ export async function loadAlbumPreview(ev, onUpdate) {
 // První fotka alba pro dlaždici na stránce Fotky. Nejdřív uložený náhled (albumPreviews),
 // a jen když žádný není, požádá server, ať ho z alba stáhne (jednou, výsledek se uloží).
 export async function albumThumb(ev) {
+  let d = null;
   try {
     const s = await getDoc(doc(db, 'albumPreviews', ev.id));
-    if (s.exists()) return (s.data().photos || [])[0] || '';
+    if (s.exists()) d = s.data();
   } catch (e) { return ''; }
-  const r = await loadAlbumPreview(ev).catch(() => null);
-  return (r && r.photos && r.photos[0]) || '';
+  // Titulní fotka alba (cover); starší náhledy ji nemají → server je jednou obnoví.
+  if (d && d.cover !== undefined) return d.cover || (d.photos || [])[0] || '';
+  const r = await callFunction('albumPreview', { eventId: ev.id }).catch(() => null);
+  return (r && (r.cover || (r.photos || [])[0])) || (d && (d.photos || [])[0]) || '';
 }
 async function checkinPhotos(id) {
   try {
