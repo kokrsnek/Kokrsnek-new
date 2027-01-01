@@ -3,7 +3,7 @@
 // modrá tečka ukazuje, kde právě jsem. K poloze se dohledá název místa
 // a přidá se krátká poznámka (Jsem tady / Sraz tady / Čekáme tady / vlastní).
 import { esc, icon } from './util.js';
-import { toast, choose } from './ui.js';
+import { toast } from './ui.js';
 import { loadLeaflet } from './map.js';
 import { MAPY_API_KEY } from './config.js';
 
@@ -99,24 +99,18 @@ export function locCardHtml(m, mine) {
   const sub = [l.place, d].filter(Boolean).join(' · ') || 'ukázat na mapě';
   return `<div class="locc" data-loc="${esc(m.id || '')}" role="button" tabindex="0" aria-label="Poloha: ${esc(m.text || '')} ${esc(l.place || '')}">
     ${staticMap(+l.lat, +l.lng, 244, 118)}
+    <span class="locnav" data-locnav role="button" aria-label="Navigovat (Google Mapy)"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 3 3 10.5l7.2 2.3L12.5 20z"/></svg></span>
     <div class="locci"><b>${icon('pin', 15)}<span>${esc(m.text || 'Poloha')}</span></b><small>${esc(sub)}</small></div>
   </div>`;
 }
 
-// Klepnutí na kartu: otevřít mapu nebo navigaci.
-export async function openLoc(m) {
+// Klepnutí na mapku = Mapy.com, tlačítko se šipkou = navigace v Google Mapách.
+export function openLoc(m, nav) {
   const l = m.loc || {};
-  const v = await choose({
-    title: m.text || 'Poloha',
-    text: l.place || '',
-    buttons: [
-      { label: 'Ukázat na Mapy.com', value: 'mapy', kind: 'primary' },
-      { label: 'Navigovat (Google Mapy)', value: 'nav' },
-      { label: 'Zavřít', value: null, kind: 'dashed' }
-    ]
-  });
-  if (v === 'mapy') window.open(`https://mapy.com/fnc/v1/showmap?mapset=outdoor&center=${l.lng},${l.lat}&zoom=17&marker=true`, '_blank', 'noopener');
-  if (v === 'nav') window.open(`https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`, '_blank', 'noopener');
+  const url = nav
+    ? `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`
+    : `https://mapy.com/fnc/v1/showmap?mapset=outdoor&center=${l.lng},${l.lat}&zoom=17&marker=true`;
+  window.open(url, '_blank', 'noopener');
 }
 
 // ---------- výběr polohy před odesláním ----------

@@ -1902,3 +1902,8 @@ html .composer .sendbtn.planned{width:auto;padding:0 12px;gap:5px;border-radius:
 .msg:not(.mine) .locci b svg{color:#E5484D}
 .locsheet [hidden]{display:none!important}
 .locmap .lmhint{background:#fff;color:#1E2A30}.locmap .lmme{background:#fff;color:#1E2A30;border-color:rgba(0,0,0,.08)}
+/* 3.67: ikony v nabídkách, navigace na mapce, podržení Odeslat */
+.btn.hasic{justify-content:center}.btn .chic{display:inline-flex;color:var(--accent)}.btn.primary .chic{color:inherit}
+.locc{position:relative}
+.locnav{position:absolute;right:8px;top:8px;z-index:2;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;color:#1A73E8;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
+.composer .sendbtn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}

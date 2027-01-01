@@ -510,9 +510,7 @@ export function renderThread(root, { id }) {
         <button class="ibtn" data-photo aria-label="Fotka nebo poloha">${icon('plus')}</button>
         <input type="file" accept="image/*" multiple data-file hidden>
         <textarea class="input" rows="1" data-text placeholder="Zpráva" aria-label="Zpráva" maxlength="2000"></textarea>
-        <button class="ibtn schedbtn" data-sched aria-label="Odeslat později" hidden>${CLOCK(20)}</button>
-        <button class="ibtn" data-mic aria-label="Nahrát hlasovku">${icon('mic', 22)}</button>
-        <button class="ibtn sendbtn" data-send aria-label="Odeslat" hidden>${icon('next', 22, 2.4)}</button>
+        <button class="ibtn sendbtn" data-send aria-label="Odeslat (podržením naplánovat)" hidden>${icon('next', 22, 2.4)}</button>
       </div>
       <div class="recrow" data-rec hidden><button class="ibtn" data-reccancel aria-label="Zrušit">${icon('close', 18)}</button><span class="recdot"></span><b data-rectime>0:00</b><span class="sub" style="flex:1;margin:0">Nahrávám…</span><button class="ibtn sendbtn" data-recsend aria-label="Odeslat hlasovku">${icon('next', 22, 2.4)}</button></div>` : `<a class="readonly" href="#/chat/${TEST_THREAD}">${icon('lock', 16)} Ve zkušebním provozu se tu jen čte — psát jde do testovacího vlákna</a>`}
     </div>
@@ -902,7 +900,7 @@ export function renderThread(root, { id }) {
     const ph = e.target.closest('[data-photo-id]');
     if (ph && Date.now() - menuAt > 800) { openViewer(ph.dataset.photoId); return; }
     const lc = e.target.closest('[data-loc]');
-    if (lc && Date.now() - menuAt > 800) { const lm = msgs.find((x) => x.id === lc.dataset.loc); if (lm) openLoc(lm); return; }
+    if (lc && Date.now() - menuAt > 800) { const lm = msgs.find((x) => x.id === lc.dataset.loc); if (lm) openLoc(lm, !!e.target.closest('[data-locnav]')); return; }
     const r = e.target.closest('[data-react]');
     if (r && writable) { toggleReact(r.dataset.id, r.dataset.react); return; }
     // Klepnutí na bublinu (ne na odkaz, fotku, hlasovku): nabídka emoji.
@@ -1030,19 +1028,17 @@ export function renderThread(root, { id }) {
 
   if (writable) {
     const ta = root.querySelector('[data-text]');
-    const sendBtn = root.querySelector('[data-send]'), micBtn = root.querySelector('[data-mic]');
-    const schedBtn = root.querySelector('[data-sched]'), pop = root.querySelector('[data-schedpop]');
+    const sendBtn = root.querySelector('[data-send]'), pop = root.querySelector('[data-schedpop]');
     const SEND_HTML = sendBtn.innerHTML;
     let plan = null, editId = null;   // plán pro psanou zprávu / úprava času už naplánované
     const drawPlan = () => {
       sendBtn.classList.toggle('planned', !!plan);
       sendBtn.innerHTML = plan ? `${CLOCK(16)}<span>${esc(plan.mode === 'online' ? 'online' : `${plan.at.getHours()}:${String(plan.at.getMinutes()).padStart(2, '0')}`)}</span>` : SEND_HTML;
-      sendBtn.setAttribute('aria-label', plan ? `Naplánovat: ${planText(plan, threadOther(id))}` : 'Odeslat');
-      schedBtn.classList.toggle('on', !!plan);
+      sendBtn.setAttribute('aria-label', plan ? `Naplánovat: ${planText(plan, threadOther(id))}` : 'Odeslat (podržením naplánovat)');
     };
     const grow = () => {
       ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px';
-      const has = !!ta.value.trim(); sendBtn.hidden = !has; micBtn.hidden = has; schedBtn.hidden = !has;
+      const has = !!ta.value.trim(); sendBtn.hidden = !has;
       if (!has && plan && !editId) { plan = null; drawPlan(); }
     };
     const closePop = () => { pop.hidden = true; pop.innerHTML = ''; editId = null; };
@@ -1073,7 +1069,15 @@ export function renderThread(root, { id }) {
       pop.querySelector('[data-spok]').onclick = () => { const v = pop.querySelector('[data-spdt]').value; if (v) choose({ mode: 'time', at: new Date(v) }); };
       const cl = pop.querySelector('[data-spclear]'); if (cl) cl.onclick = () => { plan = null; drawPlan(); closePop(); };
     };
-    schedBtn.onclick = () => (pop.hidden ? openPop() : closePop());
+    // Podržení tlačítka Odeslat = nabídka „Odeslat později“ (samostatné hodiny v řádku už nejsou).
+    let holdT = 0, held = false;
+    const holdEnd = () => clearTimeout(holdT);
+    sendBtn.addEventListener('pointerdown', () => {
+      held = false; clearTimeout(holdT);
+      holdT = setTimeout(() => { held = true; if (navigator.vibrate) navigator.vibrate(15); openPop(); }, 450);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => sendBtn.addEventListener(ev, holdEnd));
+    sendBtn.addEventListener('contextmenu', (e) => e.preventDefault());
     // Akce u naplánované zprávy: změnit čas / poslat hned / zrušit.
     box.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-schact]'); if (!b) return;
@@ -1103,7 +1107,7 @@ export function renderThread(root, { id }) {
     const inrow = root.querySelector('.composer .inrow'), recRow = root.querySelector('[data-rec]'), recTime = root.querySelector('[data-rectime]');
     let rec = null, recTick = null;
     const recEnd = () => { clearInterval(recTick); recRow.hidden = true; inrow.hidden = false; };
-    micBtn.onclick = async () => {
+    const startRec = async () => {
       try { rec = await startRecording(); } catch (x) { toast('Mikrofon není povolený.'); return; }
       inrow.hidden = true; recRow.hidden = false; recTime.textContent = '0:00';
       recTick = setInterval(() => { const sec = Math.round((Date.now() - rec.started) / 1000); recTime.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); if (sec >= 180) root.querySelector('[data-recsend]').click(); }, 250);
@@ -1141,15 +1145,17 @@ export function renderThread(root, { id }) {
       try { await addDoc(collection(db, ...threadPath(id)), payload); box.scrollTop = box.scrollHeight; }
       catch (x) { console.error(x); ta.value = text; toast('Zprávu se nepodařilo odeslat.'); }
     };
-    root.querySelector('[data-send]').onclick = () => send();
+    root.querySelector('[data-send]').onclick = () => { if (held) { held = false; return; } send(); };
     const file = root.querySelector('[data-file]');
     // + : fotka z galerie, nebo poloha (jednorázově, se špendlíkem a poznámkou).
     root.querySelector('[data-photo]').onclick = async () => {
       const v = await choose({ title: 'Poslat do chatu', buttons: [
-        { label: '🖼️ Fotka z galerie', value: 'photo' },
-        { label: '📍 Poloha', value: 'loc' },
+        { label: 'Fotka z galerie', value: 'photo', icon: icon('photo', 22) },
+        { label: 'Poloha', value: 'loc', icon: icon('pin', 22) },
+        { label: 'Hlasovka', value: 'voice', icon: icon('mic', 22) },
         { label: 'Zrušit', value: null, kind: 'dashed' }] });
       if (v === 'photo') file.click();
+      if (v === 'voice') startRec();
       if (v !== 'loc') return;
       const r = await pickLocation();
       if (!r) return;

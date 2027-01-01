@@ -25,7 +25,7 @@ export function choose({ title, text = '', buttons }) {
       <h3>${esc(title)}</h3>
       ${text ? `<p>${esc(text)}</p>` : ''}
       <div style="display:flex;flex-direction:column;gap:10px">
-        ${buttons.map((b, i) => `<button class="btn block big ${b.kind || ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}
+        ${buttons.map((b, i) => `<button class="btn block big ${b.kind || ''}${b.icon ? ' hasic' : ''}" data-i="${i}">${b.icon ? `<span class="chic">${b.icon}</span>` : ''}${esc(b.label)}</button>`).join('')}
       </div>
     </div>`;
     const done = (v) => { bd.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
