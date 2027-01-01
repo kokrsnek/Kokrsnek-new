@@ -1974,3 +1974,11 @@ html .composer .sendbtn.planned{width:auto;padding:0 12px;gap:5px;border-radius:
 .yrs .yrs-again{gap:8px;background:rgba(255,255,255,.16);color:#fff;border:none}
 .yrs .yrs-again[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.yrs-pol,.yrs-table.grid .yrs-pol{animation:none}}
+/* 3.77: Přehrát roky – 3–4 fotky z každého ročníku */
+.yrs-pol.multi{width:min(46vw,188px);padding:8px 8px 0}
+.yrs-pol.multi .yrs-cap{font-size:28px}
+.yrs-pol.multi .yrs-date{font-size:10.5px;padding-bottom:7px}
+.yrs-pol.multi:not(:has(.yrs-date)){padding-bottom:6px}
+.yrs-pol.gone{animation:yrsGone .55s ease-in forwards}
+@keyframes yrsGone{to{opacity:0;transform:translate(-50%,-50%) translate(var(--x,0),calc(var(--y,0) + 260px)) rotate(calc(var(--r,0deg) * 2.5))}}
+@media (prefers-reduced-motion:reduce){.yrs-pol.gone{animation:none;opacity:0}}

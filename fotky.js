@@ -6,7 +6,7 @@
 import { db, collection, getDocs } from './firebase.js';
 import { esc, icon } from './util.js';
 import { tabbar, spinner, topButton } from './ui.js';
-import { watchEvents, events, isPast, loadCover, cachedCover, albumThumb } from './store.js';
+import { watchEvents, events, isPast, loadCover, cachedCover, albumThumb, albumPhotos } from './store.js';
 import { coverArt } from './coverart.js';
 import { setFotky } from './badges.js';
 import { pullSearch, nq } from './pullsearch.js';
@@ -189,16 +189,13 @@ export function render(root, { group = null } = {}) {
 
   const yb = root.querySelector('[data-years]');
   if (yb) yb.onclick = () => {
-    const thumb = async (a) => {
+    // Každý rok: vlastní fotka z hlavičky akce (je-li) + fotky alba, dohromady až 4.
+    const photos = async (a) => {
       const c = cachedCover(a.ev.id) !== undefined ? cachedCover(a.ev.id) : await loadCover(a.ev.id);
-      if (c) return c;
-      const t = thumbGet(a.ev.id);
-      if (t) return t;
-      const u = await albumThumb(a.ev);
-      thumbSet(a.ev.id, u);
-      return u;
+      const al = await albumPhotos(a.ev, c ? 3 : 4).catch(() => []);
+      return [c, ...al].filter(Boolean);
     };
-    playYears(group, list, thumb, (a) => openAlbum(a));
+    playYears(group, list, photos, (a) => openAlbum(a));
   };
 
   body.addEventListener('click', (e) => {

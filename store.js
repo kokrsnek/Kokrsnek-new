@@ -351,6 +351,16 @@ export async function albumThumb(ev) {
   const r = await callFunction('albumPreview', { eventId: ev.id }).catch(() => null);
   return (r && (r.cover || (r.photos || [])[0])) || (d && (d.photos || [])[0]) || '';
 }
+// Až 4 fotky alba pro Přehrát roky: titulní + první fotky z náhledu (bez duplicit).
+export async function albumPhotos(ev, max = 4) {
+  let d = null;
+  try { const s = await getDoc(doc(db, 'albumPreviews', ev.id)); if (s.exists()) d = s.data(); } catch (e) { return []; }
+  if (!d || d.cover === undefined) d = { ...(d || {}), ...((await callFunction('albumPreview', { eventId: ev.id }).catch(() => null)) || {}) };
+  const base = (u) => String(u || '').split('=')[0];
+  const out = [], seen = new Set();
+  [d.cover, ...(d.photos || [])].forEach((u) => { if (u && !seen.has(base(u)) && out.length < max) { seen.add(base(u)); out.push(u); } });
+  return out;
+}
 async function checkinPhotos(id) {
   try {
     const s = await getDocs(query(collection(db, 'placeCheckins'), where('eventId', '==', id), limit(40)));
