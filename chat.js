@@ -13,7 +13,6 @@ import { isOnline, lastSeenText, watchPresence, watchOne, watchVisits, visitBell
 import { emo, sortedReactions, emojiSheet, CUSTOM } from './emoji.js';
 import { setDoc } from './firebase.js';
 import { uploadFile } from './firebase.js';
-import { startRecording } from './voice.js';
 import { watchPolls, pollRows, newPollSheet } from './polls.js';
 import { gameCardHtml } from './games.js';
 import { where } from './firebase.js';
@@ -488,8 +487,7 @@ let tallFixOn = false;
 // Vzhled přebírá hlavní nabídku pod zeleným + (.plusmenu), kterou má každý vzhled vyladěnou.
 const PLUS_ITEMS = [
   { v: 'photo', a: 'album', ic: 'photo', c: '#5B6CB8', t: 'Fotka', s: 'jedna nebo víc z galerie' },
-  { v: 'loc', a: 'checkin', ic: 'pin', c: '#E2664F', t: 'Poloha', s: 'Jsem tady / Sraz tady' },
-  { v: 'voice', a: 'hlas', ic: 'mic', c: '#2F7A56', t: 'Hlasovka', s: 'nahraj až 3 minuty' }
+  { v: 'loc', a: 'checkin', ic: 'pin', c: '#E2664F', t: 'Poloha', s: 'Jsem tady / Sraz tady' }
 ];
 function plusMenu(btn) {
   return new Promise((resolve) => {
@@ -541,7 +539,7 @@ export function renderThread(root, { id }) {
         <textarea class="input" rows="1" data-text placeholder="Zpráva" aria-label="Zpráva" maxlength="2000"></textarea>
         <button class="ibtn sendbtn" data-send aria-label="Odeslat (podržením naplánovat)" hidden>${icon('next', 22, 2.4)}</button>
       </div>
-      <div class="recrow" data-rec hidden><button class="ibtn" data-reccancel aria-label="Zrušit">${icon('close', 18)}</button><span class="recdot"></span><b data-rectime>0:00</b><span class="sub" style="flex:1;margin:0">Nahrávám…</span><button class="ibtn sendbtn" data-recsend aria-label="Odeslat hlasovku">${icon('next', 22, 2.4)}</button></div>` : `<a class="readonly" href="#/chat/${TEST_THREAD}">${icon('lock', 16)} Ve zkušebním provozu se tu jen čte — psát jde do testovacího vlákna</a>`}
+      ` : `<a class="readonly" href="#/chat/${TEST_THREAD}">${icon('lock', 16)} Ve zkušebním provozu se tu jen čte — psát jde do testovacího vlákna</a>`}
     </div>
   </div>`;
   const box = root.querySelector('[data-msgs]');
@@ -686,6 +684,7 @@ export function renderThread(root, { id }) {
     // U cizí polohy „X od tebe“: moji polohu obnovit potichu (jen když je už povolená).
     if (!posAsked && !lastPos() && msgs.some((x) => x.loc && norm(x.from) !== norm(me))) { posAsked = true; refreshPosQuietly().then((p) => { if (p) draw(); }); }
     if (!fq && sched.length) html += schedHtml();
+    if (hasMore && !fq) html = `<button class="btn loadolder" data-older>${moreKeep != null ? 'Načítám…' : 'Starší zprávy'}</button>` + html;
     box.innerHTML = html || `<div class="empty">${fq ? 'Nic nenalezeno.' : 'Zatím žádné zprávy.'}</div>`;
     if (fq) return;
     if (first || nearBottom) {
@@ -770,17 +769,22 @@ export function renderThread(root, { id }) {
     else if (statusEl.dataset.typing) { delete statusEl.dataset.typing; statusEl.textContent = group ? (id === PARTY_THREAD ? 'skupinové vlákno' : '') : ''; if (!group && presShow) presShow(); }
   }
   const typingTick = setInterval(() => { if (meta.typing) drawMeta(); }, 3000);
+  box.addEventListener('click', (e) => { if (e.target.closest('[data-older]')) loadMore(); });
   pinEl.addEventListener('click', (e) => {
     if (e.target.closest('[data-unpin]')) { setDoc(threadRef, { pinned: null }, { merge: true }).catch(() => {}); return; }
     if (e.target.closest('[data-pingo]') && meta.pinned) {
-      const el = box.querySelector(`[data-id="${CSS.escape(meta.pinned.msgId)}"]`);
-      if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); }
+      const go = () => {
+        const el = box.querySelector(`[data-id="${CSS.escape(meta.pinned.msgId)}"]`);
+        if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); }
+        else if (hasMore) loadMore(200, go);
+      };
+      go();
     }
   });
   // Hledání ve zprávách
   const findBar = root.querySelector('[data-findbar]');
   findBar.querySelector('[data-findx]').onclick = () => { findBar.hidden = true; findQ = ''; findBar.querySelector('input').value = ''; first = true; draw(); };
-  findBar.querySelector('input').addEventListener('input', (e) => { findQ = e.target.value.trim(); if (!findQ) first = true; draw(); });
+  findBar.querySelector('input').addEventListener('input', (e) => { findQ = e.target.value.trim(); if (!findQ) first = true; else if (hasMore) loadMore(5000); draw(); });
   // Hipnutí (šťouchnutí) — cloudová funkce pošle notifikaci „👊 Hipnutí“
   const pokeBtn = root.querySelector('[data-poke]');
   if (pokeBtn) pokeBtn.onclick = async () => {
@@ -801,9 +805,32 @@ export function renderThread(root, { id }) {
   const onVis = () => { if (!document.hidden) { seenT = 0; markSeen(); } };
   document.addEventListener('visibilitychange', onVis);
 
-  const q = query(collection(db, ...threadPath(id)), orderBy('at'));
-  const unsub = onSnapshot(q, (s) => { msgs = s.docs.map((d) => ({ id: d.id, ...d.data() })); draw(); markSeen(); },
-    (err) => { console.error('Chat:', err); box.innerHTML = '<div class="empty">Zprávy se nepodařilo načíst.</div>'; });
+  // Jen posledních PAGE zpráv; starší se donačtou po PAGE_MORE při posunutí nahoru
+  // (nebo při hledání / skoku na připnutou zprávu). Šetří data i čas při otevření.
+  const PAGE = 10, PAGE_MORE = 20;
+  let lim = PAGE, hasMore = false, moreKeep = null, afterLoad = null, unsub = () => {};
+  const listen = () => {
+    unsub();
+    const q = query(collection(db, ...threadPath(id)), orderBy('at', 'desc'), limit(lim));
+    unsub = onSnapshot(q, (s) => {
+      msgs = s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse();
+      hasMore = s.size >= lim;
+      draw(); markSeen();
+      if (moreKeep != null) { box.scrollTop = box.scrollHeight - moreKeep; moreKeep = null; }
+      if (afterLoad) { const f = afterLoad; afterLoad = null; f(); }
+      // Krátká konverzace, která nezaplní obrazovku → rovnou donačíst starší.
+      else if (hasMore && !findQ && box.scrollHeight <= box.clientHeight + 40) loadMore();
+    }, (err) => { console.error('Chat:', err); box.innerHTML = '<div class="empty">Zprávy se nepodařilo načíst.</div>'; });
+  };
+  const loadMore = (n = PAGE_MORE, then = null) => {
+    if (!hasMore) { if (then) then(); return; }
+    if (moreKeep != null || afterLoad) return;
+    moreKeep = box.scrollHeight - box.scrollTop;
+    afterLoad = then || (() => {});
+    lim += n; listen();
+  };
+  listen();
+  box.addEventListener('scroll', () => { if (box.scrollTop < 60 && !findQ) loadMore(); }, { passive: true });
 
   // Gesta na zprávě: tah doprava = odpověď, tah doleva = Přeposlat / Připnout, klepnutí na bublinu = emoji.
   // Podržení zůstává jen u fotek a hlasovek (klepnutí tam otevírá fotku / přehrává).
@@ -1132,27 +1159,6 @@ export function renderThread(root, { id }) {
       grow();
       if (ta.value.trim() && Date.now() - typT > 3000) { typT = Date.now(); setDoc(threadRef, { typing: { [me]: new Date().toISOString() } }, { merge: true }).catch(() => {}); }
     });
-    // Hlasovky: klepnout = nahrávat, ✓ = odeslat, ✕ = zahodit.
-    const inrow = root.querySelector('.composer .inrow'), recRow = root.querySelector('[data-rec]'), recTime = root.querySelector('[data-rectime]');
-    let rec = null, recTick = null;
-    const recEnd = () => { clearInterval(recTick); recRow.hidden = true; inrow.hidden = false; };
-    const startRec = async () => {
-      try { rec = await startRecording(); } catch (x) { toast('Mikrofon není povolený.'); return; }
-      inrow.hidden = true; recRow.hidden = false; recTime.textContent = '0:00';
-      recTick = setInterval(() => { const sec = Math.round((Date.now() - rec.started) / 1000); recTime.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); if (sec >= 180) root.querySelector('[data-recsend]').click(); }, 250);
-    };
-    root.querySelector('[data-reccancel]').onclick = () => { if (rec) rec.cancel(); rec = null; recEnd(); };
-    root.querySelector('[data-recsend]').onclick = async () => {
-      if (!rec) return;
-      const { blob, seconds } = rec.stop(); rec = null; recEnd();
-      if (seconds < 1) return;
-      toast('Odesílám hlasovku…');
-      try {
-        const url = await uploadFile(`chatAudio/${id}/${Date.now()}_${me}.wav`, blob, 'audio/wav');
-        await addDoc(collection(db, ...threadPath(id)), { from: me, audio: url, audioType: 'audio/wav', audioDuration: seconds, at: new Date().toISOString(), via: 'v2', ...(replyTo ? { replyTo } : {}) });
-        replyTo = null; drawReply();
-      } catch (x) { console.error(x); toast('Hlasovku se nepodařilo odeslat.'); }
-    };
     const send = async (extra = {}) => {
       const text = ta.value.trim();
       if (!text && !extra.image) return;
@@ -1180,7 +1186,6 @@ export function renderThread(root, { id }) {
     root.querySelector('[data-photo]').onclick = async () => {
       const v = await plusMenu(root.querySelector('[data-photo]'));
       if (v === 'photo') file.click();
-      if (v === 'voice') startRec();
       if (v !== 'loc') return;
       const r = await pickLocation();
       if (!r) return;

@@ -2,7 +2,7 @@
 import { esc, icon, fmtStamp, cake, mono } from './util.js';
 import { tabbar, avatar, toast, choose, confirmDanger, spinner, avatarImage } from './ui.js';
 import { session, isAdmin, isRealAdmin, viewAsMember, setViewAsMember, logout, watchMembers, approveMember, setRole, removeMember, changeMyLabel, setMemberLabel } from './auth.js';
-import { importCalendar, events, watchEvents, setMyAvatar } from './store.js';
+import { importCalendar, events, watchEvents, setMyAvatar, encodeImage } from './store.js';
 import { TEST_MODE, PARTY_NAMES, LIVE, nameLabel, gx, MEMBER_LABELS } from './config.js';
 import { db, doc, updateDoc, callFunction } from './firebase.js';
 import { demoBadges } from './badges.js';
@@ -481,8 +481,8 @@ function squarePhoto(file, side) {
       c.width = c.height = side;
       c.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, side, side);
       URL.revokeObjectURL(url);
-      let q = 0.85, out = c.toDataURL('image/jpeg', q);
-      while (out.length > 80000 && q > 0.4) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+      let q = 0.85, out = encodeImage(c, q);
+      while (out.length > 80000 && q > 0.4) { q -= 0.1; out = encodeImage(c, q); }
       resolve(out);
     };
     im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Fotku se nepodařilo načíst')); };

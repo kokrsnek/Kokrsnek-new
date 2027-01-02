@@ -1975,3 +1975,5 @@ html .composer .sendbtn.planned{width:auto;padding:0 12px;gap:5px;border-radius:
 .yrs-pol.gone{animation:yrsGone .55s ease-in forwards}
 @keyframes yrsGone{to{opacity:0;transform:translate(-50%,-50%) translate(var(--x,0),calc(var(--y,0) + 260px)) rotate(calc(var(--r,0deg) * 2.5))}}
 @media (prefers-reduced-motion:reduce){.yrs-pol.gone{animation:none;opacity:0}}
+/* 3.81: tlačítko „Starší zprávy“ nahoře v konverzaci */
+.chatscreen .loadolder{display:block;margin:6px auto 12px;height:36px;padding:0 16px;font-size:13px}

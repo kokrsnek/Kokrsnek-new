@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.81',
+    date: '2. 1. 2027',
+    items: ['Chat: konverzace se otevře s posledními 10 zprávami, starší se načtou při posunutí nahoru (nebo tlačítkem „Starší zprávy“). Hledání v konverzaci a skok na připnutou zprávu si starší zprávy načtou samy.', 'Chat: zrušeno nahrávání hlasovek (starší hlasovky jdou dál přehrát).', 'Fotky se ukládají ve formátu WebP – o zhruba třetinu menší soubory.']
+  },
+  {
     version: '3.80',
     date: '2. 1. 2027',
     items: ['Fotky v chatu a u check-inů se ukládají jako soubory: telefon si každou stáhne jen jednou, takže se chat i „Kde jsi?“ otevírají rychleji a šetří se mobilní data. Bez signálu se fotka odešle postaru.']

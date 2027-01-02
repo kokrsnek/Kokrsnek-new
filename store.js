@@ -98,7 +98,8 @@ export const canWrite = (ev) => !!ev;
 // v databázi zůstane jen adresa { url }. Starší dokumenty mají ještě { img: dataURL }.
 async function putImage(folder, dataUrl) {
   const blob = await (await fetch(dataUrl)).blob();
-  return uploadFile(`${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`, blob, 'image/jpeg', 'public, max-age=31536000, immutable');
+  const type = blob.type || 'image/jpeg', ext = type === 'image/webp' ? 'webp' : type === 'image/png' ? 'png' : 'jpg';
+  return uploadFile(`${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`, blob, type, 'public, max-age=31536000, immutable');
 }
 // Fotka z chatu nebo check-inu jako soubor (3.80). Bez signálu nebo při chybě zůstane
 // jako dřív přímo v dokumentu (dataURL), aby šla odeslat i offline.
@@ -406,6 +407,12 @@ export async function removeCover(id) {
   await deleteDoc(doc(db, 'v2_covers', id));
   coverCache.set(id, '');
 }
+// WebP (o ~třetinu menší než JPEG); prohlížeč, který ho z canvasu neumí (starší iPhony),
+// vrátí místo něj PNG – pak JPEG jako dřív.
+export function encodeImage(canvas, q) {
+  const w = canvas.toDataURL('image/webp', q);
+  return w.startsWith('data:image/webp') ? w : canvas.toDataURL('image/jpeg', q);
+}
 // Zmenší fotku na max. 1280 px a uloží jako JPEG (pod ~800 kB kvůli limitu Firestore).
 export function shrinkPhoto(file, maxSide = 1280, maxLen = 800000) {
   return new Promise((resolve, reject) => {
@@ -419,7 +426,7 @@ export function shrinkPhoto(file, maxSide = 1280, maxLen = 800000) {
         const c = document.createElement('canvas');
         c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        out = c.toDataURL('image/jpeg', q);
+        out = encodeImage(c, q);
         if (out.length < maxLen) return resolve(out);
         max = Math.round(max * 0.8); q = Math.max(0.55, q - 0.08);
       }
