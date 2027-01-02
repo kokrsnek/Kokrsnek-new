@@ -98,7 +98,13 @@ export const canWrite = (ev) => !!ev;
 // v databázi zůstane jen adresa { url }. Starší dokumenty mají ještě { img: dataURL }.
 async function putImage(folder, dataUrl) {
   const blob = await (await fetch(dataUrl)).blob();
-  return uploadFile(`${folder}/${Date.now()}.jpg`, blob, 'image/jpeg', 'public, max-age=31536000, immutable');
+  return uploadFile(`${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`, blob, 'image/jpeg', 'public, max-age=31536000, immutable');
+}
+// Fotka z chatu nebo check-inu jako soubor (3.80). Bez signálu nebo při chybě zůstane
+// jako dřív přímo v dokumentu (dataURL), aby šla odeslat i offline.
+export async function toStoredImage(folder, img) {
+  if (typeof img !== 'string' || !img.startsWith('data:')) return img;
+  try { return await putImage(folder, img); } catch (e) { console.warn('Fotka zůstane v databázi:', e); return img; }
 }
 export function watchAvatars(cb) {
   return onSnapshot(collection(db, 'v2_avatars'), (s) => {

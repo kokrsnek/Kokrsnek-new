@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.80',
+    date: '2. 1. 2027',
+    items: ['Fotky v chatu a u check-inů se ukládají jako soubory: telefon si každou stáhne jen jednou, takže se chat i „Kde jsi?“ otevírají rychleji a šetří se mobilní data. Bez signálu se fotka odešle postaru.']
+  },
+  {
     version: '3.79',
     date: '2. 1. 2027',
     items: ['Úspora nákladů: profilové fotky a fotky v hlavičce akcí se ukládají jako soubory – telefon si je stáhne jednou a pak je bere ze své paměti. KoKrŠNeK se díky tomu i rychleji spouští.', 'Náklady akce: zrušeno načítání položek z fotky účtenky, položky se zadávají ručně.']

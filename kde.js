@@ -8,7 +8,7 @@ import { myName, session } from './auth.js';
 import { isOffline, addPending } from './offline.js';
 import { TEST_MODE, MAPY_API_KEY, CHAT_LIVE, nameLabel } from './config.js';
 import { db, collection, collectionGroup, doc, query, where, orderBy, limit, onSnapshot, addDoc, updateDoc, deleteDoc, getDocs, getDoc, setDoc, writeBatch, callFunction, arrayUnion } from './firebase.js';
-import { shrinkPhoto, events, watchEvents, toggleEventCheckin, setAttendance, cachedAttendance, loadAttendance, isLive } from './store.js';
+import { shrinkPhoto, toStoredImage, events, watchEvents, toggleEventCheckin, setAttendance, cachedAttendance, loadAttendance, isLive } from './store.js';
 import { loadLeaflet, geocode } from './map.js';
 import { placeCoords, KNOWN_PLACES } from './util.js';
 import { mayorOf, mayorBlock, mayorTrophy, MAYOR_TITLES } from './starosta.js';
@@ -1186,7 +1186,7 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     const ev = here.ev;
     try {
       const d = { user: me, place: shortPlace(ev.place) || ev.title, note: $('[data-note]').value.trim(),
-        lat: pos ? pos.lat : coords.lat, lng: pos ? pos.lng : coords.lng, gPlaceId: '', at: new Date().toISOString(), ...photoFields(getPhotos()), photoPath: '', via: 'v2', eventId: ev.id, eventTitle: ev.title || '', transport: getTr(), gpsLat: coords ? coords.lat : null, gpsLng: coords ? coords.lng : null };
+        lat: pos ? pos.lat : coords.lat, lng: pos ? pos.lng : coords.lng, gPlaceId: '', at: new Date().toISOString(), ...photoFields(await storePhotos(getPhotos())), photoPath: '', via: 'v2', eventId: ev.id, eventTitle: ev.title || '', transport: getTr(), gpsLat: coords ? coords.lat : null, gpsLng: coords ? coords.lng : null };
       const lim = vis.k !== 'all';
       if (lim) { d.vis = vis.k; d.visibleTo = vis.k === 'me' ? [me] : [me, ...vis.names.filter((n) => n !== me)]; if (vis.group) d.visGroup = vis.group; }
       const ref = await addDoc(collection(db, lim ? LIMC : 'placeCheckins'), d);
@@ -1207,7 +1207,7 @@ function renderForm(scr, me, coords, sugs, guess, favs, here = null) {
     const gp = picked && picked.name === place ? picked : null;
     const data = { user: me, place, note: $('[data-note]').value.trim(),
       lat: pos ? pos.lat : null, lng: pos ? pos.lng : null, gPlaceId: gp && !moved ? gp.id || '' : '',
-      at: new Date().toISOString(), ...photoFields(getPhotos()), photoPath: '', via: 'v2', transport: getTr(),
+      at: new Date().toISOString(), ...photoFields(await storePhotos(getPhotos())), photoPath: '', via: 'v2', transport: getTr(),
       gpsLat: coords ? coords.lat : null, gpsLng: coords ? coords.lng : null };   // skutečná poloha telefonu (pro náčelníka)
     const limited = LIVE && vis.k !== 'all';
     if (limited) { data.vis = vis.k; data.visibleTo = vis.k === 'me' ? [me] : [me, ...vis.names.filter((n) => n !== me)]; if (vis.group) data.visGroup = vis.group; }
@@ -1372,6 +1372,8 @@ function visSheet(cur, me) {
 const MAX_PH = 4, PH_BUDGET = 820000;   // dokument ve Firestore má strop 1 MB
 export const allPhotos = (c) => [c.photo, ...(c.morePhotos || [])].filter(Boolean);
 const photoFields = (list) => ({ photo: list[0] || '', morePhotos: list.slice(1) });
+// Fotky check-inu jako soubory (3.80); už nahrané (adresy) zůstanou, jak jsou.
+const storePhotos = (list) => Promise.all(list.map((p) => toStoredImage(`placeCheckinPhotos/${myName() || 'x'}_${Date.now()}`, p)));
 function photoStrip(c) {
   const ps = allPhotos(c);
   if (!ps.length) return '';
@@ -1432,7 +1434,7 @@ function editCheckin(c) {
     if (!place) { $('[data-place]').focus(); return; }
     e.target.disabled = true;
     try {
-      await updateDoc(doc(db, c._col, c.id), { place, note: $('[data-note]').value.trim(), ...photoFields(getPhotos()), transport: getTr(), editedAt: new Date().toISOString() });
+      await updateDoc(doc(db, c._col, c.id), { place, note: $('[data-note]').value.trim(), ...photoFields(await storePhotos(getPhotos())), transport: getTr(), editedAt: new Date().toISOString() });
       close(); toast('Check-in upraven');
     } catch (x) { console.error(x); e.target.disabled = false; toast('Úpravu se nepodařilo uložit.'); }
   };

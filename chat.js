@@ -8,7 +8,7 @@ import { tabbar, avatar, toast, spinner, confirmDanger, goFocus, popMessage, top
 import { myName, isAdmin } from './auth.js';
 import { TEST_MODE, PARTY_NAMES, CHAT_LIVE, gx, nameLabel } from './config.js';
 import { db, collection, doc, query, orderBy, limit, getDocs, onSnapshot, addDoc, updateDoc, deleteDoc } from './firebase.js';
-import { shrinkPhoto } from './store.js';
+import { shrinkPhoto, toStoredImage } from './store.js';
 import { isOnline, lastSeenText, watchPresence, watchOne, watchVisits, visitBell } from './presence.js';
 import { emo, sortedReactions, emojiSheet, CUSTOM } from './emoji.js';
 import { setDoc } from './firebase.js';
@@ -1195,7 +1195,7 @@ export function renderThread(root, { id }) {
       file.value = '';
       if (!files.length) return;
       if (files.length === 1) {
-        try { const img = await shrinkPhoto(files[0], 1024, 300000); await send({ image: img }); } catch (x) { toast('Fotku se nepodařilo odeslat.'); }
+        try { const img = await toStoredImage(`chatImages/${id}`, await shrinkPhoto(files[0], 1024, 300000)); await send({ image: img }); } catch (x) { toast('Fotku se nepodařilo odeslat.'); }
         return;
       }
       // Víc fotek: rozepsaný text zvlášť, fotky se společným batch → v chatu jako mřížka.
@@ -1204,7 +1204,7 @@ export function renderThread(root, { id }) {
       toast(`Odesílám ${files.length} fotek…`);
       for (let k = 0; k < files.length; k++) {
         try {
-          const img = await shrinkPhoto(files[k], 1024, 300000);
+          const img = await toStoredImage(`chatImages/${id}`, await shrinkPhoto(files[k], 1024, 300000));
           await addDoc(collection(db, ...threadPath(id)), { from: me, text: '', image: img, batch, batchIdx: k, at: new Date(Date.now() + k).toISOString(), via: 'v2' });
         } catch (x) { toast('Některou fotku se nepodařilo odeslat.'); }
       }
