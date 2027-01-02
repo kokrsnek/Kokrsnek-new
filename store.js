@@ -10,7 +10,7 @@
 // takže se stará aplikace ani notifikace ničeho nedotknou.
 import {
   db, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc,
-  query, orderBy, onSnapshot, writeBatch, serverTimestamp, Timestamp, deleteField, where, limit, callFunction
+  query, orderBy, onSnapshot, writeBatch, serverTimestamp, Timestamp, deleteField, where, limit, callFunction, uploadFile
 } from './firebase.js';
 import { TEST_MODE, GOOGLE_API_KEY, GOOGLE_CALENDAR_ID } from './config.js';
 import { toDate } from './util.js';
@@ -94,15 +94,21 @@ export function paths(ev) {
 export const canWrite = (ev) => !!ev;
 
 // ---------- profilové fotky (v2_avatars/{jméno}) ----------
+// Od 3.79 je fotka soubor ve Storage (telefon si ho uloží a stahuje jen jednou),
+// v databázi zůstane jen adresa { url }. Starší dokumenty mají ještě { img: dataURL }.
+async function putImage(folder, dataUrl) {
+  const blob = await (await fetch(dataUrl)).blob();
+  return uploadFile(`${folder}/${Date.now()}.jpg`, blob, 'image/jpeg', 'public, max-age=31536000, immutable');
+}
 export function watchAvatars(cb) {
   return onSnapshot(collection(db, 'v2_avatars'), (s) => {
-    const m = {}; s.docs.forEach((d) => { m[d.id] = d.data().img || null; }); cb(m);
+    const m = {}; s.docs.forEach((d) => { m[d.id] = d.data().url || d.data().img || null; }); cb(m);
   }, () => {});
 }
 export async function setMyAvatar(img) {
   const me = myName();
   if (!me) return;
-  if (img) await setDoc(doc(db, 'v2_avatars', me), { img, at: new Date().toISOString() });
+  if (img) await setDoc(doc(db, 'v2_avatars', me), { url: await putImage(`avatars/${me}`, img), at: new Date().toISOString() });
   else await deleteDoc(doc(db, 'v2_avatars', me));
 }
 
@@ -372,7 +378,7 @@ async function checkinPhotos(id) {
   } catch (e) { return []; }
 }
 
-// ---------- fotka v hlavičce akce (v2_covers/{id}: { img: dataURL }) ----------
+// ---------- fotka v hlavičce akce (v2_covers/{id}: { url } – soubor ve Storage, dříve { img: dataURL }) ----------
 // Uložená zvlášť, aby seznam akcí zůstal malý. Fotka se zmenší v telefonu.
 const coverCache = new Map();
 export const cachedCover = (id) => coverCache.get(id);
@@ -380,14 +386,15 @@ export async function loadCover(id) {
   if (coverCache.has(id)) return coverCache.get(id);
   try {
     const s = await getDoc(doc(db, 'v2_covers', id));
-    const img = s.exists() ? (s.data().img || '') : '';
+    const img = s.exists() ? (s.data().url || s.data().img || '') : '';
     coverCache.set(id, img);
     return img;
   } catch (e) { return ''; }
 }
 export async function setCover(id, img) {
-  await setDoc(doc(db, 'v2_covers', id), { img, by: myName(), at: serverTimestamp() });
-  coverCache.set(id, img);
+  const url = await putImage(`covers/${id}`, img);
+  await setDoc(doc(db, 'v2_covers', id), { url, by: myName(), at: serverTimestamp() });
+  coverCache.set(id, url);
 }
 export async function removeCover(id) {
   await deleteDoc(doc(db, 'v2_covers', id));

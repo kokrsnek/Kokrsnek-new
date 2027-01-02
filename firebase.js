@@ -38,10 +38,10 @@ export async function callFunction(name, data) {
 
 // Soubory (hlasovky) ve Firebase Storage — stejná místa jako stará aplikace.
 let stMod = null;
-export async function uploadFile(path, blob, contentType) {
+export async function uploadFile(path, blob, contentType, cacheControl) {
   if (!stMod) stMod = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js');
   const r = stMod.ref(stMod.getStorage(app), path);
-  await stMod.uploadBytes(r, blob, { contentType, contentDisposition: 'inline' });
+  await stMod.uploadBytes(r, blob, { contentType, contentDisposition: 'inline', ...(cacheControl ? { cacheControl } : {}) });
   return stMod.getDownloadURL(r);
 }
 
