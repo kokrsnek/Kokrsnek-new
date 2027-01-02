@@ -4,6 +4,7 @@ import { bdayCardHtml, bindBdayCard } from './birthdays.js';
 import { wrapCardHtml, bindWrapCard } from './rok.js';
 import { esc, icon, fmtWhen, relDays, fmtSpan, MONTHS_NOM, MONTHS_SHORT, DAYS_SHORT, fmtTime, fmtLongDate, looseName } from './util.js';
 import { tabbar, faces, toast, spinner, topButton } from './ui.js';
+import { mountOnline } from './online.js';
 import { namedayFor } from './namedays.js';
 import { myName } from './auth.js';
 import { prefetchEvent, neighboursOf, cachedLikes, loadLikes, watchLikes, toggleLike } from './store.js';
@@ -39,7 +40,8 @@ export function render(root, { tab }) {
     ${tabbar('akce')}
   </div>`;
   const body = root.querySelector('[data-body]');
-  topButton(root.querySelector('.screen'), { aboveTabbar: true });   // po odscrollování šipka nahoru
+  topButton(root.querySelector('.screen'), { aboveTabbar: true });
+  const offOnline = mountOnline(root.querySelector('.screen'));   // kdo je zrovna online   // po odscrollování šipka nahoru
   const sbox = root.querySelector('[data-sbox]');
   const sinput = sbox.querySelector('input');
 
@@ -513,5 +515,5 @@ export function render(root, { tab }) {
 
   const unsub = watchEvents(draw);
   const tick = setInterval(draw, 60000);
-  return () => { unsub(); clearInterval(tick); if (heroUnsub) heroUnsub(); if (likeUnsub) likeUnsub(); document.removeEventListener('keydown', onKey); };
+  return () => { offOnline(); unsub(); clearInterval(tick); if (heroUnsub) heroUnsub(); if (likeUnsub) likeUnsub(); document.removeEventListener('keydown', onKey); };
 }

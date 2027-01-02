@@ -3,6 +3,11 @@
 //  2) ve sw.js zvyš název mezipaměti (CACHE), ať si telefony stáhnou nové soubory.
 export const CHANGELOG = [
   {
+    version: '3.82',
+    date: '2. 1. 2027',
+    items: ['Akce: vpravo nad lištou plavou bubliny s těmi, kdo jsou zrovna online (nejvýš 3, pak „+N“). Klepnutí na bublinu otevře chat s tím člověkem. Po posunutí stránky se bubliny složí do jedné s počtem, klepnutím se zase rozloží.']
+  },
+  {
     version: '3.81',
     date: '2. 1. 2027',
     items: ['Chat: konverzace se otevře s posledními 10 zprávami, starší se načtou při posunutí nahoru (nebo tlačítkem „Starší zprávy“). Hledání v konverzaci a skok na připnutou zprávu si starší zprávy načtou samy.', 'Chat: zrušeno nahrávání hlasovek (starší hlasovky jdou dál přehrát).', 'Fotky se ukládají ve formátu WebP – o zhruba třetinu menší soubory.']

@@ -1977,3 +1977,17 @@ html .composer .sendbtn.planned{width:auto;padding:0 12px;gap:5px;border-radius:
 @media (prefers-reduced-motion:reduce){.yrs-pol.gone{animation:none;opacity:0}}
 /* 3.81: tlačítko „Starší zprávy“ nahoře v konverzaci */
 .chatscreen .loadolder{display:block;margin:6px auto 12px;height:36px;padding:0 16px;font-size:13px}
+/* Kdo je online – plovoucí bubliny na Akcích (online.js) */
+.onlbub{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 164px);z-index:30;display:flex;flex-direction:column;align-items:center;gap:10px}
+.onlbub[hidden]{display:none}
+.onlb{position:relative;display:block;border-radius:50%;text-decoration:none;box-shadow:0 4px 14px var(--shadow);animation:onlbob var(--t,3.2s) ease-in-out var(--d,0s) infinite;-webkit-tap-highlight-color:transparent}
+.onlb .av{border:2px solid var(--card);box-sizing:border-box}
+.onlb .onldot{right:-1px;bottom:-1px}
+.onlmore{width:36px;height:36px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:700;border:2px solid var(--card);box-sizing:border-box}
+.onlcnt{display:none}
+.onlbub.fold .onlb:not(:first-child){display:none}
+.onlbub.fold .onlb{animation:none}
+.onlbub.fold .onlcnt{display:grid;place-items:center;position:absolute;top:-6px;left:-6px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:11px;background:#34C759;color:#fff;font-size:12px;font-weight:700;border:2px solid var(--card);pointer-events:none}
+@keyframes onlbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.onlb{animation:none}}
+@media (min-width:900px){.onlbub{bottom:calc(env(safe-area-inset-bottom) + 90px)}}
